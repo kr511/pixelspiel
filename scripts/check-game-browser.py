@@ -12,6 +12,8 @@ development-only spawn harness. Every scenario uses an isolated browser context.
 import argparse
 import re
 import json
+import subprocess
+from itertools import product
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -113,6 +115,67 @@ def mobile_layout(page):
     }""")
 
 
+def adventure_snapshots():
+    """Saves right before every puzzle, the training and the ending, made by the real engine."""
+    root = Path(__file__).resolve().parent.parent
+    return json.loads(subprocess.check_output(
+        ["node", "--experimental-strip-types", "--no-warnings", "scripts/adventure-snapshots.mjs"], cwd=root))
+
+
+def solve_puzzle(page, puzzle):
+    """Solves one puzzle through its buttons, like a player would."""
+    ui, answer = puzzle["ui"], puzzle["answer"]
+    panel = page.locator(f'[data-testid="adv-puzzle"][data-puzzle="{puzzle["id"]}"]')
+    kind = ui["type"]
+    if kind == "pattern":
+        for index, lit in enumerate(answer):
+            cell = panel.get_by_role("button", name=f"Feld {index // ui['size'] + 1}-{index % ui['size'] + 1}")
+            if (cell.get_attribute("aria-pressed") == "true") != lit:
+                cell.click()
+    elif kind == "questions":
+        for question in ui["questions"]:
+            panel.locator("fieldset").filter(has_text=question["question"]).locator(f'[data-option="{answer[question["id"]]}"]').click()
+    elif kind == "sequence":
+        for card in answer:
+            panel.locator(f'[data-card="{card}"]').click()
+    elif kind == "combination":
+        for dial, wanted in zip(ui["dials"], answer):
+            for _ in range(len(dial["options"])):
+                if panel.locator(".adv-dial").filter(has_text=dial["label"]).locator("output").inner_text() == wanted:
+                    break
+                panel.get_by_role("button", name=f"{dial['label']}: nächstes").click()
+    elif kind == "truth":
+        for statement in answer:
+            panel.locator(f'[data-statement="{statement}"]').click()
+    elif kind == "switch":
+        # The switch panel checks itself once every lamp is lit.
+        for presses in product([0, 1], repeat=len(ui["switches"])):
+            lamps = list(ui["start"])
+            for index, pressed in enumerate(presses):
+                for lamp in ui["switches"][index]["toggles"] if pressed else []:
+                    lamps[lamp] = not lamps[lamp]
+            if lamps == answer:
+                break
+        for index, pressed in enumerate(presses):
+            if pressed:
+                panel.get_by_role("button", name=ui["switches"][index]["label"]).click()
+        return
+    else:
+        raise AssertionError(f"Unbekannter Rätseltyp {kind}")
+    panel.get_by_test_id("adv-check").click()
+
+
+def shooting_cards_fit(page):
+    """Every button of the shooting cards lies inside the range picture (nothing cut off on short phones)."""
+    return page.evaluate("""() => {
+      const frame = document.querySelector('.range-frame').getBoundingClientRect();
+      return [...document.querySelectorAll('.shooting-memory .memory-card button')].map(b => {
+        const r = b.getBoundingClientRect();
+        return {label: b.textContent, inside: r.top >= frame.top - .5 && r.bottom <= frame.bottom + .5};
+      });
+    }""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:5173/")
@@ -134,15 +197,17 @@ def main():
             options["executable_path"] = args.executable
         browser = playwright.chromium.launch(**options)
 
-        def open_scenario(state=None, size=(1440, 900), url=None, mode=r"^Unser Jahr"):
+        def open_scenario(state=None, size=(1440, 900), url=None, mode=r"^Unser Jahr", reduced_motion="no-preference"):
             context = browser.new_context(
                 viewport={"width": size[0], "height": size[1]},
                 is_mobile=size[0] < 1000, has_touch=size[0] < 1000,
+                reduced_motion=reduced_motion,
             )
             if state is not None:
+                # Written once per tab, so the game's own autosave is not overwritten by a reload.
                 context.add_init_script(
-                    "for (const [key,value] of Object.entries(" + json.dumps(state) +
-                    ")) localStorage.setItem(key,JSON.stringify(value));"
+                    "if (!sessionStorage.getItem('qa-state')) { for (const [key,value] of Object.entries(" + json.dumps(state) +
+                    ")) localStorage.setItem(key,JSON.stringify(value)); sessionStorage.setItem('qa-state','1'); }"
                 )
             page = context.new_page()
             page.set_default_timeout(8000)
@@ -319,6 +384,101 @@ def main():
                 page.screenshot(path=str(args.output / f"dialogue-{size[0]}x{size[1]}.png"))
                 assert gap >= 0, f"Felice hidden behind the dialogue at {size}: {gap}px"
                 checked(f"Felice above the dialogue at {size[0]}x{size[1]}", {"gapPx": gap})
+                context.close()
+
+            # The whole adventure: every puzzle, the training and the ending through the interface.
+            # Desktop with the moving credits, a small phone with reduced motion (static credits).
+            snapshots = adventure_snapshots()
+            for size, motion in (((1440, 900), "no-preference"), ((667, 375), "reduce")):
+                for snap in snapshots:
+                    context, page = open_scenario({"felice-elias.adventure.v1": snap["save"]}, size, mode=r"^Spiel fortsetzen", reduced_motion=motion)
+                    page.wait_for_timeout(500)
+                    skip_adventure_dialogue(page)
+                    page.keyboard.press("e")
+                    page.wait_for_timeout(500)
+                    skip_adventure_dialogue(page)
+                    tag = f"{size[0]}x{size[1]}-{snap['id']}"
+                    if snap.get("minigame"):
+                        game = page.get_by_test_id("adv-targets-game")
+                        game.wait_for()
+                        for _ in range(60):
+                            if page.get_by_test_id("adv-targets-done").count():
+                                break
+                            if game.locator(".adv-target.is-lit").count():
+                                game.locator(".adv-target.is-lit").first.click()
+                            page.wait_for_timeout(120)
+                        hits = [page.get_by_test_id(f"adv-hits-{t}").inner_text() for t in ("star", "moon", "heart")]
+                        assert hits == ["2", "3", "5"], hits
+                        page.screenshot(path=str(args.output / f"adventure-{tag}.png"))
+                        page.get_by_test_id("adv-targets-done").click()
+                    elif snap.get("ending"):
+                        credits = page.get_by_test_id("adv-credits")
+                        for _ in range(20):
+                            if credits.count():
+                                break
+                            skip_adventure_dialogue(page)
+                            page.wait_for_timeout(300)
+                        page.get_by_role("button", name="Elias' Brief lesen").click()
+                        # The letter starts at its beginning, also on short phones.
+                        letter = page.get_by_test_id("adv-letter").evaluate(
+                            "e => ({top: e.scrollTop, title: e.querySelector('h1').getBoundingClientRect().top - e.getBoundingClientRect().top})")
+                        assert letter["top"] == 0 and letter["title"] >= 0, letter
+                        page.screenshot(path=str(args.output / f"adventure-{tag}-letter.png"))
+                        page.get_by_role("button", name="Das bleibt ♥").click()
+                        roll = page.get_by_test_id("adv-roll")
+                        if motion == "reduce":
+                            roll.evaluate("e => { e.scrollTop = e.scrollHeight; }")
+                        page.wait_for_function("""() => { const r = document.querySelector('[data-testid=adv-roll]');
+                          return r.scrollTop + r.clientHeight >= r.scrollHeight - 1; }""", timeout=60000)
+                        page.wait_for_timeout(300)
+                        gap = page.evaluate("""() => document.querySelector('.adv-roll-foot .memory-primary').getBoundingClientRect().top -
+                          document.querySelector('.adv-roll-end').getBoundingClientRect().bottom""")
+                        assert gap >= 0, f"Der Abschlussknopf verdeckt die letzte Abspannzeile ({gap}px)"
+                        page.screenshot(path=str(args.output / f"adventure-{tag}-credits.png"))
+                        page.get_by_role("button", name="Abenteuer abschließen").click()
+                        page.wait_for_timeout(500)
+                        saved = json.loads(page.evaluate("localStorage.getItem('felice-elias.adventure.v1')"))
+                        assert saved["completedAt"], "Abschluss nicht gespeichert"
+                    else:
+                        for puzzle in snap["puzzles"]:
+                            panel = page.locator(f'[data-testid="adv-puzzle"][data-puzzle="{puzzle["id"]}"]')
+                            for _ in range(20):
+                                if panel.count():
+                                    break
+                                skip_adventure_dialogue(page)
+                                page.wait_for_timeout(300)
+                            page.screenshot(path=str(args.output / f"adventure-{size[0]}x{size[1]}-{puzzle['id']}.png"))
+                            solve_puzzle(page, puzzle)
+                            page.wait_for_timeout(500)
+                            skip_adventure_dialogue(page)
+                        saved = json.loads(page.evaluate("localStorage.getItem('felice-elias.adventure.v1')"))
+                        status = {p["id"]: saved["puzzles"].get(p["id"], {}).get("status") for p in snap["puzzles"]}
+                        assert all(value == "gelöst" for value in status.values()), (snap["id"], status)
+                    context.close()
+                checked(f"Whole adventure at {size[0]}x{size[1]}: nine puzzles, training, letter and credits")
+
+            # Shooting memory in Gölzau (Chronik): cards and buttons fit, the medal is kept.
+            for size in ((1440, 900), (667, 375)):
+                context, page = open_scenario(fixture("bedroom", 600), size)
+                walk_to(page, .47, .69)
+                page.keyboard.press("e")
+                page.get_by_test_id("shooting-memory").wait_for()
+                page.wait_for_timeout(1000)
+                intro = shooting_cards_fit(page)
+                page.get_by_role("button", name="In Ruhe anfangen").click()
+                page.wait_for_timeout(600)
+                for shot in range(9):
+                    box = page.locator("svg.range-surface").bounding_box()
+                    page.mouse.click(box["x"] + box["width"] * (.2 + .3 * (shot // 3)), box["y"] + box["height"] * .45)
+                    page.wait_for_timeout(650)
+                page.get_by_role("button", name="Erinnerung mit nach Hause nehmen").wait_for()
+                page.wait_for_timeout(800)
+                result = shooting_cards_fit(page)
+                page.screenshot(path=str(args.output / f"shooting-{size[0]}x{size[1]}.png"))
+                assert all(entry["inside"] for entry in intro + result), (intro, result)
+                page.get_by_role("button", name="Erinnerung mit nach Hause nehmen").click()
+                page.get_by_test_id("shooting-medal").wait_for()
+                checked(f"Shooting memory at {size[0]}x{size[1]}: buttons visible, medal saved", {"intro": intro, "result": result})
                 context.close()
 
             if args.fixture_url:

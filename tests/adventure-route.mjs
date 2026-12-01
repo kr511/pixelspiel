@@ -53,7 +53,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const lineSeconds = line => line.text.length / MODEL.charsPerSecond + MODEL.perLine + (line.choices?.length ? MODEL.perChoice + line.choices[0].reply.reduce((sum, reply) => sum + lineSeconds(reply), 0) : 0);
 
 /** Plays the intended route; every step is attributed to the chapter it happens in. */
-export function playRoute({ roundTrip = true } = {}) {
+/** `beforeAct(id, save)` sees the save right before each hotspot interaction (used for browser snapshots). */
+export function playRoute({ roundTrip = true, beforeAct } = {}) {
   let s = newAdventure("2026-11-06T10:00:00.000Z");
   let pos = SPAWNS.bedroom;
   const seconds = {};
@@ -85,6 +86,7 @@ export function playRoute({ roundTrip = true } = {}) {
     assert.ok(spot, id); assert.equal(spot.place, s.place, `${id} liegt in ${spot.place}, Felice ist in ${s.place}`);
     assert.ok(spot.visible(s), `${id} sichtbar in ${chapterOf(s)}`);
     walkTo(spot); add(MODEL.perHotspot, "Suchen");
+    beforeAct?.(id, s);
     const out = interact(s, id); s = out.save; pos = { x: spot.x, y: spot.y }; read(out.lines);
     if (!out.after?.puzzle) afterEffects(out.after);
     return out;

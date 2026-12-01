@@ -217,27 +217,57 @@ export function ShadowGlitch({ reduced }: { reduced: boolean }) {
 export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean }) {
   const ref = useModal();
   const [stage, setStage] = useState<"words" | "letter" | "credits">(words.length ? "words" : "letter");
+  const card = useRef<HTMLElement>(null);
+  const roll = useRef<HTMLDivElement>(null);
+  // Decided once: the roll's layout must not jump when it stops.
+  const [animated] = useState(() => !reduced && !(typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+  const [rolling, setRolling] = useState(animated);
+  // Every card starts at its top. On short phone screens the focused button would otherwise scroll
+  // the letter to its end, so „Liebe Felice“ and the first paragraph were never seen.
+  useEffect(() => {
+    const node = card.current;
+    if (!node) return;
+    node.scrollTop = 0;
+    node.querySelector<HTMLElement>(".memory-primary")?.focus({ preventScroll: true });
+  }, [stage]);
+  // The closing roll scrolls by itself (like the chronicle's credits); scrolling or tapping stops it.
+  useEffect(() => {
+    if (stage !== "credits" || !rolling) return;
+    let frame = 0, last = performance.now(), offset = roll.current?.scrollTop ?? 0;
+    const step = (now: number) => {
+      const node = roll.current;
+      if (!node) return;
+      offset += Math.min(now - last, 100) * .03;
+      last = now;
+      node.scrollTop = offset;
+      if (node.scrollTop + node.clientHeight >= node.scrollHeight - 1) { setRolling(false); return; }
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [stage, rolling]);
+  const stop = () => setRolling(false);
   return <dialog ref={ref} className="adv-credits" data-testid="adv-credits" data-stage={stage} onCancel={event => { event.preventDefault(); if (stage === "words") setStage("letter"); else if (stage === "letter") setStage("credits"); else onDone(); }}>
-    {stage === "words" ? <article className="adv-words-card" aria-labelledby="adv-words-title" data-testid="adv-words">
+    {stage === "words" ? <article ref={card} className="adv-words-card" aria-labelledby="adv-words-title" data-testid="adv-words">
       <FxSprite name="heart-burst" scale={2} reduced={reduced} className="adv-words-hearts"/>
       <small>Unterwegs hast du gesagt</small>
       <h1 id="adv-words-title">Deine Worte</h1>
       <ul>{words.map((word, index) => <li key={word.id} style={{ animationDelay: `${index * 0.35}s` }}>„{word.quote}“</li>)}</ul>
       <p className="adv-words-last">Und am Ende: „Weil wir zusammengehören.“</p>
-      <button className="memory-primary" autoFocus onClick={() => setStage("letter")}>{"Elias' Brief lesen"}</button>
-    </article> : stage === "letter" ? <article className="adv-letter-card" aria-labelledby="adv-letter-title">
+      <button className="memory-primary" onClick={() => setStage("letter")}>{"Elias' Brief lesen"}</button>
+    </article> : stage === "letter" ? <article ref={card} className="adv-letter-card" aria-labelledby="adv-letter-title" data-testid="adv-letter">
       <div className="journal-duo" aria-hidden="true"><CharacterArt id="felice"/><CharacterArt id="elias"/></div>
       <h1 id="adv-letter-title">Für Felice</h1>
       {LOVE_LETTER.map((paragraph, index) => <p key={index} className={index === LOVE_LETTER.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
-      <button className="memory-primary" autoFocus onClick={() => setStage("credits")}>Das bleibt ♥</button>
-    </article> : <section className="adv-roll" aria-label="Abspann">
-      <div className="adv-roll-inner">
+      <button className="memory-primary" onClick={() => setStage("credits")}>Das bleibt ♥</button>
+    </article> : <section ref={card} className={`adv-roll${animated ? " is-animated" : ""}`} aria-label="Abspann">
+      <div ref={roll} className="adv-roll-inner" data-testid="adv-roll" tabIndex={0} onWheel={stop} onTouchStart={stop} onKeyDown={stop}>
         <h1>Felice × Elias</h1><h2>Die verlorenen Erinnerungen</h2>
         {CREDITS.map(entry => <p key={entry.role}><small>{entry.role}</small>{entry.names}</p>)}
         <p data-testid="adv-credits-time"><small>Eure Spielzeit</small>{formatPlayTime(playSeconds)}</p>
         <p className="adv-roll-end">Unsere Geschichte ist noch lange nicht zu Ende. ❤️</p>
       </div>
-      <button className="memory-primary" autoFocus onClick={onDone}>Abenteuer abschließen</button>
+      <div className="adv-roll-foot"><button className="memory-primary" onClick={onDone}>Abenteuer abschließen</button></div>
     </section>}
   </dialog>;
 }
