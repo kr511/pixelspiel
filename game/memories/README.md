@@ -4,7 +4,7 @@ Der aktive Raum bleibt in `game/Game.tsx`. Bewegung, Kollisionen, Kamera und die
 
 ## Spielen
 
-1. Zimmer betreten; mit WASD, Pfeilen oder dem Touch-Joystick zum Foto am rechten Regal gehen.
+1. Zimmer betreten; mit WASD, Pfeilen oder dem Touch-Joystick zum „Foto aus Gölzau“ gehen.
 2. In der Nähe `E` drücken oder **Anschauen** antippen.
 3. **In Ruhe anfangen**: pro markierter Scheibe drei Schüsse, insgesamt neun.
 4. Mit Maus oder Pfeilen/WASD zielen, mit Klick oder Leertaste schießen. Auf Touchgeräten direkt die Scheibe antippen. Ein leichtes, sichtbares Schwanken macht das Zielen lebendig.

@@ -125,7 +125,7 @@ Die Version steht nur in `package.json` (`"version": "1.5.0"`, im Spiel als „1
 
 ### Spieltest im echten Browser
 
-[`scripts/check-game-browser.py`](scripts/check-game-browser.py) spielt den Prolog des Abenteuers durch (Brief, Spiegel, Ortswechsel, Schattensiegel, Belohnung, Autosave) und prüft in der Chronik gehaltene Lauftasten, Pause, Schülerabläufe sowie Layout und Joystick in zwei Handygrößen. Die CI führt ihn bei jedem Push auf `main` gegen `spiel/` aus. Lokal mit Python-Playwright, während `npm run dev` oder `npm start` läuft:
+[`scripts/check-game-browser.py`](scripts/check-game-browser.py) spielt den Prolog des Abenteuers durch (Brief, Spiegel, Ortswechsel, Schattensiegel, Belohnung, Autosave) und danach **das ganze Abenteuer bis zum Abspann**: alle neun Rätselfenster, das Zielscheiben-Training, „Deine Worte“, Elias’ Brief und den Abspann, auf dem Desktop und auf einem kleinen Handy (667 × 375). Die Spielstände direkt vor jedem Rätsel erzeugt [`scripts/adventure-snapshots.mjs`](scripts/adventure-snapshots.mjs) aus der echten Engine. In der Chronik prüft er gehaltene Lauftasten, Pause, Schülerabläufe, Layout und Joystick in zwei Handygrößen sowie das Schießen in Gölzau (alle Knöpfe sichtbar, Medaille gespeichert). Die CI führt ihn bei jedem Push und jedem Pull Request gegen `spiel/` aus. Lokal mit Python-Playwright, während `npm run dev` oder `npm start` läuft:
 
 ```sh
 pip install playwright && python -m playwright install chromium

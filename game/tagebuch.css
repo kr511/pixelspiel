@@ -605,4 +605,25 @@ main.pixel-game.version-095.ui-tagebuch .memory-transition small { font:600 13px
   main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-primary { min-height:38px; font-size:13px; }
   main.pixel-game.version-095.ui-tagebuch .range-hud strong { font-size:11px; } main.pixel-game.version-095.ui-tagebuch .range-hud small, main.pixel-game.version-095.ui-tagebuch .range-points span { font-size:9px; }
   main.pixel-game.version-095.ui-tagebuch .memory-score { font-size:36px; }
+  /* Short phones: the cards must fit into the small range picture, buttons included (never cut off). */
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-story { padding:6px; align-items:safe center; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card { padding:10px 14px 8px; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card::before { width:64px; height:12px; margin-left:-32px; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card h2 { font-size:22px; margin:2px 0; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card p { margin:4px 0; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-input-hint { display:none; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-primary { min-height:34px; padding:6px 14px; margin-top:4px; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-text-button { margin-top:4px; }
+  main.pixel-game.version-095.ui-tagebuch .memory-score { font-size:28px; }
+  main.pixel-game.version-095.ui-tagebuch .target-results { margin:2px 0; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-text-button { display:inline-block; margin:4px 0 0 12px; vertical-align:middle; }
+}
+@media (max-height:380px) and (orientation:landscape) {
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-result .memory-instructions { display:none; }
+}
+@media (min-height:581px) and (max-height:700px) {
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-story { align-items:safe center; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card { padding:16px 22px 12px; }
+  main.pixel-game.version-095.ui-tagebuch .shooting-memory .memory-card h2 { margin:4px 0 6px; }
+  main.pixel-game.version-095.ui-tagebuch .memory-score { font-size:42px; }
 }
