@@ -1,185 +1,177 @@
-# Entwurf Version 2.0
+# Plan Version 2.0 (überarbeitet)
 
-Stand: 14.10.2026, Basis `main` nach PR 24 (Version 1.1). Das ist ein Entwurf zum Abstimmen. Nichts davon ist umgesetzt. Punkte, die deine Entscheidung brauchen, sind mit **[Frage]** markiert und stehen gesammelt in Abschnitt 9.
+Stand: 02.12.2026, Basis `main` nach PR 41 (Version 1.5). Ersetzt den Entwurf vom 14.10.2026, der auf 1.1 aufbaute. Seitdem sind 1.2 bis 1.5, das Abenteuer „Die verlorenen Erinnerungen“ und der Chat-Import dazugekommen, deshalb ist ein Teil des alten Entwurfs erledigt, ein Teil überholt und ein Teil schlechter geworden. Das hier ist wieder ein Entwurf zum Abstimmen, nichts davon ist umgesetzt. Punkte, die deine Entscheidung brauchen, sind mit **[Frage]** markiert und stehen gesammelt in Abschnitt 11.
 
-## 1. Worum es in 2.0 geht
+Alle Zahlen unten sind am 02.12.2026 am Code gemessen (Tests, Lint, Skripte über die echten Daten, Screenshots im Browser), nicht geschätzt.
 
-1.x hat die Geschichte vollständig gemacht. 2.0 soll sie **gut** machen: Dialoge, die nach euch klingen, eine Oberfläche, die man nicht erklären muss, und Orte, die alle gleich aussehen und alle einen Zweck haben.
+## Kurzfassung
 
-Ausdrücklich nicht Teil von 2.0: neue Kapitel, Mehrspieler, Online-Funktionen, ein neues Kampf- oder Punktesystem.
+- **Erledigt** sind die Chatabende (alle zwölf laufen mit echten Nachrichten), Antworten mit Wirkung und das schlanke HUD der Chronik.
+- **Schlechter geworden** sind `Game.tsx` (83 auf 113 KB) und das CSS (rund 2100 Zeilen, 740 `version-*`-Stellen). Dazu kommt ein neues Problem: Chronik und Abenteuer sehen aus wie zwei verschiedene Spiele und benutzen fünf Namen für das Erinnerungsbuch.
+- **Rausfliegen** sollten das Zusammenlegen von Orten, die Speicherstand-Migration und „Handy als Zentrale“. Das Abenteuer braucht die Orte, und das Buch aus 1.3 funktioniert.
+- **2.0 heißt jetzt:** ein Spiel statt zwei (Namen, Look), die letzten leblosen Texte ab Januar 2026 und ein richtiges Bild für das Abenteuer-Finale, das gerade das schlichteste Bild im ganzen Spiel ist.
 
-## 2. Ehrliche Bestandsaufnahme
+## 1. Worum es in 2.0 jetzt geht
 
-### Dialoge
+Der Kern vom 14.10. gilt weiter: 2.0 macht das Spiel **gut**, nicht größer. Was sich geändert hat: Es gibt jetzt zwei Modi, die sich Welt, Figuren und Dialogbox teilen, aber nicht Aussehen und Begriffe. Deshalb drei Ziele:
 
-- **Sie klingen nicht nach euch.** Fast alle Zeilen sind vorsichtig, allgemein und erwachsen formuliert. Beispiel Valentinstag, Elias: „Was macht unsere gemeinsame Zeit für dich schön?“ So redet kein Jugendlicher mit seiner Freundin. Das liegt an der Regel „nichts erfinden“: Wo Fakten fehlen, wurden die Sätze so neutral wie möglich gemacht. Ergebnis: sicher, aber leblos.
-- **Antworten haben keine Wirkung.** Wählt man in einer Szene eine Antwort, wiederholt Felice nur den gewählten Text mit einem Punkt dahinter (`Game.tsx`, Behandlung von `dialogue.choices` bei `action: "sequence"`). Elias reagiert nicht, nichts wird gespeichert, nichts ändert sich.
-- **Chatabende sind zu kurz.** Jedes der sieben Themen hat genau drei Zeilen, und die dritte ist meist eine Bewertung („Ich mag, dass wir zusammen darüber nachdenken können“) statt ein Gespräch.
-- **Die Nebenfiguren sind besser als die Hauptfiguren.** Paul mit seinem Döner, Jason mit Fachabi: kurz, konkret, witzig. Daran sollte sich alles andere orientieren.
-- Umfang: 62 Szenenzeilen in `timeline.ts`, 7 Chatthemen mit je 3 Zeilen, rund 10 Gespräche in `conversations.ts`, dazu Objekttexte in `story.ts`.
+1. **Ein Spiel, nicht zwei.** Gleiche Namen, gleicher Look für Knöpfe und Panels in Chronik und Abenteuer.
+2. **Die letzten leblosen Stellen.** Die inszenierten Alltagsszenen ab Januar 2026 klingen noch wie im alten Entwurf beschrieben, und für Kapitel 3 bis 8 gibt es kaum echtes Material.
+3. **Die letzten Bilder, die rausfallen.** Allen voran das Archiv, in dem das Abenteuer endet.
 
-### Oberfläche
+Ausdrücklich nicht Teil von 2.0: neue Kapitel, ein dritter Modus, Mehrspieler, Online-Funktionen.
 
-- **Drei Namen für dasselbe:** Oben rechts steht „Erinnerungsbuch“, in der Tastenleiste „J · Album“, im Buch selbst „Unsere Geschichte“. Im Handy gibt es zusätzlich „Dein Erinnerungsalbum“ mit Link aufs „ganze Album“. Das sind zwei Einstiege und vier Namen.
-- **Zu viele Panels gleichzeitig:** Ortsname, Uhr mit „Als Nächstes“, Gedankenbox, Tagesliste, Handy-Knopf, Taschen-Knopf, Buch-Knopf, Ton, Pause, Tastenleiste, Aktionskarte. Auf dem Desktop bis zu elf Elemente um das Spielbild.
-- **CSS in Schichten:** 861 Zeilen CSS, verteilt auf acht Versionsklassen (`version-five`, `version-six`, `version-061` bis `version-095`), die sich gegenseitig überschreiben. Jede Änderung am HUD braucht Detektivarbeit, und genau so entstehen Fehler wie die überlappenden Namensschilder aus PR 24.
-- `Game.tsx` ist 83 KB groß, fast alles hängt daran.
+## 2. Was vom alten Entwurf erledigt ist
 
-### Orte
-
-19 Orte. Davon:
-
-| Zustand | Orte |
+| Punkt (alter Entwurf) | Stand 1.5 |
 | --- | --- |
-| Gemalter Stil, passt | Felices Zimmer, Wohnzimmer, Küche, Garten, Radegast Weg, Bushaltestelle, Zörbig Markt, Schulweg, Pausenhof, Turnhalle, Gölzau Weg, Schießstand, Spielplatz, Elias’ Zimmer |
-| Schlichte Pixelgrafik, passt nicht | Weihnachtsmarkt (SVG), Hotelzimmer, Jungszimmer, Europa-Park, Parlament |
-| Keine einzige Story-Szene | Bushaltestelle, Zörbig Markt, Turnhalle, Gölzau Weg, Schießstand (nur Altkapitel aus V0.8) |
+| 4.2 Antworten mit Wirkung | **Erledigt.** Alle 29 Antwortstellen in den Szenen haben eine eigene Reaktion (`reactions.ts`), die Antworten landen in `EventProgress.answers` und stehen im Erinnerungsbuch. Ein Test (`inszenierung.test.mjs`) sichert das ab. Nicht gebaut: Spätfolgen. |
+| 4.3 Chatabende | **Erledigt, besser als geplant.** Alle zwölf Chatabende vom 13. bis 24.11. laufen mit echten Nachrichten: zwei bis drei Gesprächsfäden pro Abend, je 5 bis 12 Zeilen. Die sieben alten Themen in `CHAT_TOPICS` (je 3 Zeilen) sind nur noch Rückfall. |
+| Frage 1 und 2 (eure Sprache, Originalzeilen) | **Beantwortet** durch den Chat-Import: rund 380 Originalzeilen in `game/texte/`, wortgetreu mit Uhrzeit. |
+| 5.2 Schlankes HUD | **In der Chronik erledigt:** Uhr mit Datum, „Als Nächstes“, drei Knöpfe (Erinnerungen, Handy, Menü), Aktionskarte unten rechts, Gedankenblase in der Welt. |
+| 7.2 Texte als Daten | **Zur Hälfte.** Originalzeilen liegen pro Kapitel in `game/texte/`. Die inszenierten Szenen stehen weiter in `timeline.ts`, die Reaktionen in `reactions.ts`, Objekttexte in `story.ts`, Nebenfiguren in `conversations.ts`. |
+| 7.5 Lint | **Erledigt:** 0 Fehler, 11 Warnungen (alle `react-hooks/exhaustive-deps`). |
+| Bilder | Teilweise: Elias’ Zimmer und der Spielplatz im Sommer sind gemalt, die vier Klassenfahrt-Orte haben Pixelbilder aus `scripts/pixel-rooms.py`. |
+| Frage 6 (Termin 02.11.2026) | Vorbei. Es gibt keinen festen Termin mehr, das nimmt Druck raus. |
 
-Fünf Orte sind reine Durchgangsstationen oder hängen nur an alten Kapiteln. Man läuft durch, ohne dass dort etwas passiert.
+## 3. Was schlechter geworden ist
 
-## 3. Was bleibt (nicht verhandelbar)
+- **`Game.tsx`:** von 83 KB auf **113 KB** (1180 Zeilen). Die Abenteuer-Logik ist zwar nach `adventure/useAdventure.ts` umgezogen, aber Rendering, Skripte und Übergänge beider Modi hängen weiter in dieser einen Datei.
+- **CSS:** von 861 auf **2107 Zeilen** in 13 Dateien. `tagebuch.css` allein hat 88 KB. Die Versionsklassen sind nicht verschwunden, sondern mehr geworden: **740 Stellen** mit `version-*`, davon 560 mit `version-095`. Das Ziel „unter 400 Zeilen“ aus dem alten Entwurf ist nicht mehr realistisch (siehe Abschnitt 4).
+- **Zwei Looks.** Die Chronik ist durchgehend Tagebuchpapier (hell, Rosé, Washi-Tape). Im Abenteuer sind Questkarte und Menüknopf dunkles Violett, die Dialogbox darunter aber Papier. Nebeneinander sehen die Modi aus wie zwei Spiele.
+- **Fünf Namen für ein Ding.** Chronik: Knopf „Erinnerungen“, Buch „Erinnerungsbuch“, im Handy „Das ganze Album öffnen“, im Finale „Euer Album öffnet sich gleich“. Abenteuer: „Tagebuch“ auf J, darin der Reiter „Erinnerungsalbum“, im Pausenmenü auch „Erinnerungsalbum“. Die README sagt „Erinnerungsalbum (Chronik)“. Die Entscheidung vom 18.10. war „überall Erinnerungen“, 1.3 hat dann „überall Erinnerungsbuch“ gebaut, beides ist nicht durchgezogen.
+- **Das Abenteuer endet im schlichtesten Bild des Spiels.** Das Archiv (`archive-v1.svg`) ist eine kleine SVG-Fläche mit Regalen und einem Lichtstreifen, während der Prolog in Felices gemaltem Zimmer beginnt. Ausgerechnet der Höhepunkt sieht am billigsten aus.
 
-1. **Nichts Erfundenes als Tatsache.** `source` (`historical`, `staged`, `future`) bleibt Pflicht. Lockerere Dialoge heißt nicht erfundene Fakten.
-2. **Stabile Ereignis-IDs.** Keine Szene wird umbenannt, sonst brechen Spielstände.
-3. **Alte Spielstände laufen weiter.** 1.x-Stand wird beim ersten Start migriert, vorher automatisch exportiert.
-4. Keine expliziten Inhalte.
+## 4. Was vom alten Entwurf rausfliegt
 
-## 4. Dialoge neu
-
-### 4.1 Neue Stimme
-
-Regeln für alle Texte, als kurzer Styleguide in `game/STIMME.md`:
-
-- **Kurz.** Eine Zeile, höchstens zwei Sätze. Lange Gedanken werden zu mehreren Zeilen.
-- **Konkret statt allgemein.** Lieber „Hast du noch Schokolade?“ als „Ich genieße die Zeit mit dir.“
-- **Wie ihr wirklich schreibt.** Umgangssprache, Abkürzungen, Insider. Dafür brauche ich Material von dir. **[Frage 1]**
-- **Gefühle zeigen, nicht ansagen.** Keine Sätze, die beschreiben, wie schön ein Moment ist. Die Szene soll das zeigen.
-- **Erzähler nur, wo nötig.** „Erzählung“ höchstens einmal pro Szene, z.B. für Zeitsprünge.
-
-**Stilprobe** (nur zur Abstimmung, Sommerszene, die als Inszenierung markiert ist):
-
-| Vorher | Nachher (Vorschlag) |
+| Alter Punkt | Warum streichen |
 | --- | --- |
-| Elias: „So ein heller Sommertag. Lass uns ein bisschen draußen bleiben.“ | Elias: „Viel zu heiß für drinnen. Raus?“ |
-| Elias: „Wir können einfach gehen und schauen, wohin unsere Gedanken führen.“ Antwort: „Über Schule und Zukunft sprechen“ | Elias: „Und, wohin?“ Antworten: „Einfach los.“ / „Eis holen.“ |
-| Felice (Antwort wiederholt): „Über Schule und Zukunft sprechen.“ | Elias reagiert je nach Antwort: „Okay, du führst.“ / „Beste Idee heute.“ |
-| Elias: „Nicht jeder schöne Augenblick braucht eine große Geschichte. Manchmal reicht, zusammen zu lachen.“ | (fällt weg, die Szene endet mit der Animation) |
+| 6.2 Orte zusammenlegen (Radegast + Haltestelle, Gölzau + Schießstand, Schulweg) | Das Abenteuer braucht Radegast (Rätsel 2) und die Haltestelle mit dem Schattenbus als eigene Orte, beide kommen in `adventure/content.ts` zusammen 18 mal vor. Zusammenlegen hieße Rätsel umbauen, nur um Laufwege in der Chronik zu sparen. Gölzau und Schulweg sind im Abenteuer zwar gesperrt, aber dafür allein lohnt sich ein neues Bild plus Migration nicht. Stattdessen werden die dünnen Orte gefüllt (Abschnitt 6.4). |
+| 7.3 Speicherstand-Migration `timeline.v09` nach `v2` | Ohne zusammengelegte Orte gibt es nichts zu migrieren. `answers` steht schon im Speicherstand. |
+| 5.1 Handy als Zentrale, Buch fällt weg | 1.3 hat das Buch als aufgeschlagenes Buch gebaut und Tasche, Karte und Spielstand ins Pausenmenü gezogen. Das funktioniert. Noch einmal umbauen wäre Arbeit ohne Gewinn. Übrig bleibt nur: ein Name (Abschnitt 5.1). |
+| 5.3 Ziel „CSS unter 400 Zeilen“ | Unrealistisch mit Buch, Handy, Akte, Rätselfenstern, Zielscheiben und Abspann in zwei Modi. Neues Ziel siehe 5.3. |
+| 4.3 Chatabende ausbauen | Erledigt (Abschnitt 2). |
 
-### 4.2 Antworten mit Wirkung
+## 5. Oberfläche: ein Spiel, nicht zwei
 
-- Jede Antwort bekommt eine **eigene Reaktion** (eine bis zwei Zeilen) statt der Wiederholung.
-- Die gewählte Antwort wird im Fortschritt gespeichert (neues Feld `EventProgress.answers`, STORY-V09 hatte das schon vorgesehen, gebaut wurde es nie). Das Album zeigt sie später („Du hast gesagt: Eis holen“).
-- **Kleine Spätfolgen**, nur bei Inszenierungen: Eine Antwort im Januar kann eine Zeile im Mai ändern. Keine verzweigte Story, nur Wiedererkennung.
-- Historische Kernmomente (Geständnis, „Ich liebe dich“, erster Kuss) bekommen **keine** Wahlmöglichkeiten, die den Ablauf ändern. Was passiert ist, ist passiert.
+### 5.1 Ein Name
 
-### 4.3 Chatabende
+Vorschlag **[Frage 2]**:
 
-- Pro Thema 6 bis 10 Zeilen statt 3, mit Tippanzeige, Pausen und einer Rückfrage, auf die man antwortet.
-- Originalzeilen von dir werden mit `original: true` markiert und im Handy entsprechend angezeigt. **[Frage 2]**
-- Die Themen bleiben (Computer, Weltall, Leben und Tod, Zukunft, Schießen, Collin, gemeinsame Interessen), solange du nichts anderes sagst.
+- **Chronik:** überall **„Erinnerungsbuch“**, weil es inzwischen wirklich als Buch aussieht. Das betrifft den Knopf oben rechts, den Link im Handy und den Satz im Finale.
+- **Abenteuer:** **„Tagebuch“** bleibt als Name fürs Ganze, weil dort Aufgaben, Akte und Einstellungen mit drin sind. Der Reiter heißt **„Erinnerungen“** statt „Erinnerungsalbum“.
+- **„Album“ fliegt überall raus**, auch aus der README. Der Texttest (`texte.test.mjs`) bekommt „Album“ und „Erinnerungsalbum“ als verbotene Wörter, damit es nicht zurückkommt.
 
-### 4.4 Umfang pro Szene
+Aufwand: klein. Lohnt sich als erster Schritt, weil man es sofort sieht.
 
-| Szene | Vorschlag |
+### 5.2 Ein Look
+
+- Questkarte, Menüknopf und die vier Knöpfe (Tagebuch, Akte, Tasche, Hinweis) im Abenteuer bekommen denselben Papier-Look wie die Chronik-Knöpfe.
+- **Violett bleibt, aber nur für den Schatten:** Schattensiegel, Barriere, Archiv, Schatten-Dialoge. Damit hat die Farbe eine Bedeutung und ist kein zweites Design.
+- Pausenmenü, Tagebuch und Erinnerungsbuch teilen sich Rahmen, Schriften und Abstände.
+
+### 5.3 CSS aufräumen
+
+- Eine Datei `game/ui.css` mit den gemeinsamen Variablen (Farben, Abstände, Schriften, Rahmen, Schatten). Chronik und Abenteuer benutzen nur noch die.
+- Die `version-*`-Klassen werden aufgelöst, Datei für Datei, jeweils mit Screenshot-Vergleich vorher und nachher. Der Browser-Test (`scripts/check-game-browser.py`) macht schon Screenshots auf Desktop und zwei Handygrößen, die werden dafür als Vergleich genutzt.
+- `tagebuch.css` (88 KB) wird nach Bauteil geteilt: Buch, Handy, Pausenmenü, Startbildschirm, Abspann.
+- **Ziel:** 0 Stellen mit `version-*`, keine CSS-Datei über 30 KB, und außer dem Abenteuer-HUD sieht nichts anders aus als vorher. Ein Test prüft, dass keine `version-*`-Klasse zurückkommt.
+
+## 6. Texte
+
+### 6.1 Inszenierte Szenen ab Januar 2026
+
+Diese Zeilen sind noch genau so allgemein, wie der alte Entwurf es beschrieben hat:
+
+| Szene | Zeile |
 | --- | --- |
-| Der Beginn, Alltag 10. bis 12.11. | Neu schreiben, kürzer, mehr Felice-Gedanken mit Humor |
-| 12 Chatabende | Ausbauen nach 4.3 |
-| Schokolade, Geständnis, Händchenhalten, „Ich liebe dich“ | Nur sprachlich überarbeiten, Kern bleibt wortgleich |
-| Spielplatz, Weihnachtsmarkt, erster Kuss, Morgen danach | Überarbeiten, Familienessen bekommt echte Gesprächsfetzen, falls du welche hast |
-| Neujahr, Januar, Valentinstag, März | Komplett neu schreiben, sind derzeit am leblosesten |
-| Klassenfahrt (6 Szenen) | Überarbeiten, Paul und Justin bekommen mehr Text, sie funktionieren gut |
-| Mai, Sommer, Herbst | Komplett neu, mit Antwortfolgen aus 4.2 |
-| 08.10. und Finale | Überarbeiten. Der Schlusssatz „Unsere Geschichte ist noch lange nicht zu Ende. ❤️“ bleibt |
-| Nebenfiguren (`conversations.ts`) | Behalten, pro Figur zwei bis drei Gespräche je Jahreszeit ergänzen |
-| Objekttexte (`story.ts`) | Alle durchgehen, kürzen, in Felices Stimme |
+| `january-everyday/cook` | „Wir können uns etwas Zeit nehmen und gemeinsam in der Küche sein.“ |
+| `january-everyday/future` | „Wir müssen heute nicht alles planen. Aber unsere Gedanken können wir miteinander teilen.“ |
+| `spring-everyday/visit` | „Ein bisschen gemeinsame Zeit zwischen all den Dingen des Alltags.“ |
+| `spring-everyday/study` | „Wir können uns eine Frage vornehmen und gemeinsam darüber nachdenken.“ |
+| `may-everyday/talk` | „Was möchtest du gerade teilen? Wir können einfach zuhören und uns nicht beeilen.“ |
+| `autumn-everyday/future` | „Ich möchte, dass wir weiter miteinander reden. Auch wenn der Alltag manchmal viel ist.“ |
 
-## 5. Oberfläche neu
+Dazu kommen 12 Szenenzeilen mit mehr als zwei Sätzen und die Antwortmöglichkeiten dieser Szenen („Über gemeinsame Zeit sprechen“, „Einen ruhigen Moment teilen“), die genauso blass sind.
 
-### 5.1 Ein Name, ein Ort
+**Das eigentliche Problem ist das Material.** Echte Zeilen pro Kapitel:
 
-- **Das Handy wird die Zentrale.** Reiter: Nachrichten, Erinnerungen (das bisherige Album, voll), Tasche, Karte, Spielstand. Passt zur Geschichte, weil fast alles über Nachrichten lief.
-- Das separate Buch fällt weg, die Taste **J** öffnet direkt den Reiter Erinnerungen. Überall heißt es dann nur noch **„Erinnerungen“**.
-- Alte Tasten bleiben: **J** Erinnerungen, **I** Tasche, **Esc** Pause. Neu: **H** Handy.
+| Kapitel 1 | Kapitel 2 | Kapitel 3 | Kapitel 4 | Kapitel 5 | Kapitel 6 | Kapitel 7 | Kapitel 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 296 | 36 | 6 | 5 | 13 | 6 | 6 | 11 |
 
-### 5.2 Schlankes HUD
+November klingt nach euch, weil es fast nur echte Nachrichten sind. Ab Januar gibt es pro Kapitel fünf bis dreizehn Zeilen, der Rest ist von mir. Ohne mehr Material schreibe ich diese Szenen nur in einer anderen Sorte allgemein. **[Frage 1]**
 
-Statt bis zu elf Elementen nur noch vier:
+Vorgehen pro Kapitel: Szene neu schreiben nach den Regeln aus dem alten Entwurf (kurz, konkret, Gefühle zeigen statt ansagen, Erzähler nur für Zeitsprünge), du liest gegen, dann kommt sie rein. Die Regeln kommen als `game/STIMME.md` ins Repo, das war geplant und fehlt noch.
 
-| Position | Inhalt |
-| --- | --- |
-| Oben links | Eine Zeile: Ort · Datum · Uhrzeit. Tag und Jahreszeit nur im Handy |
-| Über Felice | **Gedankenblase** direkt im Spielbild statt Seitenpanel, blendet nach ein paar Sekunden auf ein kleines 💭 aus, antippen holt sie zurück |
-| Oben rechts | Handy, Pause (Ton ins Pausenmenü) |
-| Unten rechts | Aktionskarte, nur wenn es etwas zu tun gibt |
+### 6.2 Klassenfahrt
 
-- „Als Nächstes“ und die Tagesliste wandern ins Handy (Startseite). Die Gedankenblase sagt ohnehin dasselbe.
-- Die Tastenleiste unten erscheint nur in den ersten Minuten und danach im Pausenmenü.
+Die sechs Szenen der Klassenfahrt sind als echt markiert, haben aber keine einzige Originalzeile. Paul und Justin funktionieren weiter gut und bekommen mehr Text. Wenn es aus der Woche im April Nachrichten gibt, wären die hier am wertvollsten. **[Frage 1]**
 
-### 5.3 Einheitlicher Look
+### 6.3 Nebenfiguren
 
-- Ein Satz Design-Variablen (Farben, Abstände, Schrift, Rahmen) in einer Datei `game/ui.css`, alle Panels und Dialoge benutzen nur diese.
-- Die acht Versionsschichten werden abgelöst. Ziel: unter 400 Zeilen CSS, ohne `version-*`-Klassen.
-- Ein Look für alle Panels, abgeleitet vom Dialogfenster, damit Handy, Pause, Tasche und Dialog sichtbar zusammengehören.
+`conversations.ts` hat 19 Zeilen, ein Gespräch pro Figur, keine Jahreszeiten. Vorschlag wie im alten Entwurf: pro Figur ein Gespräch je Jahreszeit. Optional, wird als zweites gestrichen.
 
-## 6. Orte neu
+### 6.4 Objekttexte und dünne Orte
 
-### 6.1 Alle im selben Stil
+- 137 Texte an Gegenständen und Figuren, davon 17 mit mehr als zwei Sätzen. Kürzen und in Felices Stimme bringen.
+- **Dünne Orte:** Im Hotelzimmer der Jungs gibt es keinen einzigen Gegenstand, in Radegast, am Schulweg und in Gölzau jeweils nur einen. Ziel: mindestens zwei, besser drei Dinge pro Ort. Echte Details von euch wären besser als ausgedachte. **[Frage 4]**
 
-Die fünf Orte im schlichten Pixelstil (Weihnachtsmarkt, Hotelzimmer, Jungszimmer, Europa-Park, Parlament) brauchen neue Hintergrundbilder im gemalten Stil von Felices Zimmer und Pausenhof. Vorgehen:
+### 6.5 Halle
 
-1. Das alte Bild als Vorlage für Grundriss, Türen und Wege, damit Hindernisse und Ausgänge in `story.ts` stimmen.
-2. Stilvorlage: `felice-bedroom-v10.webp` (innen) und `school-court-autumn-v092.webp` (außen).
-3. Nach dem Einbau jeden Raum ablaufen und Hindernisse nachziehen.
+Die Herbstszene sagt „Und, wie war’s heute in Halle?“, aber was Felice in Halle macht, ist seit dem 18.10. offen. Solange das so ist, bleibt die Szene allgemein. **[Frage 5]**
 
-Woher die Bilder kommen, ist offen: Higgsfield hat aktuell 0 Credits (grob 30 bis 40 Credits nötig), alternativ ChatGPT mit fertigen Prompts von mir. **[Frage 3]**
+## 7. Bilder
 
-### 6.2 Jeder Ort hat einen Zweck
+Reihenfolge nach Wirkung:
 
-| Ort | Vorschlag |
-| --- | --- |
-| Radegast Weg + Bushaltestelle | **Zusammenlegen** zu einem Ort „Radegast“. Zwei Bildschirme für denselben Weg sind nur Laufarbeit |
-| Zörbig Markt + Schulweg | Markt behalten als Knotenpunkt, Schulweg **zusammenlegen** oder mit einer Alltagsszene füllen **[Frage 4]** |
-| Turnhalle | Behalten, Abschlussfeier fest in Kapitel 7 einordnen statt nur Altkapitel |
-| Gölzau Weg + Schießstand | Weg **zusammenlegen** mit Schießstand. Schießen als freie Aktivität jederzeit, mit Bestwert |
-| Spielplatz, Weihnachtsmarkt | Außerhalb der Story je eine kleine Aktivität (Schaukel, Glühweinstand mit Kinderpunsch) |
-| Hotel, Jungszimmer, Parlament, Europa-Park | Nur während der Klassenfahrt erreichbar, danach über Erinnerungen wiederholbar. Kein freier Besuch, weil man 2026 ja nicht mal eben nach Straßburg fährt |
-| Alle Innenräume | Pro Raum mindestens zwei Dinge, die man anschauen kann, mit Text in Felices Stimme |
+| Prio | Ort | Jetzt | Warum |
+| --- | --- | --- | --- |
+| 1 | Archiv | kleines SVG | Ende des Abenteuers, letzter Eindruck |
+| 2 | Weihnachtsmarkt | SVG | Kapitel 2, einer der schönsten echten Momente |
+| 3 | Spielplatz im Winter | SVG | Sommer ist schon gemalt, Winter fällt daneben ab |
+| 4 | Hotel, Jungszimmer, Parlament, Europa-Park | Pixelbild aus Skript | Untereinander stimmig, nur flacher als die gemalten Orte. Kann bleiben |
 
-Ergebnis: von 19 auf 16 Orte, dafür ohne leere Durchgänge. Zusammenlegen heißt neue Hintergrundbilder für die zusammengelegten Orte oder ein Ausschnitt aus dem vorhandenen Bild. **[Frage 4]**
+Vorgehen wie gehabt: altes Bild als Vorlage für Grundriss, Türen und Wege, Stilvorlage `felice-bedroom-v10.webp` (innen) und `school-court-autumn-v092.webp` (außen), danach Hindernisse in `story.ts` nachziehen. Beim Archiv und beim Spielplatz muss zusätzlich der Abenteuer-Routentest (`tests/adventure-route.mjs`) grün bleiben, weil dort Rätselpunkte liegen.
 
-## 7. Technik
+**Bildquelle ist weiter offen.** Higgsfield ist inzwischen hier angebunden, das Konto steht aber auf **0 Credits** (Free-Plan, heute geprüft). Alternative: ChatGPT mit fertigen Prompts von mir. **[Frage 3]**
 
-1. **`Game.tsx` aufteilen**: Dialogsteuerung, Szenenablauf, HUD, Eingabe in eigene Dateien. Ohne das wird jede der Änderungen oben riskant.
-2. **Dialoge als Daten**: alle Texte aus `timeline.ts`, `story.ts` und `conversations.ts` in eine Datei pro Kapitel unter `game/texte/`. Dann kann man Texte ändern, ohne Code anzufassen, und du kannst sie direkt gegenlesen.
-3. **Speicherstand-Migration** `timeline.v09` → `v2`: neue Felder (`answers`, zusammengelegte Orte auf neue Orte abbilden). Alter Schlüssel bleibt unangetastet, Export wird vorher automatisch angeboten.
-4. **Tests**: jede Szene hat für jede Antwort eine Reaktion, keine Zeile über zwei Sätze, kein Ort ohne Zweck, Migration mit echtem 1.1-Spielstand.
-5. **Lint**: die 7 bestehenden Fehler in `Game.tsx` verschwinden mit dem Aufteilen.
+## 8. Technik
 
-## 8. Reihenfolge
+1. **`Game.tsx` gezielt aufteilen, nicht komplett.** Nur was für Abschnitt 5 angefasst wird: das Abenteuer-Rendering (Skripte, Brief, Abspann, Übergänge) nach `adventure/`, die Dialogsteuerung (`finishDialogue` und Co.) in eine eigene Datei, die HUD-Verdrahtung zu `GameUI.tsx`. Ziel: unter 60 KB. Kein Umbau um des Umbaus willen, das Spiel läuft.
+2. **Inszenierte Szenen als Daten**, zusammen mit 6.1: Szenentexte und Reaktionen pro Kapitel nach `game/texte/`, neben die Originalzeilen. Dann liest du ein Kapitel in einer Datei gegen statt in `timeline.ts` und `reactions.ts`.
+3. **Tests** (neu): keine inszenierte Szenenzeile über zwei Sätze, jeder Ort hat mindestens zwei Dinge zum Anschauen, keine `version-*`-Klasse im CSS, kein „Album“ in Spieltexten.
+4. Die 11 Lint-Warnungen werden beim Aufteilen mit erledigt.
+5. Am Ende `package.json` auf `2.0.0`, `spiel/` neu bauen, Browser-Test komplett.
+
+## 9. Reihenfolge
 
 | Phase | Inhalt | Braucht |
 | --- | --- | --- |
-| 1 | Technik 7.1 und 7.2 (Aufteilen, Texte als Daten), ohne sichtbare Änderung | nichts |
-| 2 | Oberfläche 5.1 bis 5.3 | Abnahme der HUD-Skizze |
-| 3 | Dialoge Kapitel für Kapitel, jeweils mit dir gegengelesen | Frage 1 und 2 |
-| 4 | Orte 6.2 zusammenlegen und füllen | Frage 4 |
-| 5 | Neue Bilder 6.1 | Frage 3 |
-| 6 | Migration, Tests, Durchlauf am Handy, Version 2.0 | alles |
+| 1 | Namen vereinheitlichen (5.1) und Texttest | Frage 2 |
+| 2 | `ui.css`, `version-*` auflösen, Abenteuer-HUD im Papier-Look (5.2, 5.3), dabei `Game.tsx` gezielt aufteilen (8.1) | nichts |
+| 3 | Archiv-Bild (7, Prio 1) | Frage 3 |
+| 4 | Texte Kapitel 3 bis 8, Klassenfahrt, Objekttexte, dünne Orte (6) | Frage 1, 4, 5 |
+| 5 | Restliche Bilder (7, Prio 2 und 3) | Frage 3 |
+| 6 | Nebenfiguren (6.3), Durchlauf Desktop und Handy, Version 2.0 | alles davor |
 
-Wenn die Zeit knapp wird, in dieser Reihenfolge streichen: Spätfolgen von Antworten (4.2), Nebenfiguren-Gespräche je Jahreszeit, freie Aktivitäten auf Spielplatz und Weihnachtsmarkt. Nicht streichen: Phase 1, die neue Stimme für die Hauptszenen, das schlanke HUD, Migration.
+Anders als im alten Entwurf steht die Technik nicht mehr allein vorne. Phase 1 ist klein und sofort sichtbar, Phase 2 macht den Umbau dort, wo er gebraucht wird.
 
-## 9. Risiken
+Wenn die Zeit knapp wird, in dieser Reihenfolge streichen: Spätfolgen von Antworten, Nebenfiguren je Jahreszeit, Klassenfahrt-Bilder, Spielplatz im Winter. **Nicht streichen:** ein Name, ein Look, das Archiv-Bild, die Szenen ab Januar.
 
-- **Dialoge klingen nur anders, nicht besser.** Ohne echtes Material von euch schreibe ich nur eine andere Sorte allgemeiner Sätze. Das ist das größte Risiko des ganzen Plans. Gegenmittel: Frage 1, und jedes Kapitel liest du gegen, bevor es reinkommt.
-- **Spielstandbruch** durch zusammengelegte Orte. Gegenmittel: Migration mit Test und automatischem Export.
-- **Bildaufwand** für fünf neue Orte plus zusammengelegte Orte. Gegenmittel: Orte erst mit vorhandenen Bildern zusammenlegen, neue Bilder ganz am Ende.
-- **Großer Umbau, wenig sichtbarer Fortschritt am Anfang.** Phase 1 ändert nichts, was man sieht. Lohnt sich trotzdem, weil sonst jede spätere Phase doppelt so lange dauert.
+## 10. Risiken
 
-## 10. Offene Fragen
+- **Texte klingen nur anders, nicht besser.** Bleibt das größte Risiko, weil es ab Januar kaum echtes Material gibt. Gegenmittel: Frage 1, und jedes Kapitel liest du gegen, bevor es reinkommt.
+- **CSS-Aufräumen verschiebt Layouts auf dem Handy.** Gegenmittel: Screenshots vorher und nachher in zwei Handygrößen, der Browser-Test läuft nach jeder Datei.
+- **Neues Archiv-Bild passt nicht zu Kollisionen und Rätselpunkten.** Gegenmittel: Grundriss vom alten SVG übernehmen, Routentest muss grün bleiben.
+- **Aufwand gegen Nutzen.** Das Spiel ist spielbar und fertig, 2.0 ist Politur. Wenn nur Zeit für zwei Dinge ist: Namen vereinheitlichen und das Archiv-Bild. Das sind die zwei Stellen, die man beim Spielen wirklich merkt.
 
-1. **Eure Sprache:** Kannst du mir echte Beispiele geben, wie ihr schreibt und redet? Ein paar Chatzeilen, Insider, Spitznamen, typische Sprüche von Elias. Ohne das wird die neue Stimme geraten.
-2. **Originalnachrichten:** Darf ich echte Chatzeilen ins Spiel übernehmen (mit `original: true`)? Wenn ja, welche?
-3. **Bilder:** Higgsfield-Credits kaufen, ChatGPT mit meinen Prompts, oder vorerst bei den schlichten Bildern bleiben?
-4. **Orte zusammenlegen:** Okay für Radegast (Weg + Haltestelle) und Gölzau (Weg + Schießstand)? Was soll mit dem Schulweg passieren?
-5. **Handy als Zentrale:** Passt das für dich, oder soll das Buch als eigenes Ding bleiben?
-6. **Termin:** Gibt es ein Datum, bis wann 2.0 fertig sein soll? Der 02.11.2026 (Ende des Kalenders im Spiel) wäre in knapp drei Wochen.
+## 11. Offene Fragen
+
+1. **Mehr echtes Material ab Januar 2026:** Darf ich mit `scripts/chat-import.mjs` weitere Stellen aus eurem Chat auswählen, für Neujahr bis Oktober und besonders die Klassenfahrt im April? Gleiche Regeln wie bisher (kurze schöne Stellen, Familie, Gesundheit, frühere Beziehungen und Intimes bleiben draußen). Dafür muss der Export lokal bei dir liegen, das Repo hat ihn nicht. **Achtung:** Anders als `public/chat/` liegt `game/texte/` im öffentlichen Repo und steckt im gebauten Spiel (`spiel/assets/`, und auf GitHub Pages, falls die Seite eingeschaltet ist). Die rund 380 Zeilen dort kann schon jetzt jeder lesen, und jede weitere Zeile auch. Wenn dir das nicht recht ist, wäre die Alternative, dass ich die Szenen mit echten Details aus deinen Antworten schreibe, ohne wörtliche Nachrichten.
+2. **Namen:** „Erinnerungsbuch“ in der Chronik, „Tagebuch“ im Abenteuer mit Reiter „Erinnerungen“, „Album“ überall raus. Passt das, oder willst du einen einzigen Namen für beide Modi?
+3. **Bilder:** Higgsfield-Credits kaufen, ChatGPT mit meinen Prompts, oder nur das Archiv neu und der Rest bleibt?
+4. **Dünne Orte:** Okay, dass keine Orte zusammengelegt werden? Gibt es echte Details für Radegast, den Schulweg, Gölzau und das Hotelzimmer der Jungs (was liegt da, was hängt da)?
+5. **Halle:** Was macht Felice in Halle (Schule, Ausbildung)? Gibt es einen Ort dort für ein Bild?
+6. **Eigene Fotos und Sprachnachrichten:** Das Abenteuer kann pro Erinnerungsfragment ein Foto und eine Sprachnachricht zeigen (`MEMENTOS` in `adventure/content.ts`), die Liste ist leer. Gibt es welche, die rein dürfen? Wichtig: Das Repo ist **öffentlich**, und `public/adventure-memories/` steht anders als `public/chat/` nicht in `.gitignore`. Alles, was dort landet, wäre also für jeden sichtbar. Vorschlag: Ordner in `.gitignore` aufnehmen, Fotos nur lokal, online bleiben die Einträge leer wie beim Chat.
+7. **Erinnerungsstücke** (offen seit 18.10.): welche echten, mit Datum und kurzer Beschreibung?
