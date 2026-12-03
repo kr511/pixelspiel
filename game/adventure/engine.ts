@@ -34,7 +34,10 @@ export function createAdventureEngine(story: AdventureStory) {
 
   /* ------------------------------------------------------------ Hotspots */
 
-  const hotspotsAt = (save: AdventureSave, place: Place): Hotspot[] => story.hotspots.filter(spot => spot.place === place && spot.visible(save));
+  /** A companion (`follows`) is with Felice in every place of the story. */
+  const hotspotsAt = (save: AdventureSave, place: Place): Hotspot[] => story.hotspots.filter(spot => (spot.place === place || spot.follows && story.places.includes(place)) && spot.visible(save));
+  const endingOf = (save: AdventureSave) => story.endingFor?.(save) ?? story.ending;
+  const faded = (save: AdventureSave) => story.faded?.(save) ?? false;
   const hotspotById = (id: string) => story.hotspots.find(spot => spot.id === id);
 
   function interact(save: AdventureSave, id: string): Outcome {
@@ -269,7 +272,7 @@ export function createAdventureEngine(story: AdventureStory) {
   const serializeAdventure = (save: AdventureSave, now?: string) => JSON.stringify({ ...save, version: SAVE_VERSION, chapter: chapterOf(save), ...(now ? { savedAt: now } : {}) });
 
   return {
-    story, plannedMinutes,
+    story, plannedMinutes, endingOf, faded,
     chapterOf, chapterDef, newAdventure,
     hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, finishCutscene, introDone, readLetter,
     rememberWords, chooseWords, spokenWords, combineEvidence,

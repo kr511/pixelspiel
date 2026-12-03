@@ -24,8 +24,9 @@ const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
  * @param engine   createAdventureEngine(story)
  * @param answers  the right answer per puzzle id
  * @param cutscenes what the player does in a story's own cutscene, e.g. answering a message: (save, name, rnd) => save
+ * @param choose   which answer the goal-directed player picks in a dialogue: (choices, save) => index (default: the first)
  */
-export function explorer(engine, { answers, cutscenes = {} }) {
+export function explorer(engine, { answers, cutscenes = {}, choose = () => 0 }) {
   const { story } = engine;
   const order = story.chapters.map(chapter => chapter.id);
   const chapterIndex = save => order.indexOf(engine.chapterOf(save));
@@ -43,7 +44,7 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     let next = save;
     for (const entry of lines ?? []) {
       if (!entry.choices?.length) continue;
-      const choice = rnd ? pick(rnd, entry.choices) : entry.choices[0];
+      const choice = rnd ? pick(rnd, entry.choices) : entry.choices[Math.min(entry.choices.length - 1, choose(entry.choices, next))];
       next = engine.chooseWords(next, choice.id);
       next = read(next, choice.reply, rnd);
     }
@@ -66,8 +67,8 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     }
     if (after.cutscene && after.cutscene !== "credits") {
       if (cutscenes[after.cutscene]) next = cutscenes[after.cutscene](next, after.cutscene, rnd);
-      // Story cutscenes end through the engine (useAdventure.finishWindow); purely visual ones change nothing there.
-      else { const out = engine.finishCutscene(next, after.cutscene); next = read(out.save, out.lines, rnd); }
+      // Story cutscenes end through the engine (useAdventure.finishWindow, "ending" at once); purely visual ones change nothing there.
+      else { const out = engine.finishCutscene(next, after.cutscene); next = afterEffects(read(out.save, out.lines, rnd), out.after, rnd); }
     }
     if (after.travel) next = engine.enterPlace(next, after.travel).save;
     if (after.puzzle) next = engine.openPuzzleRecord(next, after.puzzle);
@@ -111,7 +112,7 @@ export function explorer(engine, { answers, cutscenes = {} }) {
       if (save.items.length > 1) { const a = pick(rnd, save.items), b = pick(rnd, save.items); log.push(`Tasche ${a}+${b}`); return apply(engine.combineItems(save, a, b), rnd, mode); }
     } else if (roll < .88) {
       // A puzzle panel can be opened where its puzzle lives (hotspot or hint button).
-      const open = story.puzzles.filter(puzzle => puzzle.place === save.place && ["verfügbar", "aktiv"].includes(engine.puzzleStatus(save, puzzle.id)));
+      const open = story.puzzles.filter(puzzle => puzzle.ui.type !== "world" && puzzle.place === save.place && ["verfügbar", "aktiv"].includes(engine.puzzleStatus(save, puzzle.id)));
       if (open.length) {
         const puzzle = pick(rnd, open), right = rnd() < .45;
         log.push(`${puzzle.id} ${right ? "richtig" : "falsch"}`);
@@ -138,7 +139,8 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     const before = signature(save);
     const moves = [];
     for (const puzzle of story.puzzles) {
-      if (puzzle.place !== place || !["verfügbar", "aktiv"].includes(engine.puzzleStatus(there, puzzle.id))) continue;
+      // Puzzles in the world (e.g. a trade) are solved through hotspots, not through a panel.
+      if (puzzle.ui.type === "world" || puzzle.place !== place || !["verfügbar", "aktiv"].includes(engine.puzzleStatus(there, puzzle.id))) continue;
       if (!(puzzle.id in answers)) throw new Error(`Keine Antwort für ${puzzle.id}`);
       moves.push({ label: `löst ${puzzle.id}`, outcome: s => engine.submitPuzzle(s, puzzle.id, answers[puzzle.id]) });
     }

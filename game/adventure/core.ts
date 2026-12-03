@@ -15,7 +15,7 @@ export const SAVE_VERSION = 2;
 
 export type ChapterId = "prolog" | "radegast" | "schulweg" | "zoerbig" | "weihnachten" | "finale" | "epilog";
 export const CHAPTER_IDS: ChapterId[] = ["prolog", "radegast", "schulweg", "zoerbig", "weihnachten", "finale", "epilog"];
-export type PuzzleKind = "code" | "pattern" | "combination" | "sequence" | "deduction" | "switch" | "heart";
+export type PuzzleKind = "code" | "pattern" | "combination" | "sequence" | "deduction" | "switch" | "heart" | "melody" | "path";
 export type PuzzleStatus = "gesperrt" | "verfügbar" | "aktiv" | "gelöst";
 export type PuzzleRecord = { status: "aktiv" | "gelöst"; failures: number; hints: number; skipped?: boolean };
 export type AdventureSettings = { textSize: "normal" | "large"; effects: "full" | "reduced"; thoughts: boolean };
@@ -50,8 +50,9 @@ export type Line = { speaker: string; text: string; art?: string; emotion?: Emot
  * What the interface shows after a script: a puzzle, a cutscene, a short shadow glitch, a scene change
  * or a letter to read (`letter`: id in the story's letters; the letter brings its own lines afterwards).
  * "window": the bedroom window bursts open and a letter flutters in; it ends with engine.finishCutscene.
+ * "ending": no picture of its own; the story decides at once what follows (engine.finishCutscene), e.g. which ending.
  */
-export type After = { puzzle?: string; cutscene?: "elias-message" | "shadow" | "barrier" | "credits" | "bus" | "window"; glitch?: boolean; travel?: Place; minigame?: "targets"; letter?: string };
+export type After = { puzzle?: string; cutscene?: "elias-message" | "shadow" | "barrier" | "credits" | "bus" | "window" | "ending"; glitch?: boolean; travel?: Place; minigame?: "targets"; letter?: string };
 export type Outcome = { save: AdventureSave; lines: Line[]; after?: After; ok?: boolean };
 
 export const DEFAULT_SETTINGS: AdventureSettings = { textSize: "normal", effects: "full", thoughts: true };

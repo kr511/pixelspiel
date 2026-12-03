@@ -31,7 +31,14 @@ export type PuzzleUI =
   | { type: "sequence"; length: number; cards: { id: string; label: string; detail?: string }[] }
   | { type: "questions"; submit?: string; questions: { id: string; question: string; options: { id: string; label: string }[] }[] }
   | { type: "truth"; statements: { id: string; text: string }[] }
-  | { type: "switch"; lamps: string[]; switches: { label: string; toggles: number[] }[]; start: boolean[] };
+  | { type: "switch"; lamps: string[]; switches: { label: string; toggles: number[] }[]; start: boolean[] }
+  /** Listen and play back (Simon): the bells light up and sound; each round is longer. The answer is every round played back. */
+  | { type: "melody"; bells: { id: string; label: string; color: string; note: number }[]; rounds: string[][] }
+  /**
+   * Cross a stream on stones that exist only in one time: `stones[row]` lists, per column, in which time a stone lies there
+   * ("past", "future", "both" or null). The answer is the list of steps { time, column }, one per row.
+   */
+  | { type: "stream"; columns: string[]; stones: ("past" | "future" | "both" | null)[][]; times: { past: string; future: string } };
 export type CheckResult = { ok: boolean; feedback: string };
 export type PuzzleDef = {
   id: string; chapter: string; kind: PuzzleKind; title: string; place: Place; hotspot: string;
@@ -49,14 +56,16 @@ export type Hotspot = {
   interact: (save: AdventureSave) => Outcome;
   /** Items that can be used here (from the bag). */
   accepts?: Record<string, (save: AdventureSave) => Outcome>;
-  /** Shown frozen, ghostly or glowing. */
-  look?: (save: AdventureSave) => "frozen" | "ghost" | "glow" | undefined;
+  /** Shown frozen, ghostly, glowing, limping (a hurt companion) or asleep. */
+  look?: (save: AdventureSave) => "frozen" | "ghost" | "glow" | "limp" | undefined;
+  /** A companion: walks behind Felice in every place of the story (`place` is only where it starts); Game.tsx moves it. */
+  follows?: boolean;
 };
 export type Task = { id: string; label: string; done: (save: AdventureSave) => boolean; place?: Place; target?: string };
 export type SideQuest = { id: string; title: string; text: string; progress: (save: AdventureSave) => [number, number] };
 
 /** One side of a letter, shown on paper in pixel type. `hand` picks the handwriting. */
-export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" };
+export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" | "henrik" };
 /**
  * A letter Felice reads as a cutscene instead of dialogue lines. Under it she reacts with one of
  * `choices` (remembered like a dialogue answer); a choice with `turn` shows the back first.
@@ -76,7 +85,16 @@ export type LetterDef = {
 
 export type Objective = { chapter: string; title: string; text: string; place?: Place; target?: string };
 export type ExitGate = { visible: boolean; open: boolean; reason?: string };
-export type Ambience = { season: Season; minute: number; winter: boolean; shadow: number; mood: "world" | "evening" | "love" | "shadow" };
+/** `weather: "storm"`: rain on the window, lightning and thunder (Game.tsx → StormLayer). */
+export type Ambience = { season: Season; minute: number; winter: boolean; shadow: number; mood: "world" | "evening" | "love" | "shadow"; weather?: "storm" };
+/** What the closing roll shows: „Deine Worte“, a letter or song, the credits and the last card. */
+export type StoryEnding = {
+  lastWords: string;
+  /** `figures`: who is drawn above the letter (default Felice and Elias). */
+  letter: { button: string; title: string; paragraphs: string[]; close: string; figures?: string[] };
+  credits: { role: string; names: string }[];
+  closing: string;
+};
 
 /* ------------------------------------------------------------ Geschichte */
 
@@ -121,12 +139,15 @@ export type AdventureStory = {
   tasks: Record<string, Task[]>;
   sideQuests: SideQuest[];
   /** „Deine Worte“, the letter and the closing roll. */
-  ending: {
-    lastWords: string;
-    letter: { button: string; title: string; paragraphs: string[]; close: string };
-    credits: { role: string; names: string }[];
-    closing: string;
-  };
+  ending: StoryEnding;
+  /** A story with several endings picks the closing roll by the save (default: `ending`). */
+  endingFor?(save: AdventureSave): StoryEnding;
+  /** Where Felice stands after the closing roll, and what she thinks there. */
+  afterCredits: { place: Place; position: Point; lines: (save: AdventureSave) => Line[] };
+  /** Decisions matter: skipping a dialogue with × stops at the next answer instead of jumping over it. */
+  choicesRequired?: boolean;
+  /** While true, the album and the fragments in the HUD look faded (memories slipping away). */
+  faded?(save: AdventureSave): boolean;
 
   /* Story rules the engine asks for. Left out, the engine uses a neutral default. */
   /** Arriving somewhere (the save already stands in `place`): may set flags and say something. */

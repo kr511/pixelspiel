@@ -1,6 +1,9 @@
 import { ringFormation, SCHOOL_MORNING_ENTITIES } from "./school.ts";
 
-export type Place = "bedroom" | "home" | "kitchen" | "garden" | "radegast" | "bus" | "zoerbig" | "schoolway" | "school" | "gym" | "goelzau" | "range" | "playground" | "christmasmarket" | "eliasroom" | "hotel" | "hotelboys" | "parliament" | "europapark" | "archive";
+export type Place = "bedroom" | "home" | "kitchen" | "garden" | "radegast" | "bus" | "zoerbig" | "schoolway" | "school" | "gym" | "goelzau" | "range" | "playground" | "christmasmarket" | "eliasroom" | "hotel" | "hotelboys" | "parliament" | "europapark" | "archive" | BeyondPlace;
+/** The worlds of „Jenseits der Zeit“ (game/beyond/). Only that mode ever goes there. */
+export type BeyondPlace = "auralis" | "auralis-workshop" | "auralis-bridge" | "veyra" | "veyra-market" | "veyra-archive" | "elyndra-forest" | "elyndra-temple" | "elyndra-portal";
+export const BEYOND_PLACES: BeyondPlace[] = ["auralis", "auralis-workshop", "auralis-bridge", "veyra", "veyra-market", "veyra-archive", "elyndra-forest", "elyndra-temple", "elyndra-portal"];
 export type Point = { x: number; y: number };
 export const SCHOOL_WAY_CROP = { x: .08, y: .30, width: .84, height: .70 };
 const schoolWayPoint = (x: number, y: number): Point => ({ x: (x-.08)/.84, y: (y-.30)/.70 });
@@ -81,6 +84,24 @@ export const PLACES: Record<Place, { name: string; subtitle: string; exits: Exit
   archive: { name: "Das Erinnerungsarchiv", subtitle: "Finale · Hinter der Barriere wartet Elias", exits: [{ x: .5, y: .90, to: "bedroom", label: "Zurück in Felices Zimmer", spawn: { x: .40, y: .72 } }], obstacles: [
     { left: 0, right: .13, top: 0, bottom: 1 }, { left: .87, right: 1, top: 0, bottom: 1 }, { left: .29, right: .71, top: .57, bottom: .64 },
   ] },
+  // „Jenseits der Zeit“: begehbare Flächen stehen in WALK_AREAS, gemessen an den Bildern in public/beyond/rooms/.
+  auralis: { name: "Auralis · Die schwebende Insel", subtitle: "Wo die Uhren der Welt ticken – oder stottern", exits: [
+    { x: .285, y: .285, to: "auralis-workshop", label: "Zu Elaras Werkstatt", spawn: { x: .80, y: .62 } },
+    { x: .82, y: .38, to: "auralis-bridge", label: "Zur zerbrochenen Brücke", spawn: { x: .22, y: .48 } },
+  ], obstacles: [] },
+  "auralis-workshop": { name: "Auralis · Elaras Werkstatt", subtitle: "Hundert Uhren, jede zeigt eine andere Zeit", exits: [{ x: .86, y: .62, to: "auralis", label: "Hinaus auf die Insel", spawn: { x: .33, y: .33 } }], obstacles: [] },
+  "auralis-bridge": { name: "Auralis · Brumos Brücke", subtitle: "Ein Golem wartet auf jemanden", exits: [{ x: .18, y: .43, to: "auralis", label: "Zurück zur Insel", spawn: { x: .76, y: .42 } }], obstacles: [] },
+  veyra: { name: "Veyra · Der Dorfplatz", subtitle: "Eine Stadt, die sich selbst vergessen hat", exits: [
+    { x: .52, y: .27, to: "veyra-market", label: "Zum Nachtmarkt", spawn: { x: .55, y: .84 } },
+    { x: .49, y: .575, to: "veyra-archive", label: "Die Treppe im Brunnen hinab", spawn: { x: .5, y: .84 } },
+  ], obstacles: [{ left: .42, right: .57, top: .38, bottom: .53 }] },
+  "veyra-market": { name: "Veyra · Der Nachtmarkt", subtitle: "Lichterketten, Laternen und ein Panda mit Rucksack", exits: [{ x: .55, y: .9, to: "veyra", label: "Zurück zum Dorfplatz", spawn: { x: .52, y: .32 } }], obstacles: [] },
+  "veyra-archive": { name: "Veyra · Das Archiv unter dem Brunnen", subtitle: "Millionen Bücher, jedes mit einer Uhrzeit", exits: [{ x: .5, y: .9, to: "veyra", label: "Hinauf zum Dorfplatz", spawn: { x: .49, y: .64 } }], obstacles: [
+    { left: 0, right: .13, top: 0, bottom: 1 }, { left: .87, right: 1, top: 0, bottom: 1 }, { left: .29, right: .71, top: .57, bottom: .64 },
+  ] },
+  "elyndra-forest": { name: "Elyndra · Der Leuchtwald", subtitle: "Kein Wind. Ein Glühwürmchen hängt reglos in der Luft.", exits: [{ x: .86, y: .31, to: "elyndra-temple", label: "Durch das Tempeltor", spawn: { x: .5, y: .84 } }], obstacles: [] },
+  "elyndra-temple": { name: "Elyndra · Die Halle des Zeitankers", subtitle: "Ein Zifferblatt aus Stein, ein Kristall mit einem Sprung", exits: [{ x: .5, y: .9, to: "elyndra-forest", label: "Zurück in den Wald", spawn: { x: .82, y: .36 } }], obstacles: [{ left: .43, right: .57, top: .40, bottom: .55 }] },
+  "elyndra-portal": { name: "Elyndra · Das Portal", subtitle: "Dahinter: ein Zimmer, ein Bett, ein Wecker", exits: [], obstacles: [] },
   eliasroom: { name: "Elias’ Zimmer", subtitle: "Ein wiederkehrender Ort", exits: [{ x: .50, y: .90, to: "zoerbig", label: "Nach draußen", spawn: { x: .69, y: .29 } }], obstacles: [
     { left: .15, right: .40, top: .19, bottom: .335 }, { left: .60, right: .86, top: .16, bottom: .465 },
     { left: .075, right: .16, top: .49, bottom: .65 }, { left: .74, right: .90, top: .73, bottom: .82 },
@@ -119,6 +140,8 @@ export const PLACES: Record<Place, { name: string; subtitle: string; exits: Exit
 const FRIENDS_RING = ringFormation({ x: .215, y: .35 }, 4, .028, 1 / 16, 1);
 export const ENTITIES: Record<Place, Entity[]> = {
   archive: [],
+  // The worlds of „Jenseits der Zeit“ are filled by that story's hotspots (game/beyond/content.ts).
+  ...Object.fromEntries(BEYOND_PLACES.map(place => [place, []])) as unknown as Record<BeyondPlace, Entity[]>,
   playground: [
     { id: "playground-elias", name: "Elias", x: .53, y: .63, kind: "person", art: "elias", text: "Sollen wir uns einen Moment auf die Bank setzen? Hier können wir in Ruhe reden." },
     { id: "playground-swings", name: "Schaukeln", x: .70, y: .51, display: { x: .75, y: .37 }, kind: "item", art: "landmark", text: "Die Schaukeln bewegen sich leise im Wind." },
@@ -307,6 +330,19 @@ const WALK_AREAS: Partial<Record<Place, Point[][]>> = {
   zoerbig: [[{x:.245,y:.17},{x:.74,y:.17},{x:.755,y:.745},{x:.30,y:.78},{x:.18,y:.76},{x:.225,y:.41}]],
   schoolway: [[{x:.33,y:.40},{x:.315,y:.47},{x:.31,y:.55},{x:.32,y:.60},{x:.25,y:.67},{x:.14,y:.73},{x:.12,y:.77},{x:.18,y:.80},{x:.31,y:.71},{x:.38,y:.65},{x:.40,y:.61},{x:.37,y:.54},{x:.37,y:.46},{x:.39,y:.40}].map(p => schoolWayPoint(p.x,p.y))],
   goelzau: [[{x:.09,y:.26},{x:.61,y:.24},{x:.65,y:.32},{x:.69,y:.43},{x:.77,y:.50},{x:.83,y:.59},{x:.95,y:.59},{x:.95,y:.70},{x:.83,y:.73},{x:.79,y:.63},{x:.72,y:.55},{x:.66,y:.49},{x:.52,y:.45},{x:.35,y:.43},{x:.20,y:.42},{x:.09,y:.35}]],
+  // „Jenseits der Zeit“ (public/beyond/rooms/): grass and paths of the island, floors of the rooms, the plaza around the well.
+  auralis: [[{x:.27,y:.27},{x:.42,y:.24},{x:.56,y:.27},{x:.66,y:.32},{x:.79,y:.35},{x:.86,y:.42},{x:.78,y:.50},{x:.68,y:.56},{x:.62,y:.64},{x:.56,y:.70},{x:.44,y:.70},{x:.36,y:.64},{x:.27,y:.60},{x:.20,y:.53},{x:.22,y:.44},{x:.26,y:.36}]],
+  "auralis-workshop": [[{x:.29,y:.32},{x:.68,y:.32},{x:.68,y:.36},{x:.64,y:.40},{x:.64,y:.60},{x:.76,y:.63},{x:.88,y:.58},{x:.88,y:.74},{x:.30,y:.74},{x:.30,y:.60},{x:.27,y:.58},{x:.27,y:.38}]],
+  "auralis-bridge": [[{x:.06,y:.44},{x:.20,y:.38},{x:.38,y:.37},{x:.46,y:.36},{x:.56,y:.31},{x:.66,y:.27},{x:.72,y:.27},{x:.75,y:.32},{x:.64,y:.40},{x:.58,y:.46},{x:.55,y:.54},{x:.55,y:.62},{x:.46,y:.70},{x:.36,y:.76},{x:.20,y:.76},{x:.10,y:.70},{x:.05,y:.60}]],
+  veyra: [[{x:.30,y:.32},{x:.45,y:.22},{x:.57,y:.22},{x:.68,y:.30},{x:.80,y:.40},{x:.86,y:.48},{x:.82,y:.56},{x:.72,y:.65},{x:.68,y:.75},{x:.60,y:.85},{x:.52,y:.92},{x:.38,y:.92},{x:.32,y:.80},{x:.29,y:.70},{x:.20,y:.62},{x:.15,y:.50},{x:.22,y:.40}]],
+  "veyra-market": [[{x:.50,y:.17},{x:.62,y:.17},{x:.66,y:.35},{x:.60,y:.45},{x:.58,y:.60},{x:.62,y:.68},{x:.72,y:.75},{x:.78,y:.85},{x:.72,y:.93},{x:.40,y:.93},{x:.37,y:.80},{x:.35,y:.65},{x:.35,y:.45},{x:.38,y:.35},{x:.45,y:.25}]],
+  "elyndra-forest": [
+    [{x:.25,y:.75},{x:.30,y:.62},{x:.38,y:.55},{x:.48,y:.51},{x:.56,y:.55},{x:.65,y:.60},{x:.72,y:.68},{x:.70,y:.80},{x:.62,y:.86},{x:.56,y:.93},{x:.38,y:.93},{x:.30,y:.85}],
+    // The bridge deck and the far bank; the story keeps it closed until the frozen stream is crossed.
+    [{x:.47,y:.53},{x:.50,y:.46},{x:.56,y:.40},{x:.58,y:.30},{x:.55,y:.20},{x:.58,y:.16},{x:.66,y:.16},{x:.70,y:.25},{x:.82,y:.28},{x:.90,y:.34},{x:.82,y:.40},{x:.68,y:.40},{x:.62,y:.45},{x:.56,y:.53}],
+  ],
+  "elyndra-temple": [[{x:.20,y:.40},{x:.30,y:.30},{x:.40,y:.26},{x:.60,y:.26},{x:.70,y:.30},{x:.82,y:.38},{x:.86,y:.52},{x:.78,y:.62},{x:.70,y:.70},{x:.62,y:.75},{x:.60,y:.93},{x:.40,y:.93},{x:.38,y:.75},{x:.30,y:.70},{x:.20,y:.62},{x:.16,y:.52}]],
+  "elyndra-portal": [[{x:.36,y:.56},{x:.64,y:.56},{x:.64,y:.93},{x:.36,y:.93}]],
 };
 // Secondary-school facade and centered entrance at the back of the courtyard.
 // The primary school is outside this scene; only a planting strip bounds the right.
@@ -345,7 +381,7 @@ function insideArea(x: number, y: number, points: Point[]) {
 export function canWalk(place: Place, x: number, y: number) {
   return (!SOLID_AREAS[place] || !SOLID_AREAS[place]!.some(points => insideArea(x,y,points))) && (!WALK_AREAS[place] || WALK_AREAS[place]!.some(points => insideArea(x,y,points))) && x >= .075 && x <= .94 && y >= .16 && y <= (place === "school" ? .96 : .92) && !PLACES[place].obstacles.some(o => x > o.left - .02 && x < o.right + .02 && y > o.top - .015 && y < o.bottom + .015);
 }
-export const SPAWNS: Record<Place, Point> = { bedroom: { x: .5, y: .7 }, home: { x: .5, y: .78 }, kitchen: { x: .5, y: .85 }, garden: { x: .5, y: .38 }, radegast: { x: .435, y: .28 }, bus: { x: .5, y: .72 }, zoerbig: { x: .43, y: .275 }, schoolway: schoolWayPoint(.35,.43), school: { x: .60, y: .88 }, gym: { x: .5, y: .85 }, goelzau: { x: .86, y: .63 }, range: { x: .5, y: .8 }, playground: { x: .50, y: .86 }, christmasmarket: { x: .50, y: .87 }, eliasroom: { x: .50, y: .85 }, hotel: { x: .50, y: .62 }, hotelboys: { x: .34, y: .74 }, parliament: { x: .50, y: .72 }, europapark: { x: .40, y: .80 }, archive: { x: .5, y: .84 } };
+export const SPAWNS: Record<Place, Point> = { bedroom: { x: .5, y: .7 }, home: { x: .5, y: .78 }, kitchen: { x: .5, y: .85 }, garden: { x: .5, y: .38 }, radegast: { x: .435, y: .28 }, bus: { x: .5, y: .72 }, zoerbig: { x: .43, y: .275 }, schoolway: schoolWayPoint(.35,.43), school: { x: .60, y: .88 }, gym: { x: .5, y: .85 }, goelzau: { x: .86, y: .63 }, range: { x: .5, y: .8 }, playground: { x: .50, y: .86 }, christmasmarket: { x: .50, y: .87 }, eliasroom: { x: .50, y: .85 }, hotel: { x: .50, y: .62 }, hotelboys: { x: .34, y: .74 }, parliament: { x: .50, y: .72 }, europapark: { x: .40, y: .80 }, archive: { x: .5, y: .84 }, auralis: { x: .48, y: .45 }, "auralis-workshop": { x: .80, y: .62 }, "auralis-bridge": { x: .22, y: .48 }, veyra: { x: .46, y: .74 }, "veyra-market": { x: .55, y: .84 }, "veyra-archive": { x: .5, y: .84 }, "elyndra-forest": { x: .48, y: .86 }, "elyndra-temple": { x: .5, y: .84 }, "elyndra-portal": { x: .5, y: .86 } };
 
 /** Treffpunkt collisions (cropped v11 painting): big trees, the pavilion, the bushes and the houses beyond the road. */
 export function storyCanWalk(place: Place, x: number, y: number, options: { pasture?: boolean } = {}) {

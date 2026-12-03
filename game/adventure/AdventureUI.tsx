@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPlayTime, type AdventureSave, type AdventureSettings } from "./core";
 import type { EliasMessageDef } from "./content";
+import type { StoryEnding } from "./story-def";
 import { FxSprite } from "./fx";
 import { assetUrl } from "../assets";
 import { HINT_LEVELS } from "./engine";
@@ -25,7 +26,7 @@ export function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save:
     <small>{chapter.subtitle}</small>
     <strong>{log.main.title}</strong>
     <p data-testid="adv-objective">{goal.text}</p>
-    <div className="adv-fragments" aria-label={`${fragments} von ${story.fragments.length} Erinnerungsfragmenten, ${log.main.puzzles} von ${story.mainPuzzles.length} Haupt-Rätseln`}>{story.fragments.map(fragment => fragment.symbol).map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{story.mainPuzzles.length}</b></div>
+    <div className={`adv-fragments${engine.faded(save) ? " is-faded" : ""}`} aria-label={`${fragments} von ${story.fragments.length} Erinnerungsfragmenten, ${log.main.puzzles} von ${story.mainPuzzles.length} Haupt-Rätseln`}>{story.fragments.map(fragment => fragment.symbol).map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{story.mainPuzzles.length}</b></div>
     <nav className="adv-hud-buttons" aria-label="Abenteuer">
       <button onClick={onJournal}>Tagebuch <kbd>J</kbd></button>
       <button onClick={onCase}>Akte <kbd>K</kbd></button>
@@ -100,8 +101,9 @@ function CaseTab({ save, onCombine }: { save: AdventureSave; onCombine: (a: stri
 function AlbumTab({ save }: { save: AdventureSave }) {
   const engine = useAdventureEngine(), MEMENTOS = engine.story.mementos;
   const pages = engine.album(save);
-  return <div className="adv-album">
-    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von {engine.story.fragments.length} Erinnerungsfragmenten wiederhergestellt.</p>
+  const faded = engine.faded(save);
+  return <div className={`adv-album${faded ? " is-faded" : ""}`}>
+    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von {engine.story.fragments.length} Erinnerungsfragmenten wiederhergestellt.{faded && " Die Seiten werden grau. Etwas nimmt dir deine Erinnerungen."}</p>
     <ul>{pages.map(page => <li key={page.id} className={page.unlocked ? "is-unlocked" : "is-locked"} data-bonus={page.bonus ?? false}>
       <span className="adv-album-symbol" aria-hidden="true">{page.unlocked ? page.symbol : "?"}</span>
       <small>{page.unlocked ? page.date : page.bonus ? "Nebenaufgabe" : "Noch verloren"}</small>
@@ -221,9 +223,9 @@ export function ShadowGlitch({ reduced }: { reduced: boolean }) {
   return <div className="adv-glitch" aria-hidden="true"><i/><i/><i/></div>;
 }
 
-export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean }) {
+export function AdventureCredits({ onDone, playSeconds, words, reduced, ending: chosen }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean; ending?: StoryEnding }) {
   const ref = useModal();
-  const { story } = useAdventureEngine(), { ending } = story;
+  const { story } = useAdventureEngine(), ending = chosen ?? story.ending;
   const [stage, setStage] = useState<"words" | "letter" | "credits">(words.length ? "words" : "letter");
   const card = useRef<HTMLElement>(null);
   const roll = useRef<HTMLDivElement>(null);
@@ -264,7 +266,7 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
       <p className="adv-words-last">{ending.lastWords}</p>
       <button className="memory-primary" onClick={() => setStage("letter")}>{ending.letter.button}</button>
     </article> : stage === "letter" ? <article ref={card} className="adv-letter-card" aria-labelledby="adv-letter-title" data-testid="adv-letter">
-      <div className="journal-duo" aria-hidden="true"><CharacterArt id="felice"/><CharacterArt id="elias"/></div>
+      <div className="journal-duo" aria-hidden="true">{(ending.letter.figures ?? ["felice", "elias"]).map(id => <CharacterArt key={id} id={id}/>)}</div>
       <h1 id="adv-letter-title">{ending.letter.title}</h1>
       {ending.letter.paragraphs.map((paragraph, index) => <p key={index} className={index === ending.letter.paragraphs.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
       <button className="memory-primary" onClick={() => setStage("credits")}>{ending.letter.close}</button>
@@ -286,6 +288,8 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
 export function AdventureProp({ art }: { art: string }) {
   const kind = art.replace("adv:", "");
   if (kind === "window") return <svg className="adv-prop adv-prop-window" viewBox="0 0 48 92" shapeRendering="crispEdges" aria-hidden="true">{OPEN_WINDOW}</svg>;
+  // Painted objects (a lamp, a well, a gate) need no prop: only the marker and the name show.
+  if (kind === "none") return null;
   if (kind === "shadow") return <svg className="adv-shadow-figure" viewBox="0 0 40 60" shapeRendering="crispEdges" aria-hidden="true"><path d="M14 4h12v4h4v10h-2v6h4v6h4v14h-4v12h-4v4H12v-4H8V44H4V30h4v-6h4v-6h-2V8h4Z" fill="#160f26" opacity=".92"/><path d="M8 52h-4v4h4zm28 0h-4v4h4zM20 56h-4v4h4z" fill="#160f26" opacity=".5"/><rect x="15" y="12" width="3" height="2" fill="#c9b6ff"/><rect x="22" y="12" width="3" height="2" fill="#c9b6ff"/></svg>;
   return <svg className={`adv-prop adv-prop-${kind}`} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">{PROPS[kind] ?? PROPS.spark}</svg>;
 }
@@ -330,4 +334,14 @@ const PROPS: Record<string, ReactNode> = {
   pedestal: <><rect x="2" y="9" width="5" height="12" fill="#5a4b88"/><rect x="9" y="7" width="6" height="14" fill="#6f5fa0"/><rect x="17" y="9" width="5" height="12" fill="#5a4b88"/><rect x="3" y="6" width="3" height="3" fill="#ffe2a0"/><rect x="10" y="4" width="4" height="3" fill="#ffe2a0"/><rect x="18" y="6" width="3" height="3" fill="#ffe2a0"/></>,
   chocolate: <><rect x="3" y="7" width="18" height="11" fill="#6b3a24" stroke="#3a1f12"/><rect x="3" y="7" width="7" height="11" fill="#c9a24a"/><path d="M13 7v11M17 7v11M10 12h11" stroke="#4a2716"/></>,
   spark: <><path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#ffe2a0"/><rect x="11" y="11" width="2" height="2" fill="#fff8e0"/></>,
+  // „Jenseits der Zeit“
+  glass: <><path d="M8 8h8l-1 13H9Z" fill="#cfe6f2" fillOpacity=".75" stroke="#6f8a96"/><rect x="9" y="13" width="6" height="7" fill="#8ec5e0" opacity=".8"/></>,
+  paws: <g fill="#bfe8ff" opacity=".9"><rect x="3" y="15" width="3" height="3"/><rect x="2" y="13" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="11" y="10" width="3" height="3"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="18" y="5" width="3" height="3"/><rect x="17" y="3" width="1" height="1"/><rect x="19" y="2" width="1" height="1"/><rect x="21" y="3" width="1" height="1"/></g>,
+  eyes: <><rect x="2" y="9" width="20" height="8" fill="#0b0a12" opacity=".85"/><rect x="6" y="11" width="4" height="3" fill="#f1a83a"/><rect x="14" y="11" width="4" height="3" fill="#f1a83a"/><rect x="7" y="11" width="1" height="1" fill="#fff4cf"/><rect x="15" y="11" width="1" height="1" fill="#fff4cf"/></>,
+  floorlamp: <><path d="M7 2h10l2 7H5Z" fill="#f2d28f" stroke="#7a5a32"/><rect x="11" y="9" width="2" height="12" fill="#5d4630"/><rect x="7" y="21" width="10" height="2" fill="#5d4630"/></>,
+  sigil: <><circle cx="12" cy="12" r="9" fill="none" stroke="#ffe2a0" strokeWidth="1.2"/><path d="M7 9l1 2h2l-1.5 1.2.5 2-2-1.2-2 1.2.5-2L4 11h2Z" fill="#ffe2a0"/><path d="M14 6a3 3 0 1 0 2 5 2.4 2.4 0 1 1-2-5Z" fill="#cfd8ff"/><circle cx="12" cy="17" r="2" fill="#ffc46b"/></>,
+  portal: <><ellipse cx="12" cy="12" rx="8" ry="10" fill="#6d4fb0" opacity=".55"/><ellipse cx="12" cy="12" rx="5" ry="7" fill="#c9b6ff" opacity=".6"/><path d="M12 4v3M12 17v3M5 12h2M17 12h2" stroke="#fff4cf"/></>,
+  cup: <><path d="M6 10h10v7a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" fill="#e8dcc6" stroke="#7a6a52"/><path d="M16 12h2v3h-2" fill="none" stroke="#7a6a52"/><path d="M9 10l2 5-2 5M13 10l-1 4 2 6" stroke="#7a6a52" strokeWidth=".8" fill="none"/></>,
+  seed: <><path d="M6 14h12l-2 8H8Z" fill="#a8643c" stroke="#5d3720"/><rect x="5" y="13" width="14" height="2" fill="#c47a4a"/><rect x="11" y="11" width="2" height="2" fill="#5d4630"/></>,
+  star: <><path d="M12 3l2 6 6 1-5 4 2 6-5-3-5 3 2-6-5-4 6-1z" fill="#fff1b8"/><circle cx="12" cy="12" r="10" fill="#fff1b8" opacity=".18"/></>,
 };

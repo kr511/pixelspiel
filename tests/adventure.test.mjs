@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FX } from "../game/adventure/fx-sheets.ts";
-import { PLACES, SPAWNS, canWalk, routeTo } from "../game/story.ts";
+import { BEYOND_PLACES, PLACES, SPAWNS, canWalk, routeTo } from "../game/story.ts";
 import { exitOpen } from "../game/routines.ts";
 import { ADVENTURE_BACKUP_KEY, ADVENTURE_DAMAGED_KEY, ADVENTURE_KEY, addPlayTime, newAdventure } from "../game/adventure/core.ts";
 import { ADVENTURE_CHAPTERS, CHAPTER_TASKS, CONCLUSIONS, ELIAS_MESSAGES, EVIDENCE, FRAGMENTS, HOTSPOTS, LETTERS, MAIN_PUZZLES, PLANNED_MINUTES, PUZZLES, SWITCH_TOGGLES, TARGET_COUNTS, TARGET_ORDER, TARGET_SYMBOLS, WORDS, applySwitch, eliasMessageFor, mainPuzzleOf, puzzleById, rememberWords, spokenWords } from "../game/adventure/content.ts";
@@ -14,6 +14,8 @@ import { loadAdventure, setAsideDamaged, writeAdventure } from "../game/adventur
 import { ANSWERS, playRoute, summarize } from "./adventure-route.mjs";
 
 const go = (save, place) => enterPlace(save, place).save;
+/** Places of this story; the worlds of „Jenseits der Zeit“ belong to the other one. */
+const ADVENTURE_PLACES = Object.keys(PLACES).filter(place => !BEYOND_PLACES.includes(place));
 /** A new game after its opening: the window has burst open and the letter lies on the rug. */
 const begun = () => finishCutscene(newAdventure(), "window").save;
 const act = (save, id) => { const spot = HOTSPOTS.find(entry => entry.id === id); assert.ok(spot, id); assert.ok(spot.visible(save), `${id} sichtbar in ${chapterOf(save)}`); return interact({ ...save, place: spot.place }, id).save; };
@@ -288,12 +290,12 @@ test("Abenteuer: zufällige Aktionsreihenfolgen führen nie in einen unlösbaren
     // The game always opens with the intro and the letter blowing in.
     let s = begun();
     for (let step = 0; step < 400 && chapterOf(s) !== "epilog"; step++) {
-      const spots = Object.keys(PLACES).flatMap(place => hotspotsAt(s, place));
+      const spots = ADVENTURE_PLACES.flatMap(place => hotspotsAt(s, place));
       const choice = random();
       if (choice < .55 && spots.length) { const spot = spots[Math.floor(random() * spots.length)]; const out = interact({ ...s, place: spot.place }, spot.id); s = out.save; if (out.after?.cutscene === "credits") s = finishAdventure(s); }
       else if (choice < .65 && s.items.length > 1) s = combineItems(s, s.items[Math.floor(random() * s.items.length)], s.items[Math.floor(random() * s.items.length)]).save;
       else if (choice < .75 && s.evidence.length > 1) s = combineEvidence(s, s.evidence[Math.floor(random() * s.evidence.length)], s.evidence[Math.floor(random() * s.evidence.length)]).save;
-      else if (choice < .82) s = enterPlace(s, Object.keys(PLACES)[Math.floor(random() * Object.keys(PLACES).length)]).save;
+      else if (choice < .82) s = enterPlace(s, ADVENTURE_PLACES[Math.floor(random() * ADVENTURE_PLACES.length)]).save;
       else if (choice < .9 && s.items.length && spots.length) s = applyItem(s, s.items[Math.floor(random() * s.items.length)], spots[Math.floor(random() * spots.length)].id).save;
       else { const p = hintPuzzle(s); if (p && puzzleStatus(s, p.id) !== "gesperrt") s = submitPuzzle(s, p.id, random() < .5 ? ANSWERS[p.id] : []).save; }
       s = parseAdventure(JSON.stringify(s));

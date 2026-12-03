@@ -9,7 +9,7 @@ export function parseMuted(raw: string | null) {
   catch { return false; }
 }
 
-type Effect = "step" | "interact" | "shot" | "complete" | "wind";
+type Effect = "step" | "interact" | "shot" | "complete" | "wind" | "thunder";
 const OUTSIDE: Place[] = ["garden","bus","school","radegast","zoerbig","schoolway","goelzau"];
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 
@@ -102,6 +102,7 @@ export class WorldAudio {
     try {
       if (effect === "step") { this.step(ctx, master, floor ?? (OUTSIDE.includes(this.place) ? "pavement" : "wood")); return; }
       if (effect === "wind") { this.wind(ctx, master); return; }
+      if (effect === "thunder") { this.thunder(ctx, master); return; }
       const length = effect === "complete" ? .35 : effect === "shot" ? .14 : .09;
       const envelope = ctx.createGain(); envelope.connect(master);
       envelope.gain.setValueAtTime(effect === "shot" ? .35 : .12, ctx.currentTime);
@@ -167,6 +168,38 @@ export class WorldAudio {
     noise.connect(filter); filter.connect(envelope); envelope.connect(master);
     noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
     this.effects.add(noise); noise.start(start); noise.stop(start + length);
+  }
+  /** Distant thunder: low noise that rolls in and dies away slowly. */
+  private thunder(ctx: AudioContext, master: GainNode) {
+    const start = ctx.currentTime, length = 2.8;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let smooth = 0;
+    for (let i = 0; i < data.length; i++) { smooth = (smooth + (Math.random() * 2 - 1) * .12) / 1.12; data[i] = smooth * (1 + .6 * Math.sin(i / data.length * 19)); }
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 240;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(.9, start + .25); envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+    noise.connect(filter); filter.connect(envelope); envelope.connect(master);
+    noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
+    this.effects.add(noise); noise.start(start); noise.stop(start + length);
+  }
+  /** A bell tone (the well in Veyra plays its melody with these). */
+  tone(frequency: number) {
+    const ctx = this.context, master = this.master;
+    if (!ctx || !master || !this.enabled || this.muted || ctx.state !== "running") return;
+    try {
+      const start = ctx.currentTime, length = .9;
+      const envelope = ctx.createGain(); envelope.connect(master);
+      envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(.22, start + .01); envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+      for (const [ratio, level] of [[1, 1], [2.76, .35], [5.4, .12]]) {
+        const tone = ctx.createOscillator(), gain = ctx.createGain();
+        tone.type = "sine"; tone.frequency.value = frequency * ratio; gain.gain.value = level;
+        tone.connect(gain); gain.connect(envelope);
+        tone.onended = () => { this.effects.delete(tone); gain.disconnect(); };
+        this.effects.add(tone); tone.start(start); tone.stop(start + length);
+      }
+    } catch { /* Graceful fallback to silent gameplay. */ }
   }
   stop() { this.enabled = false; this.sync(); }
 }

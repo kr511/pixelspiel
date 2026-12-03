@@ -1,6 +1,6 @@
 import { memo, useId, useState, type CSSProperties } from "react";
 import { SceneArt, PersonArt, DogArt } from "./SceneArt";
-import { CHARACTER_GRAPHICS, REST_GRAPHICS, POSE_ATLASES, SPRITE_FRAMES, SCENE_GRAPHICS, bodyScale, characterGraphic, sceneBackground, foregroundPath, type SpriteRect } from "./graphics";
+import { CHARACTER_GRAPHICS, REST_GRAPHICS, POSE_ATLASES, SOLO_FIGURES, SPRITE_FRAMES, SCENE_GRAPHICS, bodyScale, characterGraphic, sceneBackground, foregroundPath, type SpriteRect } from "./graphics";
 import { neighborFrame } from "./graphics07";
 import type { Place } from "./story";
 import type { Season } from "./day";
@@ -39,6 +39,14 @@ export function CharacterArt({ id, portrait = false, direction = "front", walkin
   const graphic = characterGraphic(id);
   const spec = portrait ? graphic.portrait : graphic;
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const solo = SOLO_FIGURES[id];
+  if (solo && failedSource !== solo.sheet) {
+    // One painted image, feet on the baseline; it faces left, so walking right mirrors it.
+    const height = 132 * bodyScale(id), width = solo.size[0] / solo.size[1] * height;
+    return <svg className={`character-art character-${pose} character-solo character-${id}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-sheet={solo.sheet} data-direction={direction} data-frame={walking ? frame : 0} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
+      <image href={assetUrl(solo.sheet)} x={50 - width / 2} y={140 - height} width={width} height={height} preserveAspectRatio="none" transform={direction === "right" ? "translate(100 0) scale(-1 1)" : undefined} onError={() => setFailedSource(solo.sheet)}/>
+    </svg>;
+  }
   const column = !portrait && (id === "elias" || id === "felice") ? ["front","left","back","right"].indexOf(direction) : spec.column;
   const duo = id === "felice" || id === "elias";
   const atlas = SPRITE_FRAMES[spec.sheet];

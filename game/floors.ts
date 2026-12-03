@@ -31,6 +31,16 @@ export const FLOOR_PLANS: Record<Place, FloorPlan> = {
   schoolway: { base: "pavement", outdoors: true },
   school: { base: "pavement", outdoors: true },
   europapark: { base: "pavement", outdoors: true },
+  // „Jenseits der Zeit“: Gras der Inseln, Steinplatten der Werkstatt mit dem Sternteppich, Kopfsteinpflaster in Veyra.
+  auralis: { base: "grass", zones: [zone(.42, .38, .58, .70, "stone")] },
+  "auralis-workshop": { base: "stone", zones: [zone(.38, .41, .64, .71, "rug")] },
+  "auralis-bridge": { base: "grass", zones: [zone(.45, .26, .76, .47, "stone")] },
+  veyra: { base: "stone" },
+  "veyra-market": { base: "stone" },
+  "veyra-archive": { base: "stone" },
+  "elyndra-forest": { base: "grass", zones: [zone(.47, .40, .62, .55, "stone")] },
+  "elyndra-temple": { base: "stone" },
+  "elyndra-portal": { base: "stone", zones: [zone(.40, .55, .60, .95, "rug")] },
 };
 
 /** The floor under Felice's feet; outdoors in winter it is snow. */

@@ -922,5 +922,9 @@ export const VERLORENE_ERINNERUNGEN: AdventureStory = {
     credits: CREDITS,
     closing: "Unsere Geschichte ist noch lange nicht zu Ende. ❤️",
   },
+  afterCredits: {
+    place: "bedroom", position: { x: .47, y: .72 },
+    lines: () => [narrate("Felices Zimmer. Draußen wird es hell. Elias ist da – und eure Erinnerungen leuchten wieder."), narrate("Abenteuer abgeschlossen! Im Tagebuch findest du alle Erinnerungen. Über das Pausenmenü (oben rechts) kannst du die Chronik „Unser Jahr“ spielen oder das Abenteuer neu beginnen.")],
+  },
   arrive, exitGate, walkBlocked, ambience, objective, finishMinigame, finishCutscene, repair,
 };
