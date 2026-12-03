@@ -16,7 +16,7 @@ import {
 } from "./core.ts";
 import type {
   AdventureStory, Ambience, ChapterDef as StoryChapter, ConclusionDef as StoryConclusion, EvidenceDef as StoryEvidence, ExitGate, FragmentDef as StoryFragment,
-  Hotspot, MainPuzzle as StoryMainPuzzle, Memento, PuzzleDef as StoryPuzzle, Recipe, SideQuest, Task, WordDef,
+  Hotspot, LetterDef, MainPuzzle as StoryMainPuzzle, Memento, PuzzleDef as StoryPuzzle, Recipe, SideQuest, Task, WordDef,
 } from "./story-def.ts";
 
 export type { AdventureItem, CheckResult, Hotspot, PuzzleUI, Requirement, Reward, Task } from "./story-def.ts";
@@ -33,7 +33,7 @@ export type MainPuzzle = StoryMainPuzzle & { chapter: ChapterId };
 
 /** `minutes` is the planned share of the 25–35 minute first playthrough. */
 export const ADVENTURE_CHAPTERS: ChapterDef[] = [
-  { id: "prolog", number: 0, title: "Das Verschwinden", subtitle: "Prolog · Felices Wohnung", minutes: 3, intro: "Elias ist verschwunden. Auf dem Schreibtisch liegt ein Brief, der vorher nicht da war – und die Haustür ist versiegelt." },
+  { id: "prolog", number: 0, title: "Das Verschwinden", subtitle: "Prolog · Felices Wohnung", minutes: 3, intro: "Elias ist verschwunden. Durchs offene Fenster ist ein fremder Brief hereingeweht – und die Haustür ist versiegelt." },
   { id: "radegast", number: 1, title: "Radegast", subtitle: "Kapitel 1 · Das erste Treffen", minutes: 6, intro: "Die Erinnerung an euer Treffen vom 19.11.2025 ist zerrissen. Sammle Hinweise und setze den Tag wieder zusammen." },
   { id: "schulweg", number: 2, title: "Der Schulweg", subtitle: "Kapitel 2 · Radegast → Zörbig", minutes: 5, intro: "Der Schatten hat euren gemeinsamen Weg durcheinandergebracht. Der Fahrplan an der Haltestelle stimmt nicht mehr." },
   { id: "zoerbig", number: 3, title: "Zörbig", subtitle: "Kapitel 3 · Der Trainingsraum", minutes: 5, intro: "Die kleine Turnhalle ist zu einem verschlossenen Trainingsraum geworden. Finde den Weg hinaus." },
@@ -46,9 +46,18 @@ export const PLANNED_MINUTES = ADVENTURE_CHAPTERS.reduce((sum, chapter) => sum +
 export const ADVENTURE_INTRO: Line[] = [
   narrate("Ein grauer Novemberabend. Felices Zimmer ist still – viel zu still."),
   felice("Elias wollte doch längst hier sein. Er antwortet nicht, und sein Handy ist aus.", "sad"),
-  narrate("Auf dem Schreibtisch schimmert etwas, das eben noch nicht da war."),
-  narrate("Steuerung: Am Handy läufst du mit dem Joystick unten links und tippst auf den Aktionsknopf unten rechts. Am Computer: WASD oder Pfeiltasten und E. Tippe auf den Text, um weiterzulesen – mit × überspringst du ein Gespräch."),
+  narrate("Ein Windstoß rüttelt am Fenster. Dann springt es mit einem Knall auf."),
 ];
+/** After the intro the window bursts open and the letter flutters in (Game.tsx → WindowLetterScene). */
+export const ADVENTURE_INTRO_AFTER: After = { cutscene: "window" };
+/**
+ * The painted bedroom window on the left wall: the open-window prop is anchored at the bottom centre of its box
+ * (x .205–.325, y .52–.75); the letter leaves through the lower pane and lands on the rug.
+ */
+export const BEDROOM_WINDOW = { x: .265, y: .75 } as const;
+export const WINDOW_PANE = { x: .232, y: .685 } as const;
+export const LETTER_SPOT = { x: .43, y: .62 } as const;
+const CONTROLS = narrate("Steuerung: Am Handy läufst du mit dem Joystick unten links und tippst auf den Aktionsknopf unten rechts. Am Computer: WASD oder Pfeiltasten und E. Tippe auf den Text, um weiterzulesen – mit × überspringst du ein Gespräch.");
 /** The shadow bus ride (Schulweg → Pausenhof). Skippable at any time. */
 export const ADV_RIDE_MS = 9000;
 export const ADV_RIDE_THOUGHTS = [{ from: 1200, to: 4700, text: "Halte durch, Elias. Ich bin unterwegs." }, { from: 5100, to: 8300, text: "Unser Schulweg. Ich kenne ihn wieder." }];
@@ -133,7 +142,7 @@ export const RECIPES: Recipe[] = [];
 /* ------------------------------------------------------------- Ermittlung */
 
 export const EVIDENCE: EvidenceDef[] = [
-  { id: "ev-letter", chapter: "prolog", title: "Der Brief des Schattens", source: "Schreibtisch · Felices Zimmer", text: "Der Schatten hält Elias fest. Je mehr eure Erinnerungen verblassen, desto mehr verblasst auch er." },
+  { id: "ev-letter", chapter: "prolog", title: "Der Brief des Schattens", source: "Durchs Fenster geweht · Felices Zimmer", text: "Der Schatten hält Elias fest. Je mehr eure Erinnerungen verblassen, desto mehr verblasst auch er." },
   { id: "ev-mirror", chapter: "prolog", title: "Das Zeichen am Spiegel", source: "Schminktisch · Felices Zimmer", text: "In Elias' Schrift: „F ✕ E – unser Zeichen.“ Darunter hat er ein kleines Raster aus 3 × 3 Kästchen gemalt. Der Schatten hat es verwischt." },
   { id: "ev-tracks", chapter: "radegast", title: "Fahrradspuren", source: "Weg durch Radegast", text: "Schmale Reifenspuren im feuchten Laub. Sie kommen von der Straße, die an der Bushaltestelle vorbei Richtung Zörbig führt." },
   { id: "ev-driver", chapter: "radegast", title: "Aussage des Busfahrers", source: "Bushaltestelle", text: "„Ein Junge auf dem Fahrrad? Ja. Der kam die Straße aus Zörbig rüber, ganz schön weit bei der Kälte. Mit meinem Bus wäre er schneller gewesen.“" },
@@ -453,21 +462,24 @@ const openPuzzle = (save: AdventureSave, id: string, ...lines: Line[]): Outcome 
 export const HOTSPOTS: Hotspot[] = [
   /* ---- Prolog: Felices Wohnung ---- */
   {
-    id: "adv-letter", place: "bedroom", x: .655, y: .405, display: { x: .655, y: .30 }, name: "Ein fremder Brief", kind: "item", art: "adv:letter",
-    visible: () => true, look: save => hasFlag(save, "letter-read") ? undefined : "glow",
+    // Lies on the rug where the wind dropped it (intro cutscene "window") until Felice picks it up; then it is in her bag.
+    id: "adv-letter", place: "bedroom", x: LETTER_SPOT.x, y: LETTER_SPOT.y, name: "Ein fremder Brief", kind: "item", art: "adv:letter",
+    visible: save => hasFlag(save, "letter-arrived") && !hasFlag(save, "letter-read"), look: () => "glow",
     interact(save) {
       if (hasFlag(save, "letter-read")) return say(save, felice("Der Brief des Schattens. Ich trage ihn in meiner Tasche – damit ich nicht vergesse, warum ich das hier tue."));
       const next = addEvidence(giveItem(addFlag(save, "letter-read"), "shadow-letter"), "ev-letter");
-      return after(next, { glitch: true },
-        narrate("Auf dem Schreibtisch liegt ein Umschlag, der eben noch nicht da war. Er ist kalt wie Winterluft."),
-        shadow("Elias gehört jetzt zu mir. Ich bewahre ihn dort, wo vergessene Erinnerungen hingehen. Wenn eure Erinnerungen verblassen, verblasst auch er."),
-        felice("Elias …? Das ist nicht lustig. Wo ist er?", "surprised", { choices: [
-          said("w-find", [felice("Egal, wo du bist. Ich finde dich.", "neutral")]),
-          said("w-turn", [narrate("Auf der Rückseite, ganz klein, in Elias' Schrift: „Felice, hol unsere Erinnerungen zurück. Ich warte.“")]),
-        ] }),
-        narrate("Der Brief liegt jetzt in deiner Tasche. Links oben steht immer dein aktuelles Ziel. Über „Hinweis“ bekommst du jederzeit Hilfe in drei Stufen – ganz freiwillig."),
-        felice("Zuerst muss ich hier raus. Die Haustür ist im Wohnzimmer, gleich nebenan.", "neutral"));
+      // The letter itself is shown as a cutscene (LETTERS["shadow-letter"]), not as dialogue lines.
+      return after(next, { glitch: true, letter: "shadow-letter" },
+        narrate("Du hebst den Umschlag auf. Er ist kalt wie Winterluft – kein Absender, keine Briefmarke."));
     },
+  },
+  {
+    id: "adv-window", place: "bedroom", x: BEDROOM_WINDOW.x, y: BEDROOM_WINDOW.y, name: "Offenes Fenster", kind: "item", art: "adv:window",
+    visible: save => hasFlag(save, "window-open") && !hasFlag(save, "window-closed") && chapterOf(save) === "prolog",
+    interact: save => say(addFlag(save, "window-closed"),
+      narrate("Draußen ist niemand. Nur der Wind, die Straßenlaterne und kahle Äste."),
+      felice("Wer auch immer den Brief geschickt hat – zu Fuß kam er nicht.", "thoughtful"),
+      narrate("Du schließt das Fenster. Die Kälte bleibt noch einen Moment im Zimmer.")),
   },
   {
     id: "adv-mirror", place: "bedroom", x: .565, y: .405, display: { x: .56, y: .20 }, name: "Spiegel am Schminktisch", kind: "item", art: "adv:mirror",
@@ -480,7 +492,7 @@ export const HOTSPOTS: Hotspot[] = [
     look: save => hasFlag(save, "letter-read") ? "glow" : undefined,
     interact(raw) {
       const save = addFlag(raw, "door-seen");
-      if (!hasFlag(save, "letter-read")) return say(save, narrate("Die Haustür ist zu. Über dem Schloss liegt ein dunkler Schleier."), felice("Was ist das? … Auf meinem Schreibtisch hat vorhin etwas geschimmert. Das sehe ich mir zuerst an."));
+      if (!hasFlag(save, "letter-read")) return say(save, narrate("Die Haustür ist zu. Über dem Schloss liegt ein dunkler Schleier."), felice("Was ist das? … In meinem Zimmer liegt noch dieser Brief, der durchs Fenster kam. Den sehe ich mir zuerst an."));
       return openPuzzle(save, "p-seal", narrate("Über dem Schloss liegt ein Siegel aus Schatten: neun Felder, drei mal drei."), shadow("Nur euer Zeichen öffnet diese Tür. Kennst du es noch?"));
     },
   },
@@ -674,6 +686,24 @@ export const HOTSPOTS: Hotspot[] = [
   ...SPARKS.map(sparkSpot),
 ];
 
+/** Letters Felice reads as a cutscene, on paper in pixel type. */
+export const LETTERS: Record<string, LetterDef> = {
+  "shadow-letter": {
+    title: "Brief des Schattens",
+    front: { hand: "shadow", lines: ["Elias gehört jetzt zu mir.", "Ich bewahre ihn dort, wo vergessene Erinnerungen hingehen.", "Wenn eure Erinnerungen verblassen, verblasst auch er."], signature: "– Der Schatten" },
+    back: { hand: "elias", lines: ["Felice,", "hol unsere Erinnerungen zurück.", "Ich warte."], signature: "E." },
+    prompt: "Elias …? Das ist nicht lustig. Wo ist er?",
+    choices: [
+      { id: "w-find", label: WORDS["w-find"].label, reply: [felice("Egal, wo du bist. Ich finde dich.", "neutral")] },
+      { id: "w-turn", label: WORDS["w-turn"].label, turn: true, reply: [felice("Das ist seine Schrift. Er lebt – und er wartet auf mich.", "love")] },
+    ],
+    then: [
+      narrate("Der Brief liegt jetzt in deiner Tasche. Links oben steht immer dein aktuelles Ziel. Über „Hinweis“ bekommst du jederzeit Hilfe in drei Stufen – ganz freiwillig."),
+      felice("Zuerst muss ich hier raus. Die Haustür ist im Wohnzimmer, gleich nebenan.", "neutral"),
+    ],
+  },
+};
+
 /** Final scene. Choices change only the words, never the outcome. */
 const REUNION: Line[] = [
   elias("Felice … du bist wirklich hier.", "surprised"),
@@ -711,7 +741,7 @@ export const CREDITS: { role: string; names: string }[] = [
 
 export const CHAPTER_TASKS: Record<ChapterId, Task[]> = {
   prolog: [
-    { id: "t-letter", label: "Lies den fremden Brief auf deinem Schreibtisch", done: save => hasFlag(save, "letter-read"), place: "bedroom", target: "adv-letter" },
+    { id: "t-letter", label: "Lies den fremden Brief, der durchs Fenster geweht ist", done: save => hasFlag(save, "letter-read"), place: "bedroom", target: "adv-letter" },
     { id: "t-mirror", label: "Sieh dir den Spiegel am Schminktisch an", done: save => hasEvidence(save, "ev-mirror") || solved(save, "p-seal"), place: "bedroom", target: "adv-mirror" },
     { id: "t-seal", label: "Öffne das Schattensiegel an der Haustür im Wohnzimmer", done: save => solved(save, "p-seal"), place: "home", target: "adv-door" },
   ],
@@ -840,6 +870,16 @@ function finishMinigame(save: AdventureSave, name: NonNullable<After["minigame"]
     lines: [narrate("Geschafft! Auf der Anzeigetafel stehen die Treffer: Stern 2 · Mond 3 · Herz 5."), felice("Von der schwächsten zur besten Scheibe … Das ist die Reihenfolge fürs Schloss!", "happy"), narrate("Neuer Hinweis in der Akte: „Drei Zielscheiben“.")],
   };
 }
+/** The window cutscene ends with the letter on the rug; the window stays open until Felice closes it. */
+function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]>): Outcome {
+  if (name !== "window" || hasFlag(save, "letter-arrived")) return { save, lines: [] };
+  return {
+    save: addFlag(save, "window-open", "letter-arrived"), ok: true,
+    lines: [narrate("Kalte Novemberluft strömt ins Zimmer. Ein Umschlag segelt herein, dreht sich in der Luft und landet auf dem Teppich."), felice("Ein Brief? Durchs Fenster …?", "surprised"), CONTROLS],
+  };
+}
+/** The opening (intro and the letter blowing in) has happened once the letter lies in the room. */
+const introDone = (save: AdventureSave) => hasFlag(save, "letter-arrived") || hasFlag(save, "letter-read");
 /** The story can't sit in a place the player has no way out of. */
 function repair(save: AdventureSave): AdventureSave {
   return save.place === "archive" && CHAPTER_ORDER.indexOf(chapterOf(save)) < CHAPTER_ORDER.indexOf("finale") ? { ...save, place: "bedroom", position: null } : save;
@@ -859,6 +899,9 @@ export const VERLORENE_ERINNERUNGEN: AdventureStory = {
   epilogue: "epilog",
   chapterOf,
   intro: ADVENTURE_INTRO,
+  introAfter: ADVENTURE_INTRO_AFTER,
+  introDone,
+  letters: LETTERS,
   mainQuest: { title: "Rette Elias", text: "Der Schatten hält Elias im Erinnerungsarchiv gefangen. Hol die vier Erinnerungsfragmente zurück und löse die sechs Haupt-Rätsel." },
   fragments: FRAGMENTS,
   bonusPages: BONUS_PAGES,
@@ -879,5 +922,5 @@ export const VERLORENE_ERINNERUNGEN: AdventureStory = {
     credits: CREDITS,
     closing: "Unsere Geschichte ist noch lange nicht zu Ende. ❤️",
   },
-  arrive, exitGate, walkBlocked, ambience, objective, finishMinigame, repair,
+  arrive, exitGate, walkBlocked, ambience, objective, finishMinigame, finishCutscene, repair,
 };

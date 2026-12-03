@@ -227,6 +227,11 @@ def main():
             context, page = open_scenario(mode=r"^Neues Spiel")
             page.get_by_text("Lies den fremden Brief").first.wait_for()
             skip_adventure_dialogue(page)
+            # The window bursts open and the letter flutters in; it lands on the rug.
+            page.get_by_test_id("adv-window-scene").wait_for()
+            page.get_by_test_id("adv-window-scene").wait_for(state="detached", timeout=8000)
+            skip_adventure_dialogue(page)
+            page.locator('[data-entity="adv-letter"]').wait_for()
             page.keyboard.press("j")
             page.get_by_role("heading", name="Felices Tagebuch").wait_for()
             page.screenshot(path=str(args.output / "adventure-journal.png"))
@@ -234,8 +239,21 @@ def main():
             page.keyboard.press("i")
             page.get_by_role("heading", name="Gegenstände").wait_for()
             page.get_by_role("button", name="Tasche schließen").click()
-            # Prologue: letter and mirror in the bedroom, then the shadow seal at the front door.
-            for x, y in ((.655, .43), (.565, .43), (.735, .66)):
+            # Prologue: the letter from the rug is read on paper (pixel type) with Felice's answer below it.
+            walk_to(page, .43, .66)
+            page.keyboard.press("e")
+            page.wait_for_timeout(500)
+            skip_adventure_dialogue(page)
+            reader = page.get_by_test_id("adv-letter-reader")
+            reader.wait_for()
+            assert "Elias gehört jetzt zu mir." in reader.inner_text()
+            page.screenshot(path=str(args.output / "adventure-letter.png"))
+            reader.get_by_role("button").first.click()
+            page.wait_for_timeout(400)
+            skip_adventure_dialogue(page)
+            assert page.locator('[data-entity="adv-letter"]').count() == 0, "the letter is in the bag now"
+            # Then the mirror in the bedroom and the shadow seal at the front door.
+            for x, y in ((.565, .43), (.735, .66)):
                 walk_to(page, x, y)
                 page.keyboard.press("e")
                 page.wait_for_timeout(500)

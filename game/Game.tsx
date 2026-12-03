@@ -60,7 +60,9 @@ import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, Adventu
 import { PuzzlePanel } from "./adventure/PuzzlePanel";
 import { TargetChallenge } from "./adventure/TargetChallenge";
 import { FxSprite } from "./adventure/fx";
-import { ADV_RIDE_THOUGHTS, ADV_RIDE_MS, eliasMessageFor } from "./adventure/content";
+import { ADV_RIDE_THOUGHTS, ADV_RIDE_MS, BEDROOM_WINDOW, LETTER_SPOT, WINDOW_PANE, eliasMessageFor } from "./adventure/content";
+import { LetterReader, WindowLetterScene } from "./adventure/LetterScenes";
+import { floorAt } from "./floors";
 import "./adventure/adventure.css";
 import { useAdventure, useAdventureAutosave } from "./adventure/useAdventure";
 
@@ -133,8 +135,8 @@ export function Game() {
   const {
     engine: advEngine, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
-    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, glitch,
-    persistAdventure, advTravel, runAdventure, answerElias, finishTargets, finishAdventureRide,
+    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch,
+    persistAdventure, advTravel, runAdventure, answerElias, finishTargets, finishAdventureRide, finishWindow, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
   } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, ADVENTURE);
   // The rules of the running story; the engine object never changes while the game runs.
@@ -232,7 +234,7 @@ export function Game() {
   const memoryError = useMemories(s => s.storageError);
   const transitioning = phase === "entering" || phase === "leaving";
   const inWorld = phase === "room";
-  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advRide || advMinigame);
+  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter || advRide || advMinigame);
   const overlay = intro || Boolean(busRide) || Boolean(calendarFlip) || inventoryOpen || saveOpen || creditsOpen || advOverlay;
   const active = started && !paused && !needsLandscape && inWorld && !journal && !dialogue && !phone && !photoMoment && !cinema && !finale && !overlay;
   const chapter = CHAPTERS.find(c => c.id === save.chapter);
@@ -297,6 +299,8 @@ export function Game() {
   const restPose: Pose = cinema && ["sit","kiss"].includes(cinema.kind) ? "sitting" : rest?.motion.actor.pose ?? "standing";
   const bedOccupied = rest?.spot.kind === "bed" && rest.motion.phase === "resting";
   const settled = rest?.motion.phase === "resting";
+  // At the vanity or a desk Felice sits with her back to the viewer, facing the mirror or screen.
+  const playerFacing = restPose === "sitting" && rest?.spot.facing === "back" ? "back" : direction;
 
   function changeRest(next: Rest | null) { restRef.current = next; setRest(next); }
 
@@ -475,10 +479,10 @@ export function Game() {
       const previous = Math.floor(walkDistance.current / .054);
       walkDistance.current += distance;
       setWalkFrame(walkingFrame(walkDistance.current));
-      if (Math.floor(walkDistance.current / .054) !== previous) worldAudio.play("step");
+      if (Math.floor(walkDistance.current / .054) !== previous) worldAudio.play("step", undefined, floorAt(save.place, x, y, sceneSeason === "Winter"));
       playerRef.current = {x,y}; setPlayer({x,y});
     }
-  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere, walkBlocked]);
+  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere, walkBlocked, sceneSeason]);
 
   const interact = useCallback(() => {
     if (!active) return;
@@ -883,7 +887,7 @@ export function Game() {
   function applyAdventureItem(item: string) { setAdvBag(false); runAdventure(advUseItem(advRef.current, item, advNearby?.id)); }
   const chroniclePlayer = useRef<Point | null>(null);
   function resetTransient() {
-    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvMinigame(false); setAdvReward(null); setAdvFx(null);
+    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvMinigame(false); setAdvReward(null); setAdvFx(null);
     setJournal(false); setPhone(false); setInventoryOpen(false); changeRest(null); setCinema(null); setFollowingElias(false); setVisitingElias(null); setStoryToast(null); setNotices([]);
     if (replayRef.current) { replayRef.current = null; setReplay(null); }
     clearMovement();
@@ -901,7 +905,8 @@ export function Game() {
     if (!fresh) persistAdventure(current, { checkpoint: true });
     position(current.position ?? SPAWNS[current.place]); setDirection("front");
     setStarted(true);
-    if (!advHasFlag(current, "letter-read")) setAdvScript({ lines: advEngine.story.intro, index: 0 });
+    // Until the opening has happened (intro and the letter blowing in), starting or continuing plays it again.
+    if (!advEngine.introDone(current)) setAdvScript({ lines: advEngine.story.intro, index: 0, after: advEngine.story.introAfter });
     else if (!current.completedAt) { const goal = advObjective(current); setAdvScript({ lines: [advNarrate(`Willkommen zurück! ${advChapter(current).subtitle}${current.playSeconds >= 60 ? ` · bisher ${formatPlayTime(current.playSeconds)} gespielt` : ""}.`), advFelice(`Wo war ich? Ach ja: ${goal.text}`, "thoughtful")], index: 0 }); }
   }
   function saveAdventureNow() {
@@ -1015,10 +1020,11 @@ export function Game() {
         {triggerHere && <div className={`story-trigger${triggerNear ? " near" : ""}`} data-testid="story-trigger" data-mode={triggerHere.mode} style={labelStyle(triggerHere.point)} aria-label={triggerHere.label}><span aria-hidden="true">✦</span></div>}
         {exits.filter(exit => !exit.markerHidden).map(exit => { const locked = adventure && !exitGate(adv, save.place, exit.to).open; const guided = (adventure ? advGuide : guide ?? storyGuide ?? routineGuide)?.to === exit.to && !locked; return <div key={exit.to} className={`world-exit ${guided ? "quest-exit" : ""} ${nearbyExit?.to === exit.to ? "nearby-exit" : ""}${locked ? " adv-locked-exit" : ""}${exit.to === "archive" ? " adv-rift-exit" : ""}`} data-locked={locked || undefined} style={labelStyle(exit)}><span>{locked ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg> : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span><small>{exit.label}{locked ? " · gesperrt" : ""}{guided && !adventure && <em> · {travelMinutes(save.place, exit.to)} Min.</em>}</small></div>; })}
         {sceneEntities.map(entity => <WorldEntity key={entity.id} entity={entity} actor={dialogue && sceneActors[entity.id] ? {...sceneActors[entity.id],moving:false} : sceneActors[entity.id]} quest={adventure ? advGoal.target === entity.id : step?.place === save.place && step.target === entity.id || routineSpot?.id === entity.id} nearby={active && nearbyEntity?.id === entity.id} look={adventure ? hotspotById(entity.id)?.look?.(adv) : undefined}/>)}
+        {adventure && advCutscene === "window" && save.place === "bedroom" && <WindowLetterScene pane={BEDROOM_WINDOW} from={WINDOW_PANE} land={LETTER_SPOT} reduced={adv.settings.effects === "reduced"} onDone={finishWindow}/>}
         {adventure && advAmb.shadow > 0 && <div className="adv-shadow-veil" aria-hidden="true" style={{ opacity: advAmb.shadow }}/>}
         {save.place === "bedroom" && memoryProgress["goelzau-shooting"] && <span className="room-trophy" style={labelStyle({x:.855,y:.49})} aria-label="Erinnerungsmedaille" data-testid="shooting-medal">✦</span>}
-        <div className={`room-player facing-${direction} pose-${restPose}${bedOccupied ? " in-bed" : ""}${walking && active ? " walking" : ""}`} data-testid="felice-player" data-pose={restPose} data-rest-id={rest?.spot.id} data-rest-phase={rest?.motion.phase ?? "none"} data-x={player.x.toFixed(3)} data-y={player.y.toFixed(3)} data-direction={direction} style={{...labelStyle(player),zIndex:bedOccupied ? 80 : Math.round(player.y*100)+9}}>
-          {<CharacterArt id="felice" direction={direction} walking={walking && active || cinema?.kind === "walk"} frame={cinema?.kind === "walk" ? Math.floor(cinema.elapsed/180)%3 : walkFrame} pose={restPose}/>}{!event && <span className="room-player-label">Felice</span>}
+        <div className={`room-player facing-${playerFacing} pose-${restPose}${bedOccupied ? " in-bed" : ""}${walking && active ? " walking" : ""}`} data-testid="felice-player" data-pose={restPose} data-rest-id={rest?.spot.id} data-rest-phase={rest?.motion.phase ?? "none"} data-x={player.x.toFixed(3)} data-y={player.y.toFixed(3)} data-direction={direction} style={{...labelStyle(player),zIndex:bedOccupied ? 80 : Math.round(player.y*100)+9}}>
+          {<CharacterArt id="felice" direction={playerFacing} walking={walking && active || cinema?.kind === "walk"} frame={cinema?.kind === "walk" ? Math.floor(cinema.elapsed/180)%3 : walkFrame} pose={restPose}/>}{!event && <span className="room-player-label">Felice</span>}
           {event?.scene === "encounter" && (eventState?.cursor ?? 0) >= 3 && <span className="pixel-chocolate felice-chocolate" aria-label="Felice behält die Schokolade"/>}
         </div>
         {/* Felice's thought floats above her as a handwritten bubble instead of a card in the corner. */}
@@ -1139,6 +1145,7 @@ export function Game() {
     {adventure && advJournal && <AdventureJournal save={adv} tab={advJournal} onClose={() => { setAdvJournal(null); clearMovement(); }} onCombineEvidence={combineAdventureEvidence} onSettings={settings => persistAdventure({ ...advRef.current, settings })} onRestart={() => startAdventure(true)} onSave={saveAdventureNow} saveInfo={{ savedAt: advSavedAt, error: advError, message: advSaveMessage }}/>}
     {adventure && advBag && <AdventureBag save={adv} nearby={advNearby ? { id: advNearby.id, name: advNearby.name } : null} onClose={() => { setAdvBag(false); clearMovement(); }} onUse={applyAdventureItem} onCombine={combineAdventureItems}/>}
     {adventure && advHint && <HintPanel save={adv} place={save.place} onHint={id => persistAdventure(revealHint(advRef.current, id))} onSkip={skipAdventurePuzzle} onOpen={id => { setAdvHint(false); persistAdventure(openPuzzleRecord(advRef.current, id)); setAdvPuzzle(id); }} onClose={() => { setAdvHint(false); clearMovement(); }}/>}
+    {adventure && advLetter && advEngine.story.letters?.[advLetter] && <LetterReader key={advLetter} letter={advEngine.story.letters[advLetter]} reduced={adv.settings.effects === "reduced"} onDone={finishLetter}/>}
     {adventure && advCutscene === "elias-message" && <EliasMessage message={eliasMessageFor(adv)} onReply={answerElias}/>}
     {adventure && advCutscene === "credits" && <AdventureCredits playSeconds={adv.playSeconds} words={spokenWords(adv)} reduced={adv.settings.effects === "reduced"} onDone={finishAdventureCredits}/>}
     {adventure && advMinigame && <TargetChallenge blocked={paused || needsLandscape} onDone={finishTargets}/>}

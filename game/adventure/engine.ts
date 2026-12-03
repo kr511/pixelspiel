@@ -7,7 +7,7 @@
 import { canWalk, type Place, type Point } from "../story.ts";
 import {
   ADVENTURE_KEY, DEFAULT_SETTINGS, SAVE_VERSION, addFlag, applyReward, hasFlag, hasItem, felice, narrate, newAdventure as freshAdventure, saidFlag, solved, touchPuzzle,
-  type AdventureSave, type Outcome, type PuzzleRecord, type PuzzleStatus,
+  type AdventureSave, type After, type Outcome, type PuzzleRecord, type PuzzleStatus,
 } from "./core.ts";
 import type { AdventureStory, ExitGate, Hotspot, Objective, PuzzleDef, Requirement } from "./story-def.ts";
 import { VERLORENE_ERINNERUNGEN } from "./content.ts";
@@ -73,6 +73,16 @@ export function createAdventureEngine(story: AdventureStory) {
 
   /** The end of a mini-game (`after.minigame`); the story decides what it reveals. */
   const finishMinigame = (save: AdventureSave, name: "targets"): Outcome => story.finishMinigame ? story.finishMinigame(save, name) : { save, lines: [] };
+  /** The end of a story cutscene (e.g. the letter blowing in); without a story rule nothing changes. */
+  const finishCutscene = (save: AdventureSave, name: NonNullable<After["cutscene"]>): Outcome => story.finishCutscene ? story.finishCutscene(save, name) : { save, lines: [] };
+  /** Whether the opening already happened. Until then, starting or continuing the game plays it (again). */
+  const introDone = (save: AdventureSave) => story.introDone ? story.introDone(save) : save.flags.length > 0 || save.items.length > 0 || save.evidence.length > 0;
+  /** Felice puts a letter away after reading it: her answer is remembered, then come the answer's and the letter's lines. */
+  function readLetter(save: AdventureSave, letterId: string, choice: number): Outcome {
+    const picked = story.letters?.[letterId]?.choices[choice];
+    if (!picked) return { save, lines: [] };
+    return { save: chooseWords(save, picked.id), ok: true, lines: [...picked.reply ?? [], ...story.letters![letterId].then] };
+  }
   /** Remembers one of Felice's answers; only the story's known words count. */
   const rememberWords = (save: AdventureSave, id: string) => story.words[id] ? addFlag(save, saidFlag(id)) : save;
   /** Felice's chosen answer in a dialogue (kept for „Deine Worte“ in the ending). */
@@ -261,7 +271,7 @@ export function createAdventureEngine(story: AdventureStory) {
   return {
     story, plannedMinutes,
     chapterOf, chapterDef, newAdventure,
-    hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame,
+    hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, finishCutscene, introDone, readLetter,
     rememberWords, chooseWords, spokenWords, combineEvidence,
     puzzleById, mainPuzzleOf, solvePuzzleInWorld, requirementsMet, puzzleStatus, openPuzzleRecord, submitPuzzle, revealHint, hintsShown, canSkip, skipPuzzle, hintPuzzle, mainProgress,
     objective, questLog, album, caseFile,
@@ -275,7 +285,7 @@ export type AdventureEngine = ReturnType<typeof createAdventureEngine>;
 export const ADVENTURE = createAdventureEngine(VERLORENE_ERINNERUNGEN);
 export const {
   chapterOf, chapterDef, newAdventure,
-  hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, chooseWords, combineEvidence,
+  hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, finishCutscene, introDone, readLetter, chooseWords, combineEvidence,
   requirementsMet, puzzleStatus, openPuzzleRecord, submitPuzzle, revealHint, hintsShown, canSkip, skipPuzzle, hintPuzzle, mainProgress,
   objective, questLog, album, caseFile,
   exitGate, walkBlocked, ambience, thought, finishAdventure,

@@ -57,7 +57,18 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     if (after.cutscene === "bus") return engine.enterPlace(next, after.travel ?? "school").save;
     // A mini-game always ends in success.
     if (after.minigame) { const out = engine.finishMinigame(next, after.minigame); return afterEffects(read(out.save, out.lines, rnd), out.after, rnd); }
-    if (after.cutscene && after.cutscene !== "credits" && cutscenes[after.cutscene]) next = cutscenes[after.cutscene](next, after.cutscene, rnd);
+    // A letter on paper ends with one of Felice's answers under it (useAdventure.finishLetter).
+    if (after.letter) {
+      const letter = story.letters?.[after.letter];
+      if (!letter) return next;
+      const out = engine.readLetter(next, after.letter, rnd ? Math.floor(rnd() * letter.choices.length) : 0);
+      return read(out.save, out.lines, rnd);
+    }
+    if (after.cutscene && after.cutscene !== "credits") {
+      if (cutscenes[after.cutscene]) next = cutscenes[after.cutscene](next, after.cutscene, rnd);
+      // Story cutscenes end through the engine (useAdventure.finishWindow); purely visual ones change nothing there.
+      else { const out = engine.finishCutscene(next, after.cutscene); next = read(out.save, out.lines, rnd); }
+    }
     if (after.travel) next = engine.enterPlace(next, after.travel).save;
     if (after.puzzle) next = engine.openPuzzleRecord(next, after.puzzle);
     // After the closing roll the game marks the adventure as finished and returns to the start (Game.tsx → finishAdventureCredits).
@@ -70,9 +81,16 @@ export function explorer(engine, { answers, cutscenes = {} }) {
    * loses only the choices.
    */
   function apply(outcome, rnd, { close = false, skip = false } = {}) {
-    if (close) return roundTrip(outcome.save);
+    if (close) return reload(outcome.save);
     return afterEffects(read(outcome.save, outcome.lines, rnd, skip), outcome.after, rnd);
   }
+  /** Starting or continuing the game: until the opening has happened, the intro and what follows it play (Game.tsx → startAdventure). */
+  function start(save, rnd) {
+    if (engine.introDone(save)) return save;
+    return afterEffects(read(save, story.intro, rnd), story.introAfter, rnd);
+  }
+  /** Closing the tab and opening the game again. */
+  const reload = (save, rnd) => start(roundTrip(save), rnd);
 
   /* ----------------------------------------------------- zufälliger Spieler */
 
@@ -107,7 +125,7 @@ export function explorer(engine, { answers, cutscenes = {} }) {
         log.push(`Hinweis ${puzzle.id}`); return engine.revealHint(save, puzzle.id);
       }
     } else {
-      log.push("speichern/laden"); return roundTrip(save);
+      log.push("speichern/laden"); return reload(save, rnd);
     }
     return save;
   }
@@ -166,8 +184,8 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     return undefined;
   }
   /** Plays on to the epilogue. `ok: false` means the save is stuck. */
-  function finish(start, { maxMoves = 400 } = {}) {
-    let save = start;
+  function finish(from, { maxMoves = 400 } = {}) {
+    let save = start(from);
     const trail = [];
     for (let move = 0; move < maxMoves; move++) {
       if (engine.chapterOf(save) === story.epilogue) return { ok: true, save, trail };
@@ -191,5 +209,5 @@ export function explorer(engine, { answers, cutscenes = {} }) {
     return problems;
   }
 
-  return { roundTrip, signature, randomStep, nextMove, finish, checkSave };
+  return { roundTrip, reload, start, signature, randomStep, nextMove, finish, checkSave };
 }

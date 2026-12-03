@@ -64,8 +64,11 @@ Die Engine kennt keine Geschichte. Alles, was nur zu „Die verlorenen Erinnerun
 - `useAdventure.ts` – Zustand und Ablauf im Spiel; bekommt die Engine von `Game.tsx`.
 - `engine-context.ts` – gibt der Oberfläche die Engine der laufenden Geschichte.
 - `PuzzlePanel.tsx`, `AdventureUI.tsx`, `adventure.css` – Oberfläche; Texte, Zahlen und Symbole kommen aus der Geschichte.
+- `LetterScenes.tsx` – Briefe als Szene: Ein Brief (`story.letters`, ausgelöst mit `after.letter`) erscheint auf Papier in Pixelschrift statt als Dialog, mit Felices Antwort darunter; eine Antwort mit `turn` dreht ihn vorher um. Dazu die Eröffnung von „Die verlorenen Erinnerungen“: Das Fenster in Felices Zimmer springt auf, der Brief flattert herein und landet auf dem Teppich (`after.cutscene: "window"`, Ende über `engine.finishCutscene`). Bis die Eröffnung passiert ist (`story.introDone`), spielt das Spiel sie beim Starten oder Fortsetzen erneut.
 
-Noch fest an die erste Geschichte gebunden (wird mit dem Aufteilen von `Game.tsx` bzw. dem zweiten Modus gelöst): die Szenen Busfahrt, Elias' Nachricht und das Zielscheiben-Training (`TargetChallenge.tsx`), in `Game.tsx` die Bedingung fürs Intro, der Abschlusstext nach dem Abspann, die Barriere im Archiv und die Menütexte.
+Noch fest an die erste Geschichte gebunden (wird mit dem Aufteilen von `Game.tsx` bzw. dem zweiten Modus gelöst): die Szenen Busfahrt, Elias' Nachricht, Fenster mit Brief und das Zielscheiben-Training (`TargetChallenge.tsx`), in `Game.tsx` der Abschlusstext nach dem Abspann, die Barriere im Archiv und die Menütexte.
+
+Schritte klingen je nach Boden anders (`game/floors.ts`: Dielen, Teppich, Fliesen, Stein, Hallenboden, Gras, Kies, Sand, Pflaster, Schnee; Teppiche und Matten sind auf den Raumbildern ausgemessen, draußen liegt im Winter Schnee). In Felices Wohnung sind die Figuren 1,6-fach groß (`--figure-scale` in `clean-ui.css`); am Schminktisch und an Elias' Schreibtisch (`facing: "back"` in `day.ts`) sitzt man von hinten, aus dem eigenen Pixel-Atlas.
 
 ## Zufallsläufe
 

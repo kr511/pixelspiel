@@ -27,7 +27,7 @@ const STORY_ONE = explorer(ADVENTURE, {
  */
 function randomRun(play, engine, seed) {
   const rnd = seeded(seed);
-  let save = engine.newAdventure(NOW);
+  let save = play.start(engine.newAdventure(NOW), rnd);
   const log = [], chapters = new Set();
   for (let phase = 0; phase < 14; phase++) {
     const random = Math.floor(rnd() * 30), directed = Math.floor(rnd() * 12);
@@ -67,7 +67,7 @@ test("Abenteuer-Engine: 300 Zufallsläufe durch „Die verlorenen Erinnerungen�
 });
 
 test("Abenteuer-Engine: Browser nach jedem einzelnen Schritt geschlossen – das Spiel bleibt lösbar", () => {
-  let save = ADVENTURE.newAdventure(NOW);
+  let save = STORY_ONE.start(ADVENTURE.newAdventure(NOW));
   let steps = 0;
   while (ADVENTURE.chapterOf(save) !== "epilog") {
     const move = STORY_ONE.nextMove(save);

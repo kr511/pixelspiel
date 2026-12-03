@@ -51,7 +51,9 @@ export function useAdventure(world: AdventureWorld, engine: AdventureEngine) {
   const [advJournal, setAdvJournal] = useState<JournalTab | null>(null);
   const [advBag, setAdvBag] = useState(false);
   const [advHint, setAdvHint] = useState(false);
-  const [advCutscene, setAdvCutscene] = useState<"elias-message" | "credits" | null>(null);
+  const [advCutscene, setAdvCutscene] = useState<"elias-message" | "credits" | "window" | null>(null);
+  /** A letter shown on paper (story.letters); Felice's answer ends it. */
+  const [advLetter, setAdvLetter] = useState<string | null>(null);
   const [glitch, setGlitch] = useState(0);
   /**
    * Every adventure change is written at once. Solved puzzles, chapter changes and manual saves
@@ -96,6 +98,13 @@ export function useAdventure(world: AdventureWorld, engine: AdventureEngine) {
     if (after.cutscene === "bus") { world.clearMovement(); setAdvRide(after); return; }
     if (after.cutscene === "barrier") setAdvFx({ key: Date.now(), name: "shadow-dissolve" });
     if (after.minigame) { world.clearMovement(); setAdvMinigame(true); return; }
+    // Story cutscenes in the world and letters on paper end with their own outcome (finishWindow, finishLetter).
+    if (after.cutscene === "window") {
+      // The window is in the room the story starts in; an older save standing elsewhere gets the letter without the scene.
+      if (advRef.current.place !== engine.story.start.place) { runAdventure(engine.finishCutscene(advRef.current, "window")); return; }
+      world.clearMovement(); setAdvCutscene("window"); return;
+    }
+    if (after.letter) { world.clearMovement(); setAdvLetter(after.letter); return; }
     // Elias' message comes first; a scene change waits until Felice has answered.
     if (after.cutscene === "elias-message" && after.travel) { advPendingTravel.current = after.travel; setAdvCutscene("elias-message"); return; }
     if (after.travel) advTravel(after.travel);
@@ -107,6 +116,18 @@ export function useAdventure(world: AdventureWorld, engine: AdventureEngine) {
     setAdvCutscene(null); world.clearMovement();
     const travel = advPendingTravel.current; advPendingTravel.current = null;
     if (travel) advTravel(travel);
+  }
+  /** The letter has landed on the rug (or the scene was skipped). */
+  function finishWindow() {
+    setAdvCutscene(null); world.clearMovement();
+    runAdventure(engine.finishCutscene(advRef.current, "window"));
+  }
+  /** Felice put the letter away with one of her answers. */
+  function finishLetter(choice: number) {
+    const id = advLetter; setAdvLetter(null); world.clearMovement();
+    if (!id) return;
+    if (engine.story.letters?.[id]?.choices[choice]?.id) setAdvFx({ key: Date.now(), name: "heart-burst" });
+    runAdventure(engine.readLetter(advRef.current, id, choice));
   }
   function finishTargets() {
     setAdvMinigame(false); worldAudio.play("complete");
@@ -183,8 +204,8 @@ export function useAdventure(world: AdventureWorld, engine: AdventureEngine) {
   return {
     engine, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
-    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, glitch, setGlitch,
-    persistAdventure, advTravel, runAdventure, runAdventureAfter, answerElias, finishTargets, finishAdventureRide,
+    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch, setGlitch,
+    persistAdventure, advTravel, runAdventure, runAdventureAfter, answerElias, finishTargets, finishAdventureRide, finishWindow, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
   };
 }

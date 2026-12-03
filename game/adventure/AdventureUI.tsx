@@ -285,9 +285,27 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
 /** Small pixel props for the adventure's hotspots, drawn in the 24 × 24 grid of SceneArt. */
 export function AdventureProp({ art }: { art: string }) {
   const kind = art.replace("adv:", "");
+  if (kind === "window") return <svg className="adv-prop adv-prop-window" viewBox="0 0 48 92" shapeRendering="crispEdges" aria-hidden="true">{OPEN_WINDOW}</svg>;
   if (kind === "shadow") return <svg className="adv-shadow-figure" viewBox="0 0 40 60" shapeRendering="crispEdges" aria-hidden="true"><path d="M14 4h12v4h4v10h-2v6h4v6h4v14h-4v12h-4v4H12v-4H8V44H4V30h4v-6h4v-6h-2V8h4Z" fill="#160f26" opacity=".92"/><path d="M8 52h-4v4h4zm28 0h-4v4h4zM20 56h-4v4h4z" fill="#160f26" opacity=".5"/><rect x="15" y="12" width="3" height="2" fill="#c9b6ff"/><rect x="22" y="12" width="3" height="2" fill="#c9b6ff"/></svg>;
   return <svg className={`adv-prop adv-prop-${kind}`} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">{PROPS[kind] ?? PROPS.spark}</svg>;
 }
+/**
+ * The painted bedroom window, opened: 1 unit = 0.25 % of the room, the box spans x .205–.325 and y .52–.75
+ * (anchored at its bottom centre, see BEDROOM_WINDOW). Behind the lower pane the night shows; the pane swings into the room.
+ */
+const OPEN_WINDOW = <>
+  <rect x="6" y="50" width="9" height="28" fill="#0c1330"/>
+  <rect x="6" y="50" width="9" height="9" fill="#172453"/>
+  <rect x="8" y="53" width="1" height="1" fill="#f3f0dc"/><rect x="13" y="57" width="1" height="1" fill="#cfd8ff"/><rect x="9" y="69" width="1" height="1" fill="#f3f0dc"/>
+  <rect x="11" y="62" width="3" height="3" fill="#ffd98a" opacity=".35"/><rect x="12" y="63" width="1" height="1" fill="#ffe7b0"/>
+  <rect x="6" y="72" width="9" height="6" fill="#1a2a1f"/><rect x="7" y="71" width="3" height="2" fill="#24382a"/>
+  {/* The lower sash swings into the room around its hinge at the bottom of the window (about 50°). As in the painting,
+      the wall's height runs along x, so the hinge is the short edge at y 78 and the free edge moves up and to the right. */}
+  <path d="M6 78H15L37 59H28Z" fill="#c4dcf2" fillOpacity=".55" stroke="#3a2416" strokeWidth="2.2" strokeLinejoin="miter"/>
+  <path d="M10.5 78 32.5 59" stroke="#3a2416" strokeWidth="1.2"/>
+  <path d="M9 75.5 14 71.2M27 63.5 31 60.1" stroke="#f4faff" strokeOpacity=".8" strokeWidth="1.1"/>
+  <rect x="35" y="58" width="3" height="3" fill="#d8b46a" stroke="#3a2416" strokeWidth=".6"/>
+</>;
 const PROPS: Record<string, ReactNode> = {
   letter: <><rect x="3" y="6" width="18" height="13" fill="#efe1c2" stroke="#6b5338"/><path d="M3 6l9 7 9-7" fill="none" stroke="#6b5338"/><rect x="10" y="11" width="4" height="4" fill="#6d4fb0"/></>,
   mirror: <><rect x="6" y="2" width="12" height="16" rx="5" fill="#a9c3c9" stroke="#76624a" strokeWidth="2"/><path d="M9 7l6 6M15 7l-6 6" stroke="#5b4592" strokeWidth="1.5"/><rect x="10" y="18" width="4" height="4" fill="#76624a"/></>,

@@ -46,8 +46,12 @@ export type AdventureSave = {
 /** `id` marks Felice's own words: the choice is remembered (flag `said-<id>`) and quoted in the ending. */
 export type Choice = { label: string; reply?: Line[]; id?: string };
 export type Line = { speaker: string; text: string; art?: string; emotion?: Emotion; choices?: Choice[] };
-/** What the interface shows after a script: a puzzle, a cutscene, a short shadow glitch or a scene change. */
-export type After = { puzzle?: string; cutscene?: "elias-message" | "shadow" | "barrier" | "credits" | "bus"; glitch?: boolean; travel?: Place; minigame?: "targets" };
+/**
+ * What the interface shows after a script: a puzzle, a cutscene, a short shadow glitch, a scene change
+ * or a letter to read (`letter`: id in the story's letters; the letter brings its own lines afterwards).
+ * "window": the bedroom window bursts open and a letter flutters in; it ends with engine.finishCutscene.
+ */
+export type After = { puzzle?: string; cutscene?: "elias-message" | "shadow" | "barrier" | "credits" | "bus" | "window"; glitch?: boolean; travel?: Place; minigame?: "targets"; letter?: string };
 export type Outcome = { save: AdventureSave; lines: Line[]; after?: After; ok?: boolean };
 
 export const DEFAULT_SETTINGS: AdventureSettings = { textSize: "normal", effects: "full", thoughts: true };

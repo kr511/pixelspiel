@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { PLACES, SPAWNS } from "../game/story.ts";
 import { WALK_SPEED } from "../game/motion.ts";
 import { newAdventure } from "../game/adventure/core.ts";
-import { ADVENTURE_INTRO, ADV_RIDE_MS, CONCLUSIONS, HOTSPOTS, LOVE_LETTER, eliasMessageFor, puzzleById, rememberWords } from "../game/adventure/content.ts";
-import { applyItem, chapterOf, combineEvidence, enterPlace, finishAdventure, finishMinigame, interact, parseAdventure, submitPuzzle } from "../game/adventure/engine.ts";
+import { ADVENTURE_INTRO, ADVENTURE_INTRO_AFTER, ADV_RIDE_MS, CONCLUSIONS, HOTSPOTS, LETTERS, LOVE_LETTER, eliasMessageFor, puzzleById, rememberWords } from "../game/adventure/content.ts";
+import { applyItem, chapterOf, combineEvidence, enterPlace, finishAdventure, finishCutscene, finishMinigame, interact, parseAdventure, readLetter, submitPuzzle } from "../game/adventure/engine.ts";
 
 /** Answers the player can derive from the in-game clues. */
 export const ANSWERS = {
@@ -46,7 +46,9 @@ export const MODEL = {
   thinking: { "p-seal": 35, "p-meeting": 75, "p-timetable": 85, "p-lamps": 60, "p-symbols": 40, "p-clock": 40, "p-gifts": 75, "p-truth": 60, "p-heart": 20 },
   /** Escape-room training: ten targets plus the result screen. */
   minigame: 30,
-  cutscenes: { "elias-message": 16, bus: ADV_RIDE_MS / 1000, credits: 70, barrier: 2, shadow: 0 },
+  cutscenes: { "elias-message": 16, bus: ADV_RIDE_MS / 1000, credits: 70, barrier: 2, shadow: 0, window: 4 },
+  /** Turning to the letter and choosing an answer under it. */
+  perLetter: 4,
 };
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -71,6 +73,13 @@ export function playRoute({ roundTrip = true, beforeAct } = {}) {
     if (!after) return;
     if (after.cutscene) add(MODEL.cutscenes[after.cutscene] ?? 0, `Szene ${after.cutscene}`);
     if (after.cutscene === "elias-message") s = rememberWords(s, eliasMessageFor(s).replies[0]);
+    if (after.cutscene === "window") { const out = finishCutscene(s, "window"); s = out.save; read(out.lines, "Ankunft des Briefs"); }
+    // A letter is read on paper; the route picks the first answer under it.
+    if (after.letter) {
+      const letter = LETTERS[after.letter];
+      add([...letter.front.lines, letter.front.signature ?? ""].join(" ").length / MODEL.charsPerSecond + MODEL.perLetter, `Brief ${after.letter}`);
+      const out = readLetter(s, after.letter, 0); s = out.save; read(out.lines, "Brief");
+    }
     if (after.minigame) { add(MODEL.minigame, "Training"); const out = finishMinigame(s, after.minigame); s = out.save; read(out.lines, "Dialog"); }
     if (after.travel) travel(after.travel);
   };
@@ -109,7 +118,7 @@ export function playRoute({ roundTrip = true, beforeAct } = {}) {
   const checkpoint = () => { if (roundTrip) s = parseAdventure(JSON.stringify(s)); };
 
   // Prolog
-  read(ADVENTURE_INTRO, "Intro");
+  read(ADVENTURE_INTRO, "Intro"); afterEffects(ADVENTURE_INTRO_AFTER);
   act("adv-letter"); act("adv-mirror"); go("home"); act("adv-door"); solve("p-seal");
   checkpoint(); assert.equal(chapterOf(s), "radegast");
   // Radegast

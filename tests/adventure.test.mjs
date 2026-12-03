@@ -5,15 +5,17 @@ import { FX } from "../game/adventure/fx-sheets.ts";
 import { PLACES, SPAWNS, canWalk, routeTo } from "../game/story.ts";
 import { exitOpen } from "../game/routines.ts";
 import { ADVENTURE_BACKUP_KEY, ADVENTURE_DAMAGED_KEY, ADVENTURE_KEY, addPlayTime, newAdventure } from "../game/adventure/core.ts";
-import { ADVENTURE_CHAPTERS, CHAPTER_TASKS, CONCLUSIONS, ELIAS_MESSAGES, EVIDENCE, FRAGMENTS, HOTSPOTS, MAIN_PUZZLES, PLANNED_MINUTES, PUZZLES, SWITCH_TOGGLES, TARGET_COUNTS, TARGET_ORDER, TARGET_SYMBOLS, WORDS, applySwitch, eliasMessageFor, mainPuzzleOf, puzzleById, rememberWords, spokenWords } from "../game/adventure/content.ts";
+import { ADVENTURE_CHAPTERS, CHAPTER_TASKS, CONCLUSIONS, ELIAS_MESSAGES, EVIDENCE, FRAGMENTS, HOTSPOTS, LETTERS, MAIN_PUZZLES, PLANNED_MINUTES, PUZZLES, SWITCH_TOGGLES, TARGET_COUNTS, TARGET_ORDER, TARGET_SYMBOLS, WORDS, applySwitch, eliasMessageFor, mainPuzzleOf, puzzleById, rememberWords, spokenWords } from "../game/adventure/content.ts";
 import {
-  ambience, applyItem, canSkip, chapterOf, combineEvidence, combineItems, enterPlace, exitGate, finishAdventure, finishMinigame, hintPuzzle, hotspotsAt, interact, mainProgress, objective,
+  ambience, applyItem, canSkip, chapterOf, combineEvidence, combineItems, enterPlace, exitGate, finishAdventure, finishCutscene, finishMinigame, hintPuzzle, introDone, readLetter, hotspotsAt, interact, mainProgress, objective,
   parseAdventure, puzzleStatus, questLog, revealHint, skipPuzzle, submitPuzzle, walkBlocked,
 } from "../game/adventure/engine.ts";
 import { loadAdventure, setAsideDamaged, writeAdventure } from "../game/adventure/storage.ts";
 import { ANSWERS, playRoute, summarize } from "./adventure-route.mjs";
 
 const go = (save, place) => enterPlace(save, place).save;
+/** A new game after its opening: the window has burst open and the letter lies on the rug. */
+const begun = () => finishCutscene(newAdventure(), "window").save;
 const act = (save, id) => { const spot = HOTSPOTS.find(entry => entry.id === id); assert.ok(spot, id); assert.ok(spot.visible(save), `${id} sichtbar in ${chapterOf(save)}`); return interact({ ...save, place: spot.place }, id).save; };
 const solve = (save, id) => { const result = submitPuzzle(save, id, ANSWERS[id]); assert.ok(result.ok, `${id}: ${result.feedback}`); return result.save; };
 const conclude = (save, chapter) => { for (const c of CONCLUSIONS.filter(entry => entry.chapter === chapter)) save = combineEvidence(save, ...c.from).save; return save; };
@@ -105,7 +107,7 @@ test("Abenteuer: Rätsel sind gesperrt, bis ihre Voraussetzungen erfüllt sind; 
   const s = newAdventure();
   assert.equal(puzzleStatus(s, "p-seal"), "gesperrt", "erst den Brief lesen");
   assert.equal(submitPuzzle(s, "p-seal", ANSWERS["p-seal"]).ok, false, "gesperrtes Rätsel kann nicht gelöst werden");
-  assert.equal(puzzleStatus(act(s, "adv-letter"), "p-seal"), "verfügbar");
+  assert.equal(puzzleStatus(act(begun(), "adv-letter"), "p-seal"), "verfügbar");
   let a = stage("radegast-start"), b = a;
   for (const [place, id] of [["radegast", "adv-tracks"], ["radegast", "adv-neighbor"], ["garden", "adv-mother"], ["bus", "adv-driver"], ["bus", "adv-calendar"], ["playground", "adv-chocolate"]]) a = act(go(a, place), id);
   for (const [place, id] of [["playground", "adv-chocolate"], ["bus", "adv-calendar"], ["bus", "adv-driver"], ["garden", "adv-mother"], ["radegast", "adv-neighbor"], ["radegast", "adv-tracks"]]) b = act(go(b, place), id);
@@ -183,7 +185,7 @@ test("Speicherstand: Version-1-Stände der 12-Rätsel-Fassung werden übernommen
 test("Speicherstand: Hauptslot, Checkpoint, beschädigte Stände und gesperrter Speicher", () => {
   const storage = memoryStorage();
   assert.equal(loadAdventure(storage).state, "new");
-  let s = act(newAdventure(), "adv-letter");
+  let s = act(begun(), "adv-letter");
   assert.equal(writeAdventure(storage, s, { now: "2026-11-07T10:00:00.000Z" }).ok, true);
   assert.equal(storage.getItem(ADVENTURE_BACKUP_KEY), null, "ohne Checkpoint nur der Hauptslot");
   const loaded = loadAdventure(storage);
@@ -212,6 +214,37 @@ test("Speicherstand: Hauptslot, Checkpoint, beschädigte Stände und gesperrter 
   assert.equal(writeAdventure(null, s).ok, false);
   const blocked = { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() {} };
   assert.equal(loadAdventure(blocked).state, "unavailable");
+});
+
+test("Prolog: das Fenster springt auf, der Brief weht herein und wird auf Papier gelesen", () => {
+  const fresh = newAdventure();
+  const letterSpot = HOTSPOTS.find(h => h.id === "adv-letter");
+  assert.equal(introDone(fresh), false, "ein neues Spiel beginnt mit der Eröffnung");
+  assert.equal(letterSpot.visible(fresh), false, "vor dem Windstoß liegt kein Brief im Zimmer");
+  const landed = finishCutscene(fresh, "window");
+  assert.ok(landed.save.flags.includes("letter-arrived") && landed.save.flags.includes("window-open"));
+  assert.equal(introDone(landed.save), true);
+  assert.deepEqual(finishCutscene(landed.save, "window").lines, [], "ein zweites Mal ändert nichts");
+  const spot = hotspotsAt(landed.save, "bedroom").find(h => h.id === "adv-letter");
+  assert.ok(spot); assert.equal(spot.display, undefined, "der Brief liegt auf dem Boden, nicht in der Luft");
+  assert.ok(canWalk("bedroom", spot.x, spot.y + .03), "Felice kommt an den Brief heran");
+  const opened = interact(landed.save, "adv-letter");
+  assert.equal(opened.after.letter, "shadow-letter");
+  assert.ok(opened.lines.every(line => !/Elias gehört jetzt zu mir/.test(line.text)), "der Brieftext ist keine Dialogzeile mehr");
+  const letter = LETTERS["shadow-letter"];
+  assert.match(letter.front.lines.join(" "), /Elias gehört jetzt zu mir/); assert.match(letter.back.lines.join(" "), /Ich warte/);
+  assert.deepEqual(letter.choices.map(choice => choice.id), ["w-find", "w-turn"], "dieselben eigenen Worte wie vorher");
+  const turned = readLetter(opened.save, "shadow-letter", letter.choices.findIndex(choice => choice.turn));
+  assert.ok(turned.save.flags.includes("said-w-turn"));
+  assert.match(turned.lines.at(-1).text, /Haustür/);
+  assert.equal(letterSpot.visible(opened.save), false, "aufgehoben: der Brief ist in der Tasche, nicht mehr auf dem Teppich");
+  // Saves from before the scene existed (letter already read) skip the opening; the letter is in the bag.
+  const old = { ...newAdventure(), items: ["shadow-letter"], flags: ["letter-read"] };
+  assert.equal(introDone(old), true); assert.equal(letterSpot.visible(old), false);
+  // The window can be closed again.
+  assert.ok(hotspotsAt(landed.save, "bedroom").some(h => h.id === "adv-window"));
+  const closed = interact(landed.save, "adv-window").save;
+  assert.equal(hotspotsAt(closed, "bedroom").some(h => h.id === "adv-window"), false);
 });
 
 test("Abenteuer: Quests, Ziele und Ortssperren folgen dem Kapitel", () => {
@@ -252,7 +285,8 @@ test("Abenteuer: alle Hotspots liegen begehbar und sind vom Eingang erreichbar; 
 test("Abenteuer: zufällige Aktionsreihenfolgen führen nie in einen unlösbaren Zustand", () => {
   let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let run = 0; run < 25; run++) {
-    let s = newAdventure();
+    // The game always opens with the intro and the letter blowing in.
+    let s = begun();
     for (let step = 0; step < 400 && chapterOf(s) !== "epilog"; step++) {
       const spots = Object.keys(PLACES).flatMap(place => hotspotsAt(s, place));
       const choice = random();
@@ -327,7 +361,7 @@ test("Abenteuer: Atmosphäre – Weihnachten und Finale sind winterlich, die Bar
 
 /* Helpers that reach a chapter or finish the story from any state using only player actions. */
 function stage(name) {
-  let s = act(newAdventure(), "adv-letter");
+  let s = act(begun(), "adv-letter");
   s = solve(act(go(s, "home"), "adv-door"), "p-seal");
   if (name === "radegast-start") return s;
   for (const [place, id] of [["radegast", "adv-tracks"], ["radegast", "adv-neighbor"], ["garden", "adv-mother"], ["bus", "adv-driver"], ["bus", "adv-calendar"], ["playground", "adv-chocolate"]]) s = act(go(s, place), id);

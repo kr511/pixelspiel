@@ -55,6 +55,23 @@ export type Hotspot = {
 export type Task = { id: string; label: string; done: (save: AdventureSave) => boolean; place?: Place; target?: string };
 export type SideQuest = { id: string; title: string; text: string; progress: (save: AdventureSave) => [number, number] };
 
+/** One side of a letter, shown on paper in pixel type. `hand` picks the handwriting. */
+export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" };
+/**
+ * A letter Felice reads as a cutscene instead of dialogue lines. Under it she reacts with one of
+ * `choices` (remembered like a dialogue answer); a choice with `turn` shows the back first.
+ */
+export type LetterDef = {
+  title: string;
+  front: LetterPage;
+  back?: LetterPage;
+  /** Felice's thought above her answers. */
+  prompt?: string;
+  choices: { label: string; id?: string; turn?: boolean; reply?: Line[] }[];
+  /** Lines once the letter is put away. */
+  then: Line[];
+};
+
 /* ------------------------------------------------------------ Welt-Regeln */
 
 export type Objective = { chapter: string; title: string; text: string; place?: Place; target?: string };
@@ -81,8 +98,13 @@ export type AdventureStory = {
   epilogue: string;
   /** The chapter follows the story flags; it is never trusted from storage and therefore cannot drift. */
   chapterOf(save: AdventureSave): string;
-  /** Opening lines of a new game. */
+  /** Opening lines of a new game, and what follows them (e.g. a cutscene). */
   intro: Line[];
+  introAfter?: After;
+  /** Whether the opening has happened; until then, starting or continuing plays it again. Default: the save is still untouched. */
+  introDone?(save: AdventureSave): boolean;
+  /** Letters read as a cutscene (After.letter). */
+  letters?: Record<string, LetterDef>;
   mainQuest: { title: string; text: string };
   fragments: FragmentDef[];
   bonusPages: FragmentDef[];
@@ -118,6 +140,8 @@ export type AdventureStory = {
   objective?(save: AdventureSave, derived: Objective, task: Task | undefined): Objective | undefined;
   /** End of a mini-game started with `after.minigame`. */
   finishMinigame?(save: AdventureSave, name: NonNullable<After["minigame"]>): Outcome;
+  /** End of a story cutscene that changes the story (e.g. "window": the letter has landed). */
+  finishCutscene?(save: AdventureSave, name: NonNullable<After["cutscene"]>): Outcome;
   /** Story-specific repair after loading, after the engine re-applied the rewards. */
   repair?(save: AdventureSave): AdventureSave;
 };
