@@ -54,10 +54,21 @@ Joystick (unten links), Aktionsknopf (unten rechts), HUD-Knöpfe Tagebuch · Akt
 
 ## Module
 
-- `core.ts` – Spielstand-Typ (v2), Konstanten, Helfer, Spielzeit.
-- `content.ts` – Kapitel (mit geplanten Minuten), Intro, Fragmente, Gegenstände, Hinweise/Schlussfolgerungen, Rätsel, `MAIN_PUZZLES`, Hotspots, Aufgaben, Nebenquests, Liebesbrief, Abspann.
-- `engine.ts` – Regeln, Ziele, Ortssperren (inkl. Escape-Room-Tür), Speicher-Parsing, Migration und Reparatur.
-- `storage.ts` – Haupt-/Checkpoint-Slot, beschädigte Stände, gesperrter oder voller Speicher.
-- `PuzzlePanel.tsx`, `AdventureUI.tsx`, `adventure.css` – Oberfläche.
+Die Engine kennt keine Geschichte. Alles, was nur zu „Die verlorenen Erinnerungen“ gehört, steckt in einem Objekt (`VERLORENE_ERINNERUNGEN` in `content.ts`), das die Engine übergeben bekommt. Eine zweite Geschichte (geplant: „Jenseits der Zeit“, siehe `game/PLAN-V2.md` Abschnitt 8) bringt ihr eigenes Objekt mit und läuft auf derselben Engine, mit eigenem Spielstand.
+
+- `story-def.ts` – wie eine Geschichte aussieht (`AdventureStory`): Kapitel, Rätsel, Hotspots, Gegenstände, Hinweise, Aufgaben, Abspann, Speicherschlüssel, Orte und die Regeln, nach denen die Engine fragt (Ankünfte, gesperrte Wege, zusätzliche Kollisionen, Licht, Ziel-Ausnahmen, Minispiel-Ende, Reparatur nach dem Laden). Regeln, die eine Geschichte weglässt, haben neutrale Standardwerte; Wege zu Orten außerhalb der Geschichte sind nie sichtbar.
+- `core.ts` – Spielstand-Typ (v2), Helfer, Spielzeit; außerdem die Speicherschlüssel und Kapitel-IDs der ersten Geschichte.
+- `content.ts` – „Die verlorenen Erinnerungen“: Kapitel (mit geplanten Minuten), Intro, Fragmente, Gegenstände, Hinweise/Schlussfolgerungen, Rätsel, `MAIN_PUZZLES`, Hotspots, Aufgaben, Nebenquests, Liebesbrief, Abspann und ihre Welt-Regeln (Ankünfte, Ortssperren inkl. Escape-Room-Tür, Barriere im Archiv, Licht je Kapitel).
+- `engine.ts` – `createAdventureEngine(story)`: Regeln, Ziele, Rätsel, Hinweise, Akte, Speicher-Parsing, Migration und Reparatur. `ADVENTURE` und die einzelnen Exporte sind die Engine der ersten Geschichte (für Tests, Skripte und bestehende Aufrufe).
+- `storage.ts` – `adventureSlots(engine)`: Haupt-/Checkpoint-Slot unter den Schlüsseln der Geschichte, beschädigte Stände, gesperrter oder voller Speicher.
+- `useAdventure.ts` – Zustand und Ablauf im Spiel; bekommt die Engine von `Game.tsx`.
+- `engine-context.ts` – gibt der Oberfläche die Engine der laufenden Geschichte.
+- `PuzzlePanel.tsx`, `AdventureUI.tsx`, `adventure.css` – Oberfläche; Texte, Zahlen und Symbole kommen aus der Geschichte.
+
+Noch fest an die erste Geschichte gebunden (wird mit dem Aufteilen von `Game.tsx` bzw. dem zweiten Modus gelöst): die Szenen Busfahrt, Elias' Nachricht und das Zielscheiben-Training (`TargetChallenge.tsx`), in `Game.tsx` die Bedingung fürs Intro, der Abschlusstext nach dem Abspann, die Barriere im Archiv und die Menütexte.
+
+## Zufallsläufe
+
+`tests/adventure-engine.test.mjs` spielt jede Geschichte wie jemand, der wahllos herumprobiert: laufen, untersuchen, Gegenstände benutzen, Hinweise kombinieren, Rätsel falsch und richtig lösen, Hinweise holen, überspringen, speichern und laden, Dialoge wegklicken und den Browser direkt nach einer gespeicherten Aktion schließen (bevor Rätselfenster, Ortswechsel oder Szene kommen). Danach muss ein zielstrebiger Spieler von genau diesem Stand aus bis zum Ende kommen. 300 Läufe mit festen Startwerten (ein Fehler lässt sich mit seinem Seed nachspielen), dazu: Browser nach jedem einzelnen Schritt des Weges geschlossen. Das Werkzeug dafür (`tests/adventure-explorer.mjs`) kennt keine Geschichte und gilt für jede, die dazukommt.
 
 Persönliche Fakten folgen den bereits im Spiel bestätigten Angaben (19.11.2025, Fahrrad aus Zörbig, Schokolade, Schulweg, acht Menschen und erster Kuss am 25.12.2025). Der Liebesbrief steht in `content.ts` als `LOVE_LETTER`.

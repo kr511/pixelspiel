@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPlayTime, type AdventureSave, type AdventureSettings } from "./core";
-import { ADVENTURE_ITEMS, CREDITS, LOVE_LETTER, MAIN_PUZZLES, MEMENTOS, PLANNED_MINUTES, WORDS, mainPuzzleOf, puzzleById, type EliasMessageDef } from "./content";
+import type { EliasMessageDef } from "./content";
 import { FxSprite } from "./fx";
 import { assetUrl } from "../assets";
-import { HINT_LEVELS, album, canCombineItems, canSkip, caseFile, chapterDef, hintPuzzle, hintsShown, objective, puzzleStatus, questLog } from "./engine";
+import { HINT_LEVELS } from "./engine";
+import { useAdventureEngine } from "./engine-context";
 import { CharacterArt } from "../WorldArt";
 
 /** Shown wherever saving is explained: saves live only in this browser. */
@@ -16,14 +17,15 @@ export const savedTime = (iso: string | null) => iso ? new Date(iso).toLocaleTim
 /* ----------------------------------------------------------------- HUD */
 
 export function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save: AdventureSave; onJournal: () => void; onCase: () => void; onBag: () => void; onHint: () => void }) {
-  const goal = objective(save), chapter = chapterDef(save);
-  const log = questLog(save);
+  const engine = useAdventureEngine(), { story } = engine;
+  const goal = engine.objective(save), chapter = engine.chapterDef(save);
+  const log = engine.questLog(save);
   const fragments = log.main.fragments;
   return <aside className="adv-hud" data-testid="adv-hud" aria-live="polite">
     <small>{chapter.subtitle}</small>
-    <strong>Rette Elias</strong>
+    <strong>{log.main.title}</strong>
     <p data-testid="adv-objective">{goal.text}</p>
-    <div className="adv-fragments" aria-label={`${fragments} von 4 Erinnerungsfragmenten, ${log.main.puzzles} von ${MAIN_PUZZLES.length} Haupt-Rätseln`}>{["▦", "✿", "◎", "✦"].map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{MAIN_PUZZLES.length}</b></div>
+    <div className="adv-fragments" aria-label={`${fragments} von ${story.fragments.length} Erinnerungsfragmenten, ${log.main.puzzles} von ${story.mainPuzzles.length} Haupt-Rätseln`}>{story.fragments.map(fragment => fragment.symbol).map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{story.mainPuzzles.length}</b></div>
     <nav className="adv-hud-buttons" aria-label="Abenteuer">
       <button onClick={onJournal}>Tagebuch <kbd>J</kbd></button>
       <button onClick={onCase}>Akte <kbd>K</kbd></button>
@@ -49,10 +51,11 @@ export function AdventureJournal({ save, tab: initialTab, onClose, onCombineEvid
   onSave: () => void; saveInfo: SaveInfo;
 }) {
   const ref = useModal();
+  const { story } = useAdventureEngine();
   const [tab, setTab] = useState<JournalTab>(initialTab);
   const tabs: [JournalTab, string][] = [["quests", "Aufgaben"], ["case", "Ermittlungsakte"], ["album", "Erinnerungsalbum"], ["settings", "Einstellungen"]];
   return <dialog ref={ref} className="story-modal adv-modal adv-journal" data-testid="adv-journal" onCancel={event => { event.preventDefault(); onClose(); }} aria-labelledby="adv-journal-title">
-    <header className="adv-modal-head"><div><small>FELICE × ELIAS · DIE VERLORENEN ERINNERUNGEN</small><h1 id="adv-journal-title">Felices Tagebuch</h1></div><button className="modal-close" aria-label="Tagebuch schließen" onClick={onClose}>×</button></header>
+    <header className="adv-modal-head"><div><small>{`${story.byline} · ${story.title}`.toUpperCase()}</small><h1 id="adv-journal-title">Felices Tagebuch</h1></div><button className="modal-close" aria-label="Tagebuch schließen" onClick={onClose}>×</button></header>
     <div className="adv-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
     <div className="adv-tab-body" role="tabpanel">
       {tab === "quests" && <QuestTab save={save}/>}
@@ -65,9 +68,10 @@ export function AdventureJournal({ save, tab: initialTab, onClose, onCombineEvid
 }
 
 function QuestTab({ save }: { save: AdventureSave }) {
-  const log = questLog(save);
+  const engine = useAdventureEngine(), { story } = engine;
+  const log = engine.questLog(save);
   return <div className="adv-quests">
-    <section className="adv-main-quest"><small>HAUPTQUEST</small><h2>{log.main.title}</h2><p>{log.main.text}</p><p className="adv-progress"><span style={{ width: `${log.main.puzzles / MAIN_PUZZLES.length * 100}%` }}/></p><small>{log.main.puzzles} von {MAIN_PUZZLES.length} Haupt-Rätseln · {log.main.fragments} von 4 Erinnerungsfragmenten · Spielzeit {formatPlayTime(save.playSeconds)} (geplant ca. {PLANNED_MINUTES} Min.)</small></section>
+    <section className="adv-main-quest"><small>HAUPTQUEST</small><h2>{log.main.title}</h2><p>{log.main.text}</p><p className="adv-progress"><span style={{ width: `${log.main.puzzles / story.mainPuzzles.length * 100}%` }}/></p><small>{log.main.puzzles} von {story.mainPuzzles.length} Haupt-Rätseln · {log.main.fragments} von {story.fragments.length} Erinnerungsfragmenten · Spielzeit {formatPlayTime(save.playSeconds)} (geplant ca. {engine.plannedMinutes} Min.)</small></section>
     {log.chapters.map(chapter => <section key={chapter.id} className={`adv-chapter is-${chapter.state}`}>
       <h3><small>{chapter.subtitle} · geplant ca. {chapter.minutes} Min.{chapter.seconds > 0 ? ` · gespielt ${formatPlayTime(chapter.seconds)}` : ""}</small>{chapter.title}<em>{chapter.state === "abgeschlossen" ? "✓ abgeschlossen" : chapter.state === "aktiv" ? "aktiv" : "gesperrt"}</em></h3>
       {chapter.tasks.length > 0 && <ul>{chapter.tasks.map(task => <li key={task.id} className={task.done ? "is-done" : ""}>{task.done ? "☑" : "☐"} {task.label}</li>)}</ul>}
@@ -77,7 +81,7 @@ function QuestTab({ save }: { save: AdventureSave }) {
 }
 
 function CaseTab({ save, onCombine }: { save: AdventureSave; onCombine: (a: string, b: string) => { ok?: boolean; text: string } }) {
-  const file = caseFile(save);
+  const file = useAdventureEngine().caseFile(save);
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok?: boolean; text: string } | null>(null);
   function pick(id: string) {
@@ -94,9 +98,10 @@ function CaseTab({ save, onCombine }: { save: AdventureSave; onCombine: (a: stri
 }
 
 function AlbumTab({ save }: { save: AdventureSave }) {
-  const pages = album(save);
+  const engine = useAdventureEngine(), MEMENTOS = engine.story.mementos;
+  const pages = engine.album(save);
   return <div className="adv-album">
-    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von 4 Erinnerungsfragmenten wiederhergestellt.</p>
+    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von {engine.story.fragments.length} Erinnerungsfragmenten wiederhergestellt.</p>
     <ul>{pages.map(page => <li key={page.id} className={page.unlocked ? "is-unlocked" : "is-locked"} data-bonus={page.bonus ?? false}>
       <span className="adv-album-symbol" aria-hidden="true">{page.unlocked ? page.symbol : "?"}</span>
       <small>{page.unlocked ? page.date : page.bonus ? "Nebenaufgabe" : "Noch verloren"}</small>
@@ -130,6 +135,7 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
   onUse: (item: string) => void; onCombine: (a: string, b: string) => { ok?: boolean; text: string };
 }) {
   const ref = useModal();
+  const engine = useAdventureEngine(), ADVENTURE_ITEMS = engine.story.items;
   const items = save.items.map(id => ADVENTURE_ITEMS[id]).filter(Boolean);
   const [selected, setSelected] = useState<string | null>(items[0]?.id ?? null);
   const [combining, setCombining] = useState<string | null>(null);
@@ -147,7 +153,7 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
       {item && !combining && <article className="inventory-detail" aria-live="polite"><span className="inventory-symbol" aria-hidden="true">{item.symbol}</span><small>{item.quest ? "Questgegenstand · kann nicht verloren gehen" : "Gegenstand"}</small><h2>{item.name}</h2><p>{item.description}</p>
         <div className="adv-row">
           <button className="memory-primary" data-testid="adv-use" onClick={() => onUse(item.id)}>{nearby ? `Hier benutzen: ${nearby.name}` : "Benutzen"}</button>
-          {items.length > 1 && canCombineItems() && <button className="memory-secondary" data-testid="adv-combine" onClick={() => { setCombining(item.id); setMessage(null); }}>Kombinieren …</button>}
+          {items.length > 1 && engine.canCombineItems() &&<button className="memory-secondary" data-testid="adv-combine" onClick={() => { setCombining(item.id); setMessage(null); }}>Kombinieren …</button>}
         </div>
       </article>}
     </div> : <p className="inventory-empty">Deine Tasche ist leer.</p>}
@@ -158,21 +164,22 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
 
 export function HintPanel({ save, place, onHint, onSkip, onOpen, onClose }: { save: AdventureSave; place: string; onHint: (id: string) => void; onSkip: (id: string) => void; onOpen: (id: string) => void; onClose: () => void }) {
   const ref = useModal();
-  const puzzle = hintPuzzle(save);
-  const goal = objective(save);
-  const status = puzzle ? puzzleStatus(save, puzzle.id) : null;
-  const hints = puzzle ? hintsShown(save, puzzle.id) : [];
+  const engine = useAdventureEngine();
+  const puzzle = engine.hintPuzzle(save);
+  const goal = engine.objective(save);
+  const status = puzzle ? engine.puzzleStatus(save, puzzle.id) : null;
+  const hints = puzzle ? engine.hintsShown(save, puzzle.id) : [];
   return <dialog ref={ref} className="story-modal adv-modal adv-hint-panel" data-testid="adv-hint-panel" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="adv-modal-head"><div><small>HILFE</small><h1>Ein kleiner Hinweis</h1></div><button className="modal-close" aria-label="Hilfe schließen" onClick={onClose}>×</button></header>
     <p className="adv-prompt"><b>Aktuelles Ziel:</b> {goal.text}</p>
     {puzzle && <section className="adv-hints">
-      <h2>{puzzle.title} <small>· {(() => { const main = mainPuzzleOf(puzzle.id); return main ? `Haupt-Rätsel ${main.number}/${MAIN_PUZZLES.length}${main.total > 1 ? `, Teil ${main.part}/${main.total}` : ""} · ` : ""; })()}{status}</small></h2>
+      <h2>{puzzle.title} <small>· {(() => { const main = engine.mainPuzzleOf(puzzle.id); return main ? `Haupt-Rätsel ${main.number}/${engine.story.mainPuzzles.length}${main.total > 1 ? `, Teil ${main.part}/${main.total}` : ""} · ` : ""; })()}{status}</small></h2>
       {status === "gesperrt" ? <p>Für dieses Rätsel fehlt dir noch etwas. Folge deinem aktuellen Ziel – die Aufgabenliste im Tagebuch (J) zeigt jeden Schritt.</p> : <>
         {hints.map((hint, index) => <p key={index}><b>Hinweis {index + 1}</b>{hint}</p>)}
         <div className="adv-hint-actions">
           {hints.length < HINT_LEVELS && <button className="memory-secondary" data-testid="adv-next-hint" onClick={() => onHint(puzzle.id)}>💡 Hinweis {hints.length + 1}/{HINT_LEVELS} zeigen</button>}
           {puzzle.ui.type !== "world" && puzzle.place === place && <button className="memory-secondary" onClick={() => onOpen(puzzle.id)}>Rätsel öffnen</button>}
-          {canSkip(save, puzzle.id) && <button className="memory-secondary adv-skip" onClick={() => onSkip(puzzle.id)}>Rätsel überspringen</button>}
+          {engine.canSkip(save, puzzle.id) && <button className="memory-secondary adv-skip" onClick={() => onSkip(puzzle.id)}>Rätsel überspringen</button>}
         </div>
         <small>Hinweise sind freiwillig und kosten nichts: Stufe 1 gibt eine Richtung, Stufe 2 einen konkreten Tipp, Stufe 3 die Lösung. Nach mehreren Fehlversuchen kannst du ein Rätsel auch überspringen.</small>
       </>}
@@ -180,13 +187,13 @@ export function HintPanel({ save, place, onHint, onSkip, onOpen, onClose }: { sa
     <div className="journal-bottom"><button className="memory-primary" onClick={onClose}>Zurück ins Spiel</button></div>
   </dialog>;
 }
-export const puzzleTitle = (id: string) => puzzleById(id)?.title ?? "Rätsel";
 
 /* ----------------------------------------------------------- Cutscenes */
 
 /** Elias' message after each restored fragment. The signal bars fill up with every memory; Felice answers in her own words. */
 export function EliasMessage({ message, onReply }: { message: EliasMessageDef; onReply: (wordId: string) => void }) {
   const ref = useModal();
+  const WORDS = useAdventureEngine().story.words;
   const [sent, setSent] = useState<string | null>(null);
   const reply = useRef(onReply);
   useEffect(() => { reply.current = onReply; });
@@ -216,6 +223,7 @@ export function ShadowGlitch({ reduced }: { reduced: boolean }) {
 
 export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean }) {
   const ref = useModal();
+  const { story } = useAdventureEngine(), { ending } = story;
   const [stage, setStage] = useState<"words" | "letter" | "credits">(words.length ? "words" : "letter");
   const card = useRef<HTMLElement>(null);
   const roll = useRef<HTMLDivElement>(null);
@@ -253,19 +261,19 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
       <small>Unterwegs hast du gesagt</small>
       <h1 id="adv-words-title">Deine Worte</h1>
       <ul>{words.map((word, index) => <li key={word.id} style={{ animationDelay: `${index * 0.35}s` }}>„{word.quote}“</li>)}</ul>
-      <p className="adv-words-last">Und am Ende: „Weil wir zusammengehören.“</p>
-      <button className="memory-primary" onClick={() => setStage("letter")}>{"Elias' Brief lesen"}</button>
+      <p className="adv-words-last">{ending.lastWords}</p>
+      <button className="memory-primary" onClick={() => setStage("letter")}>{ending.letter.button}</button>
     </article> : stage === "letter" ? <article ref={card} className="adv-letter-card" aria-labelledby="adv-letter-title" data-testid="adv-letter">
       <div className="journal-duo" aria-hidden="true"><CharacterArt id="felice"/><CharacterArt id="elias"/></div>
-      <h1 id="adv-letter-title">Für Felice</h1>
-      {LOVE_LETTER.map((paragraph, index) => <p key={index} className={index === LOVE_LETTER.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
-      <button className="memory-primary" onClick={() => setStage("credits")}>Das bleibt ♥</button>
+      <h1 id="adv-letter-title">{ending.letter.title}</h1>
+      {ending.letter.paragraphs.map((paragraph, index) => <p key={index} className={index === ending.letter.paragraphs.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
+      <button className="memory-primary" onClick={() => setStage("credits")}>{ending.letter.close}</button>
     </article> : <section ref={card} className={`adv-roll${animated ? " is-animated" : ""}`} aria-label="Abspann">
       <div ref={roll} className="adv-roll-inner" data-testid="adv-roll" tabIndex={0} onWheel={stop} onTouchStart={stop} onKeyDown={stop}>
-        <h1>Felice × Elias</h1><h2>Die verlorenen Erinnerungen</h2>
-        {CREDITS.map(entry => <p key={entry.role}><small>{entry.role}</small>{entry.names}</p>)}
+        <h1>{story.byline}</h1><h2>{story.title}</h2>
+        {ending.credits.map(entry => <p key={entry.role}><small>{entry.role}</small>{entry.names}</p>)}
         <p data-testid="adv-credits-time"><small>Eure Spielzeit</small>{formatPlayTime(playSeconds)}</p>
-        <p className="adv-roll-end">Unsere Geschichte ist noch lange nicht zu Ende. ❤️</p>
+        <p className="adv-roll-end">{ending.closing}</p>
       </div>
       <div className="adv-roll-foot"><button className="memory-primary" onClick={onDone}>Abenteuer abschließen</button></div>
     </section>}

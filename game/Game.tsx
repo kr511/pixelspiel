@@ -54,12 +54,13 @@ import { ACTION_MINUTES, DAY_KEY, REST_SPOTS, SCHOOL_END, SCHOOL_START, WAKE_MIN
 import { CHAPTERS, ENTITIES, PLACES, SPAWNS, STORY_KEY, EMPTY_STORY, advanceStory, beginChapter, canWalk, storyCanWalk, currentStep, parseStory, routeTo, type ChapterId, type Entity, type Exit, type Place, type Point, type StorySave } from "./story";
 import { BusRide } from "./BusRide";
 import { felice as advFelice, formatPlayTime, hasFlag as advHasFlag, narrate as advNarrate } from "./adventure/core";
-import { hotspotById, ambience as advAmbience, chapterDef as advChapter, enterPlace as advEnterPlace, exitGate, finishAdventure, hotspotsAt, interact as advInteractAt, objective as advObjective, openPuzzleRecord, revealHint, thought as advThought, applyItem as advUseItem, walkBlocked } from "./adventure/engine";
+import { ADVENTURE } from "./adventure/engine";
+import { AdventureEngineContext } from "./adventure/engine-context";
 import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, AdventureProp, EliasMessage, HintPanel, LOCAL_SAVE_NOTE, RewardBurst, ShadowGlitch, savedTime } from "./adventure/AdventureUI";
 import { PuzzlePanel } from "./adventure/PuzzlePanel";
 import { TargetChallenge } from "./adventure/TargetChallenge";
 import { FxSprite } from "./adventure/fx";
-import { ADVENTURE_INTRO, ADV_RIDE_THOUGHTS, ADV_RIDE_MS, eliasMessageFor, spokenWords } from "./adventure/content";
+import { ADV_RIDE_THOUGHTS, ADV_RIDE_MS, eliasMessageFor } from "./adventure/content";
 import "./adventure/adventure.css";
 import { useAdventure, useAdventureAutosave } from "./adventure/useAdventure";
 
@@ -130,12 +131,17 @@ export function Game() {
   const [rest, setRest] = useState<Rest | null>(null);
   const restRef = useRef<Rest | null>(null);
   const {
-    advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
+    engine: advEngine, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
     advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, glitch,
     persistAdventure, advTravel, runAdventure, answerElias, finishTargets, finishAdventureRide,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
-  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement });
+  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, ADVENTURE);
+  // The rules of the running story; the engine object never changes while the game runs.
+  const {
+    hotspotById, ambience: advAmbience, chapterDef: advChapter, enterPlace: advEnterPlace, exitGate, finishAdventure, hotspotsAt, interact: advInteractAt,
+    objective: advObjective, openPuzzleRecord, revealHint, thought: advThought, applyItem: advUseItem, walkBlocked, spokenWords,
+  } = advEngine;
   const session = adventure ? null : replay?.session ?? timeline.active;
   const event = session ? eventById(session.id) : undefined;
   const eventState = replay?.state ?? (session ? timeline.progress[session.id] ?? emptyEvent() : null);
@@ -472,7 +478,7 @@ export function Game() {
       if (Math.floor(walkDistance.current / .054) !== previous) worldAudio.play("step");
       playerRef.current = {x,y}; setPlayer({x,y});
     }
-  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere]);
+  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere, walkBlocked]);
 
   const interact = useCallback(() => {
     if (!active) return;
@@ -559,7 +565,7 @@ export function Game() {
       if (firstSchoolBus) { setBusRide(nearbyExit); return; }
       setSave({ ...save, place: nearbyExit.to }); position(nearbyExit.spawn); spendTime(travelMinutes(save.place, nearbyExit.to), nearbyExit.to);
     }
-  }, [active, nearbyEntity, nearbyExit, rest, restTarget, step, eliasHere, save, setSave, spendTime, event, eventState, encounterNearby, sequenceBeat, sequenceNearby, followingElias, eliasPoint, triggerNear, triggerHere, upcoming, advTravel]);
+  }, [active, nearbyEntity, nearbyExit, rest, restTarget, step, eliasHere, save, setSave, spendTime, event, eventState, encounterNearby, sequenceBeat, sequenceNearby, followingElias, eliasPoint, triggerNear, triggerHere, upcoming, advTravel, advInteractAt, exitGate]);
 
   function finishDialogue(choice?: string) {
     if (!dialogue) return;
@@ -895,7 +901,7 @@ export function Game() {
     if (!fresh) persistAdventure(current, { checkpoint: true });
     position(current.position ?? SPAWNS[current.place]); setDirection("front");
     setStarted(true);
-    if (!advHasFlag(current, "letter-read")) setAdvScript({ lines: ADVENTURE_INTRO, index: 0 });
+    if (!advHasFlag(current, "letter-read")) setAdvScript({ lines: advEngine.story.intro, index: 0 });
     else if (!current.completedAt) { const goal = advObjective(current); setAdvScript({ lines: [advNarrate(`Willkommen zurück! ${advChapter(current).subtitle}${current.playSeconds >= 60 ? ` · bisher ${formatPlayTime(current.playSeconds)} gespielt` : ""}.`), advFelice(`Wo war ich? Ach ja: ${goal.text}`, "thoughtful")], index: 0 }); }
   }
   function saveAdventureNow() {
@@ -988,7 +994,7 @@ export function Game() {
   const arrow = questTarget ? offscreenGuide(questTarget, camera) : null;
   const advExitLocked = Boolean(adventure && !restTarget && !nearbyEntity && nearbyExit && !exitGate(adv, save.place, nearbyExit.to).open);
 
-  return <main className="game-shell pixel-game version-five version-six version-061 version-065 version-07 version-075 version-08 version-09 version-095 ui-tagebuch" data-name-mode={names.visibility} data-scene={inWorld ? save.place : "shooting"} data-chapter={event?.id ?? save.chapter ?? "free"} data-replay={Boolean(replay)} data-atmosphere-active={active} data-minute={day.minute} data-date={day.date} data-day={storyDayNumber(day.date)} data-season={sceneSeason} data-mode={mode} data-adv-chapter={adventure ? advGoal.chapter : undefined} data-adv-text={adventure ? adv.settings.textSize : undefined} data-adv-effects={adventure ? adv.settings.effects : undefined}>
+  return <AdventureEngineContext.Provider value={advEngine}><main className="game-shell pixel-game version-five version-six version-061 version-065 version-07 version-075 version-08 version-09 version-095 ui-tagebuch" data-name-mode={names.visibility} data-scene={inWorld ? save.place : "shooting"} data-chapter={event?.id ?? save.chapter ?? "free"} data-replay={Boolean(replay)} data-atmosphere-active={active} data-minute={day.minute} data-date={day.date} data-day={storyDayNumber(day.date)} data-season={sceneSeason} data-mode={mode} data-adv-chapter={adventure ? advGoal.chapter : undefined} data-adv-text={adventure ? adv.settings.textSize : undefined} data-adv-effects={adventure ? adv.settings.effects : undefined}>
     <div className="scene-ambience" aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(sceneBackground(save.place, sceneSeason))})` }}/>
     <link rel="preload" as="image" href={assetUrl("/rooms/felice-bedroom-v10.webp")}/>
     <link rel="preload" as="image" href={assetUrl("/characters/rest-poses-v065.webp")}/>
@@ -1155,7 +1161,7 @@ export function Game() {
     {inventoryOpen && <InventoryPanel ids={timeline.inventory} onClose={() => { setInventoryOpen(false); clearMovement(); }} onOpenMemory={() => { setInventoryOpen(false); setJournal(true); }}/>}
     <MemoryTransition/>
     {needsLandscape && <div className="rotate-screen" role="status"><div className="rotate-phone">↻</div><strong>Handy bitte quer halten</strong><span>Im Querformat ist genug Platz für eure Welt und den Joystick.</span></div>}
-  </main>;
+  </main></AdventureEngineContext.Provider>;
 }
 
 /** Scenes mark quoted real messages as originals; everything else in a scene is written for the game. */

@@ -5,16 +5,33 @@
 // (Schokolade am 19.11.2025, Schulweg Radegast–Zörbig, acht Menschen beim
 // Weihnachtsessen am 25.12.2025, erster richtiger Kuss). Alles Übrige – der
 // Schatten, die Zwischenwelt, Nebenfiguren und ihre Sätze – ist Spielgestaltung.
-import type { Place, Point } from "../story.ts";
+//
+// Die Engine (engine.ts) bekommt diese Geschichte als ein Objekt: VERLORENE_ERINNERUNGEN am Ende der Datei.
+// Auch die Regeln, die nur für diese Geschichte gelten (Ankünfte, gesperrte Wege, Licht, Barriere), stehen hier.
+import type { Place } from "../story.ts";
 import {
-  addEvidence, addFlag, addFragment, consumeItem, elias, everHad, felice, giveItem, hasEvidence, hasFlag, hasItem, line, narrate, shadow, solved,
-  type AdventureSave, type After, type ChapterId, type Line, type Outcome, type PuzzleKind,
+  ADVENTURE_BACKUP_KEY, ADVENTURE_DAMAGED_KEY, ADVENTURE_KEY, CHAPTER_IDS,
+  addEvidence, addFlag, addFragment, elias, everHad, felice, giveItem, hasEvidence, hasFlag, hasItem, line, narrate, saidFlag, shadow, solved,
+  type AdventureSave, type After, type ChapterId, type Line, type Outcome,
 } from "./core.ts";
+import type {
+  AdventureStory, Ambience, ChapterDef as StoryChapter, ConclusionDef as StoryConclusion, EvidenceDef as StoryEvidence, ExitGate, FragmentDef as StoryFragment,
+  Hotspot, MainPuzzle as StoryMainPuzzle, Memento, PuzzleDef as StoryPuzzle, Recipe, SideQuest, Task, WordDef,
+} from "./story-def.ts";
+
+export type { AdventureItem, CheckResult, Hotspot, PuzzleUI, Requirement, Reward, Task } from "./story-def.ts";
+export { applyReward, saidFlag } from "./core.ts";
+/* In dieser Geschichte sind Kapitel-IDs immer ChapterId. */
+export type ChapterDef = StoryChapter & { id: ChapterId };
+export type FragmentDef = StoryFragment & { chapter: ChapterId };
+export type EvidenceDef = StoryEvidence & { chapter: ChapterId };
+export type ConclusionDef = StoryConclusion & { chapter: ChapterId };
+export type PuzzleDef = StoryPuzzle & { chapter: ChapterId };
+export type MainPuzzle = StoryMainPuzzle & { chapter: ChapterId };
 
 /* ------------------------------------------------------------------ Kapitel */
 
 /** `minutes` is the planned share of the 25–35 minute first playthrough. */
-export type ChapterDef = { id: ChapterId; number: number; title: string; subtitle: string; intro: string; minutes: number };
 export const ADVENTURE_CHAPTERS: ChapterDef[] = [
   { id: "prolog", number: 0, title: "Das Verschwinden", subtitle: "Prolog · Felices Wohnung", minutes: 3, intro: "Elias ist verschwunden. Auf dem Schreibtisch liegt ein Brief, der vorher nicht da war – und die Haustür ist versiegelt." },
   { id: "radegast", number: 1, title: "Radegast", subtitle: "Kapitel 1 · Das erste Treffen", minutes: 6, intro: "Die Erinnerung an euer Treffen vom 19.11.2025 ist zerrissen. Sammle Hinweise und setze den Tag wieder zusammen." },
@@ -38,7 +55,6 @@ export const ADV_RIDE_THOUGHTS = [{ from: 1200, to: 4700, text: "Halte durch, El
 
 /* --------------------------------------------------------------- Fragmente */
 
-export type FragmentDef = { id: string; chapter: ChapterId; title: string; date: string; symbol: string; text: string; bonus?: boolean };
 export const FRAGMENTS: FragmentDef[] = [
   { id: "f-chocolate", chapter: "radegast", title: "Die Schokolade", date: "19.11.2025 · Radegast", symbol: "▦", text: "Elias kam mit dem Fahrrad aus Zörbig zu dir nach Radegast und brachte Schokolade mit. Dir war kalt, du hattest keinen Appetit und hast sie nicht gegessen. Er war ein bisschen verlegen – und trotzdem hat dir schon seine Anwesenheit geholfen." },
   { id: "f-way", chapter: "schulweg", title: "Der gemeinsame Weg", date: "Herbst 2025 · Radegast → Zörbig", symbol: "✿", text: "Haltestelle, Bus, der Markt in Zörbig, der Pausenhof. Ein ganz gewöhnlicher Schulweg – und zusammen fühlt er sich völlig anders an." },
@@ -54,12 +70,12 @@ export const BONUS_PAGES: FragmentDef[] = [
  * Optional real photos and voice notes per fragment (files in public/adventure-memories/).
  * Empty entries are simply not shown. Example: "f-chocolate": { photo: "/adventure-memories/schokolade.jpg", caption: "Radegast, 19.11.2025" }
  */
-export const MEMENTOS: Record<string, { photo?: string; audio?: string; caption?: string }> = {};
+export const MEMENTOS: Record<string, Memento> = {};
 
 /* ---------------------------------------------------- Felices eigene Worte */
 
 /** Every answer Felice chooses is kept and quoted in the ending („Deine Worte“). No answer is wrong. */
-export const WORDS: Record<string, { chapter: ChapterId; label: string; quote: string }> = {
+export const WORDS: Record<string, WordDef & { chapter: ChapterId }> = {
   "w-find": { chapter: "prolog", label: "„Ich finde dich, Elias.“", quote: "Ich finde dich, Elias." },
   "w-turn": { chapter: "prolog", label: "Den Brief umdrehen", quote: "Ich habe den Brief umgedreht – und deine Schrift gefunden." },
   "w-thanks": { chapter: "radegast", label: "„Danke. Das hilft mir sehr.“", quote: "Danke. Das hilft mir sehr." },
@@ -82,7 +98,6 @@ export const WORDS: Record<string, { chapter: ChapterId; label: string; quote: s
   "w-missed": { chapter: "finale", label: "„Du hast mir gefehlt.“", quote: "Du hast mir gefehlt." },
 };
 const said = (id: string, reply?: Line[]) => ({ id, label: WORDS[id].label, ...(reply ? { reply } : {}) });
-export const saidFlag = (id: string) => `said-${id}`;
 /** Felice's chosen words in story order (for the ending). */
 export const spokenWords = (save: AdventureSave) => Object.entries(WORDS).filter(([id]) => hasFlag(save, saidFlag(id))).map(([id, word]) => ({ id, ...word }));
 /** Remembers one of Felice's answers; only known ids count. */
@@ -107,18 +122,16 @@ export const TARGET_ORDER: (keyof typeof TARGET_COUNTS)[] = ["heart", "star", "m
 
 /* ---------------------------------------------------------- Gegenstände */
 
-export type AdventureItem = { id: string; name: string; symbol: string; description: string; quest: boolean };
-export const ADVENTURE_ITEMS: Record<string, AdventureItem> = {
+export const ADVENTURE_ITEMS: AdventureStory["items"] = {
   "shadow-letter": { id: "shadow-letter", name: "Brief des Schattens", symbol: "✉", quest: true, description: "„Elias gehört jetzt zu mir. Ich bewahre ihn dort, wo vergessene Erinnerungen hingehen. Wenn eure Erinnerungen verblassen, verblasst auch er. – Der Schatten.“ Auf der Rückseite, ganz klein, in Elias' Schrift: „Felice, hol unsere Erinnerungen zurück. Ich warte.“" },
   ticket: { id: "ticket", name: "Fahrkarte", symbol: "▭", quest: true, description: "„Radegast → Zörbig, Markt. Gültig für den Schulbus.“ Einsteigen an der Haltestelle Radegast, aussteigen am Markt in Zörbig." },
   notebook: { id: "notebook", name: "Elias' Schulheft", symbol: "▤", quest: true, description: "Elias' Heft. Auf der letzten Seite hat er euren Schulweg gezeichnet: Haltestelle, Bus, Markt, Pausenhof – und zwei kleine Figuren, die nebeneinander gehen." },
 };
 /** Item combinations in the bag (order does not matter). The 30-minute route needs none, the mechanic stays available. */
-export const RECIPES: { items: [string, string]; result: string; puzzle?: string; text: string }[] = [];
+export const RECIPES: Recipe[] = [];
 
 /* ------------------------------------------------------------- Ermittlung */
 
-export type EvidenceDef = { id: string; chapter: ChapterId; title: string; text: string; source: string };
 export const EVIDENCE: EvidenceDef[] = [
   { id: "ev-letter", chapter: "prolog", title: "Der Brief des Schattens", source: "Schreibtisch · Felices Zimmer", text: "Der Schatten hält Elias fest. Je mehr eure Erinnerungen verblassen, desto mehr verblasst auch er." },
   { id: "ev-mirror", chapter: "prolog", title: "Das Zeichen am Spiegel", source: "Schminktisch · Felices Zimmer", text: "In Elias' Schrift: „F ✕ E – unser Zeichen.“ Darunter hat er ein kleines Raster aus 3 × 3 Kästchen gemalt. Der Schatten hat es verwischt." },
@@ -137,7 +150,6 @@ export const EVIDENCE: EvidenceDef[] = [
   { id: "ev-place-card", chapter: "weihnachten", title: "Eine Tischkarte", source: "Esstisch", text: "Auf der Tischkarte steht „Elias“. Sein Stuhl ist leer – aber gedeckt ist für ihn. Und dein eigener Platz wartet direkt daneben." },
   { id: "ev-clock", chapter: "weihnachten", title: "Die Inschrift der Uhr", source: "Wohnzimmer", text: "„Ich laufe erst weiter, wenn ich zeige, wie viele an diesem Tisch zusammengehören. Volle Stunde.“" },
 ];
-export type ConclusionDef = { id: string; chapter: ChapterId; from: [string, string]; title: string; text: string };
 export const CONCLUSIONS: ConclusionDef[] = [
   { id: "c-bike", chapter: "radegast", from: ["ev-tracks", "ev-driver"], title: "Mit dem Fahrrad aus Zörbig", text: "Elias ist mit dem Fahrrad aus Zörbig zu Felice nach Radegast gekommen." },
   { id: "c-date", chapter: "radegast", from: ["ev-mother", "ev-calendar"], title: "Das Datum", text: "Erster Schultag war Montag, der 10.11. Die Woche danach beginnt am 17.11. – ihr Mittwoch ist der 19.11.2025." },
@@ -148,27 +160,7 @@ export const CONCLUSIONS: ConclusionDef[] = [
 
 /* ---------------------------------------------------------------- Rätsel */
 
-export type Requirement = { flags?: string[]; items?: string[]; evidence?: string[]; conclusions?: string[]; puzzles?: string[]; fragments?: string[] };
-export type Reward = { flags?: string[]; fragments?: string[]; items?: string[]; consume?: string[]; evidence?: string[] };
-export type PuzzleUI =
-  | { type: "world" }
-  | { type: "code"; length: number; label: string }
-  | { type: "pattern"; size: number; start: boolean[] }
-  | { type: "combination"; dials: { label: string; options: string[]; start: number }[] }
-  | { type: "sequence"; length: number; cards: { id: string; label: string; detail?: string }[] }
-  | { type: "questions"; submit?: string; questions: { id: string; question: string; options: { id: string; label: string }[] }[] }
-  | { type: "truth"; statements: { id: string; text: string }[] }
-  | { type: "switch"; lamps: string[]; switches: { label: string; toggles: number[] }[]; start: boolean[] };
-export type CheckResult = { ok: boolean; feedback: string };
-export type PuzzleDef = {
-  id: string; chapter: ChapterId; kind: PuzzleKind; title: string; place: Place; hotspot: string;
-  prompt: string; clues: string[]; requires: Requirement; hints: [string, string, string];
-  /** Failed attempts after which skipping is offered. */
-  skipAfter: number; reward: Reward; solvedLines: Line[]; after?: After; ui: PuzzleUI;
-  check: (answer: unknown) => CheckResult;
-};
 /** The six main puzzles of the 30-minute adventure. Three of them have two stages. */
-export type MainPuzzle = { number: number; chapter: ChapterId; title: string; genre: string; parts: string[]; minutes: number };
 export const MAIN_PUZZLES: MainPuzzle[] = [
   { number: 1, chapter: "prolog", title: "Das Schattensiegel", genre: "Musterrätsel", parts: ["p-seal"], minutes: 1 },
   { number: 2, chapter: "radegast", title: "Das Treffen rekonstruieren", genre: "Detektivrätsel", parts: ["p-meeting"], minutes: 3 },
@@ -373,15 +365,6 @@ export const puzzleById = (id: string) => PUZZLES.find(puzzle => puzzle.id === i
 
 /* --------------------------------------------------------------- Hotspots */
 
-export type Hotspot = {
-  id: string; place: Place; x: number; y: number; display?: Point; name: string; kind: "person" | "item"; art: string;
-  visible: (save: AdventureSave) => boolean;
-  interact: (save: AdventureSave) => Outcome;
-  /** Items that can be used here (from the bag). */
-  accepts?: Record<string, (save: AdventureSave) => Outcome>;
-  /** Shown frozen (Weihnachten) or ghostly. */
-  look?: (save: AdventureSave) => "frozen" | "ghost" | "glow" | undefined;
-};
 const say = (save: AdventureSave, ...lines: Line[]): Outcome => ({ save, lines });
 const after = (save: AdventureSave, afterValue: After, ...lines: Line[]): Outcome => ({ save, lines, after: afterValue });
 const inChapter = (save: AdventureSave, ...chapters: ChapterId[]) => chapters.includes(chapterOf(save));
@@ -465,23 +448,6 @@ function frozenSpot(id: string, name: string, art: string, x: number, y: number,
   };
 }
 
-/** Solving a puzzle that lives in the world (not in a panel). */
-export function solvePuzzleInWorld(save: AdventureSave, id: string, skipped = false): Outcome {
-  const puzzle = puzzleById(id)!;
-  if (solved(save, id)) return { save, lines: [] };
-  const next = applyReward({ ...save, puzzles: { ...save.puzzles, [id]: { ...(save.puzzles[id] ?? { failures: 0, hints: 0 }), status: "gelöst", ...(skipped ? { skipped: true } : {}) } } }, puzzle.reward);
-  return { save: next, lines: puzzle.solvedLines, after: puzzle.after, ok: true };
-}
-/** Rewards are idempotent so they can be re-applied to repair an inconsistent save. */
-export function applyReward(save: AdventureSave, reward: Reward): AdventureSave {
-  let next = save;
-  for (const id of reward.consume ?? []) next = consumeItem(next, id);
-  for (const id of reward.items ?? []) next = giveItem(next, id);
-  for (const id of reward.evidence ?? []) next = addEvidence(next, id);
-  for (const id of reward.fragments ?? []) next = addFragment(next, id);
-  if (reward.flags?.length) next = addFlag(next, ...reward.flags);
-  return next;
-}
 const openPuzzle = (save: AdventureSave, id: string, ...lines: Line[]): Outcome => ({ save, lines, after: { puzzle: id } });
 
 export const HOTSPOTS: Hotspot[] = [
@@ -743,7 +709,6 @@ export const CREDITS: { role: string; names: string }[] = [
 
 /* ---------------------------------------------------------------- Aufgaben */
 
-export type Task = { id: string; label: string; done: (save: AdventureSave) => boolean; place?: Place; target?: string };
 export const CHAPTER_TASKS: Record<ChapterId, Task[]> = {
   prolog: [
     { id: "t-letter", label: "Lies den fremden Brief auf deinem Schreibtisch", done: save => hasFlag(save, "letter-read"), place: "bedroom", target: "adv-letter" },
@@ -789,7 +754,130 @@ export const CHAPTER_TASKS: Record<ChapterId, Task[]> = {
   ],
   epilog: [],
 };
-export const SIDE_QUESTS: { id: string; title: string; text: string; progress: (save: AdventureSave) => [number, number] }[] = [
+export const SIDE_QUESTS: SideQuest[] = [
   { id: "sq-sparks", title: "Kleine Lichter", text: "Finde fünf Erinnerungsfunken in Garten, Küche, Spielplatz, Zörbig und auf dem Pausenhof.", progress: save => [SPARK_IDS.filter(id => hasFlag(save, id)).length, 5] },
   { id: "sq-friends", title: "Freundeskreis", text: "Sprich auf dem Pausenhof mit Elena, Jason, Luca und Wyatt.", progress: save => [FRIENDS.filter(id => hasFlag(save, id)).length, 4] },
 ];
+
+/* ------------------------------------------------------------ Welt-Regeln */
+
+const CHAPTER_ORDER = CHAPTER_IDS;
+/** Every place the adventure can be saved in. */
+const PLACE_IDS: Place[] = ["bedroom", "home", "kitchen", "garden", "radegast", "bus", "zoerbig", "schoolway", "school", "gym", "goelzau", "range", "playground", "christmasmarket", "eliasroom", "hotel", "hotelboys", "parliament", "europapark", "archive"];
+
+/** Entering a place can advance the story (arrivals) and shows a short thought. */
+function arrive(moved: AdventureSave, place: Place): Outcome {
+  let next = moved;
+  const chapter = chapterOf(next);
+  const lines = [];
+  if (chapter === "radegast" && place === "radegast" && !hasFlag(next, "arrived-radegast")) {
+    next = addFlag(next, "arrived-radegast");
+    lines.push(narrate("Radegast ist grau und still. Wo sonst Farben sind, liegt ein feiner Schleier."), felice("Hier haben wir uns getroffen. Ich weiß es … aber die Erinnerung ist voller Löcher. Vielleicht wissen die Leute hier mehr."));
+  }
+  if (chapter === "schulweg" && place === "bus" && !hasFlag(next, "arrived-bus")) {
+    next = addFlag(next, "arrived-bus");
+    lines.push(narrate("Die Haltestelle. Der Fahrplan flimmert, die Buchstaben springen hin und her. Kein Bus ist zu sehen."), felice("Unser Schulweg … Der Schatten hat ihn durcheinandergebracht. Am Wartehäuschen hängt etwas, und der Busfahrer steht auch da."));
+  }
+  if (chapter === "schulweg" && place === "school" && !hasFlag(next, "arrived-school")) {
+    next = addFlag(next, "arrived-school");
+    lines.push(narrate("Der Schattenbus hält direkt am Pausenhof und löst sich hinter dir in Nebel auf. Elena, Jason, Luca und Wyatt stehen an den Fenstergittern."), felice("Elena winkt – und sie hält ein Heft in der Hand. Das ist doch Elias' Heft!"));
+  }
+  if (chapter === "zoerbig" && place === "gym" && !hasFlag(next, "arrived-gym")) {
+    next = addFlag(next, "arrived-gym");
+    lines.push(narrate("Die kleine Turnhalle ist dunkel und viel größer als sonst. Hinter dir fällt die Tür ins Schloss. Ein Trainingsraum aus Schatten: Schalter, Lampen, Zielscheiben – und eine verschlossene Tür."), felice("Eingesperrt. Konzentrier dich, Felice. Eins nach dem anderen."));
+  }
+  if (chapter === "weihnachten" && place === "home" && !hasFlag(next, "arrived-xmas")) {
+    next = addFlag(next, "arrived-xmas");
+    lines.push(narrate("Das Wohnzimmer glitzert vor Frost. Lichterketten hängen still in der Luft, sechs Menschen stehen mitten in der Bewegung erstarrt."), felice("Weihnachten … der 25.12. Unser erstes Weihnachten. Es ist eingefroren."));
+  }
+  if (chapter === "finale" && place === "archive" && !hasFlag(next, "arrived-archive")) {
+    next = addFlag(next, "arrived-archive");
+    lines.push(narrate("Ein endloser Raum aus Regalen voller Erinnerungen. Ganz hinten, hinter einer flimmernden Barriere: Elias."), elias("Felice?!", "surprised"), felice("Elias! Halt durch. Ich hole dich da raus.", "neutral"));
+  }
+  return { save: next, lines };
+}
+
+function exitGate(save: AdventureSave, from: Place, to: Place): ExitGate {
+  const chapter = chapterOf(save), index = CHAPTER_ORDER.indexOf(chapter);
+  if (to === "archive") return chapter === "finale" ? { visible: true, open: true } : { visible: false, open: false };
+  if (from === "archive") return { visible: true, open: true };
+  if (chapter === "prolog" && (from === "home" && to === "radegast" || from === "garden" && to === "radegast")) return { visible: true, open: false, reason: from === "home" ? "Die Haustür ist von einem Siegel aus Schatten verschlossen. Ich muss es direkt an der Tür öffnen." : "Das Gartentor ist von einem dunklen Schleier verschlossen. Der Weg nach draußen führt durch die Haustür." };
+  if (to === "goelzau" || to === "christmasmarket" || to === "eliasroom" || to === "schoolway") return { visible: true, open: false, reason: "Dichter Nebel liegt über diesem Weg. Er gehört zu einer Erinnerung, die der Schatten nicht berührt hat." };
+  if (from === "bus" && to === "zoerbig" && !hasFlag(save, "bus-boarded")) return { visible: true, open: false, reason: index < CHAPTER_ORDER.indexOf("schulweg") ? "Kein Bus fährt. Der Fahrplan ist ein einziges Durcheinander – darum kümmere ich mich, wenn ich in Radegast fertig bin." : solved(save, "p-timetable") ? "Der Schattenbus wartet. Der Fahrer will eine Fahrkarte sehen." : "Kein Bus fährt. Der Fahrplan ist manipuliert." };
+  if (from === "school" && to === "gym" && index < CHAPTER_ORDER.indexOf("zoerbig")) return { visible: true, open: false, reason: "Die Turnhalle ist dunkel und verschlossen. Noch nicht." };
+  if (from === "gym" && to === "school" && chapter === "zoerbig" && hasFlag(save, "arrived-gym")) return { visible: true, open: false, reason: "Die Tür ist hinter mir ins Schloss gefallen. Der einzige Ausgang ist die Tür mit dem Symbolschloss." };
+  return { visible: true, open: true };
+}
+/** Extra collisions of the adventure: the barrier in the archive. */
+function walkBlocked(save: AdventureSave, place: Place, _x: number, y: number) {
+  return place === "archive" && !hasFlag(save, "barrier-down") && y < .45;
+}
+function ambience(save: AdventureSave, place: Place): Ambience {
+  const chapter = chapterOf(save);
+  const shadow = place === "archive" ? hasFlag(save, "barrier-down") ? .1 : .55 : { prolog: .32, radegast: .3, schulweg: .24, zoerbig: .36, weihnachten: .2, finale: .15, epilog: 0 }[chapter];
+  const winter = chapter === "weihnachten" || chapter === "finale" || chapter === "epilog";
+  return {
+    season: winter ? "Winter" : "Herbst",
+    minute: { prolog: 1095, radegast: 930, schulweg: 450, zoerbig: 840, weihnachten: 1110, finale: 1180, epilog: 600 }[chapter],
+    winter, shadow,
+    mood: hasFlag(save, "barrier-down") || chapter === "epilog" ? "love" : place === "archive" || chapter === "zoerbig" && hasFlag(save, "lamps-lit") && !hasFlag(save, "shadow-met") ? "shadow" : chapter === "weihnachten" ? "evening" : "world",
+  };
+}
+/** Where the open task alone would send Felice to the wrong place, the objective says where to go first. */
+function objective(save: AdventureSave, derived: { chapter: string; title: string }, task: Task | undefined) {
+  const chapter = chapterOf(save), { title } = derived;
+  if (chapter === "epilog") return { chapter, title, text: "Elias ist frei. Erlebe eure Erinnerungen im Album erneut oder spiele das Abenteuer noch einmal." };
+  if (chapter === "weihnachten" && !task) return { chapter, title, text: "Geh in dein Zimmer: Dort hat sich der Weg ins Erinnerungsarchiv geöffnet.", place: "bedroom" as const };
+  if (chapter === "finale" && !hasFlag(save, "arrived-archive") && save.place !== "archive") return { chapter, title, text: "Geh in dein Zimmer und tritt durch den Riss aus Licht ins Erinnerungsarchiv.", place: "archive" as const };
+  if (chapter === "schulweg" && task?.id === "t-s-clues" && save.place !== "bus") return { chapter, title, text: "Geh zur Bushaltestelle: Dort beginnt euer Schulweg.", place: "bus" as const };
+  return undefined;
+}
+/** The training mini-game in the escape room always ends in success; it only reveals the hit counts. */
+function finishMinigame(save: AdventureSave, name: NonNullable<After["minigame"]>): Outcome {
+  if (name !== "targets" || save.evidence.includes("ev-targets")) return { save, lines: [] };
+  return {
+    save: addEvidence(addFlag(save, "targets-trained"), "ev-targets"), ok: true,
+    lines: [narrate("Geschafft! Auf der Anzeigetafel stehen die Treffer: Stern 2 · Mond 3 · Herz 5."), felice("Von der schwächsten zur besten Scheibe … Das ist die Reihenfolge fürs Schloss!", "happy"), narrate("Neuer Hinweis in der Akte: „Drei Zielscheiben“.")],
+  };
+}
+/** The story can't sit in a place the player has no way out of. */
+function repair(save: AdventureSave): AdventureSave {
+  return save.place === "archive" && CHAPTER_ORDER.indexOf(chapterOf(save)) < CHAPTER_ORDER.indexOf("finale") ? { ...save, place: "bedroom", position: null } : save;
+}
+
+/* ------------------------------------------------------------ Die Geschichte */
+
+/** "Die verlorenen Erinnerungen" as one object for the engine (engine.ts → createAdventureEngine). */
+export const VERLORENE_ERINNERUNGEN: AdventureStory = {
+  id: "verlorene-erinnerungen",
+  title: "Die verlorenen Erinnerungen",
+  byline: "Felice × Elias",
+  keys: { main: ADVENTURE_KEY, checkpoint: ADVENTURE_BACKUP_KEY, damaged: ADVENTURE_DAMAGED_KEY },
+  places: PLACE_IDS,
+  start: { chapter: "prolog", place: "bedroom" },
+  chapters: ADVENTURE_CHAPTERS,
+  epilogue: "epilog",
+  chapterOf,
+  intro: ADVENTURE_INTRO,
+  mainQuest: { title: "Rette Elias", text: "Der Schatten hält Elias im Erinnerungsarchiv gefangen. Hol die vier Erinnerungsfragmente zurück und löse die sechs Haupt-Rätsel." },
+  fragments: FRAGMENTS,
+  bonusPages: BONUS_PAGES,
+  mementos: MEMENTOS,
+  words: WORDS,
+  items: ADVENTURE_ITEMS,
+  recipes: RECIPES,
+  evidence: EVIDENCE,
+  conclusions: CONCLUSIONS,
+  puzzles: PUZZLES,
+  mainPuzzles: MAIN_PUZZLES,
+  hotspots: HOTSPOTS,
+  tasks: CHAPTER_TASKS,
+  sideQuests: SIDE_QUESTS,
+  ending: {
+    lastWords: "Und am Ende: „Weil wir zusammengehören.“",
+    letter: { button: "Elias' Brief lesen", title: "Für Felice", paragraphs: LOVE_LETTER, close: "Das bleibt ♥" },
+    credits: CREDITS,
+    closing: "Unsere Geschichte ist noch lange nicht zu Ende. ❤️",
+  },
+  arrive, exitGate, walkBlocked, ambience, objective, finishMinigame, repair,
+};

@@ -12,7 +12,7 @@ export type Exit = Point & { to: Place; label: string; spawn: Point; markerHidde
 export type Obstacle = { left: number; right: number; top: number; bottom: number };
 export const PLACES: Record<Place, { name: string; subtitle: string; exits: Exit[]; obstacles: Obstacle[] }> = {
   bedroom: { name: "Felices Zimmer", subtitle: "Hier beginnt eure Geschichte", exits: [{ x: .735, y: .66, to: "home", label: "Ins Wohnzimmer", spawn: { x: .2, y: .72 } },
-    // Only the adventure "Die verlorenen Erinnerungen" opens this rift (adventure/engine.ts → exitGate).
+    // Only the adventure "Die verlorenen Erinnerungen" opens this rift (adventure/content.ts → exitGate).
     { x: .33, y: .72, to: "archive", label: "Durch den Riss aus Licht", spawn: { x: .5, y: .84 } }], obstacles: [
     // v10 room: narrower than the frame. Bed, vanity + stool, nightstand, shelf, chest, then the dark side margins.
     { left: .245, right: .525, top: .10, bottom: .42 }, { left: .525, right: .745, top: .10, bottom: .30 }, { left: .59, right: .665, top: .24, bottom: .36 }, { left: .245, right: .355, top: .43, bottom: .57 }, { left: .69, right: .79, top: .31, bottom: .57 }, { left: .455, right: .78, top: .79, bottom: .91 },

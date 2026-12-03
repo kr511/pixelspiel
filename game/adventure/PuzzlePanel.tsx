@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AdventureSave } from "./core";
-import { MAIN_PUZZLES, mainPuzzleOf, puzzleById, type PuzzleUI } from "./content";
-import { HINT_LEVELS, canSkip, hintsShown, puzzleStatus } from "./engine";
+import type { PuzzleUI } from "./story-def";
+import { HINT_LEVELS } from "./engine";
+import { useAdventureEngine } from "./engine-context";
 
 type Props = {
   save: AdventureSave; id: string; blocked: boolean;
@@ -14,14 +15,15 @@ const KIND_LABEL = { code: "Codeschloss", pattern: "Musterrätsel", combination:
 
 /** One modal for every puzzle type. Inputs are buttons, so keyboard, mouse and touch work alike. */
 export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClose }: Props) {
-  const puzzle = puzzleById(id)!;
+  const engine = useAdventureEngine();
+  const puzzle = engine.puzzleById(id)!;
   const dialog = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { const node = dialog.current; if (node && !node.open) node.showModal(); return () => { if (node?.open) node.close(); }; }, []);
-  const hints = hintsShown(save, id);
-  const status = puzzleStatus(save, id);
+  const hints = engine.hintsShown(save, id);
+  const status = engine.puzzleStatus(save, id);
   const record = save.puzzles[id];
-  const main = mainPuzzleOf(id);
+  const main = engine.mainPuzzleOf(id);
   function submit(answer: unknown) {
     if (blocked) return;
     const result = onSubmit(answer);
@@ -29,7 +31,7 @@ export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClo
   }
   return <dialog ref={dialog} className="story-modal adv-modal adv-puzzle" data-testid="adv-puzzle" data-puzzle={id} aria-labelledby="adv-puzzle-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="adv-modal-head">
-      <div><small data-testid="adv-main-label">{[main ? `Haupt-Rätsel ${main.number}/${MAIN_PUZZLES.length} · ${main.genre}${main.total > 1 ? ` · Teil ${main.part}/${main.total}` : ""}` : KIND_LABEL[puzzle.kind], status === "gelöst" ? "gelöst" : record?.failures ? `${record.failures} Fehlversuch${record.failures === 1 ? "" : "e"}` : null].filter(Boolean).join(" · ")}</small><h1 id="adv-puzzle-title">{puzzle.title}</h1></div>
+      <div><small data-testid="adv-main-label">{[main ? `Haupt-Rätsel ${main.number}/${engine.story.mainPuzzles.length} · ${main.genre}${main.total > 1 ? ` · Teil ${main.part}/${main.total}` : ""}` : KIND_LABEL[puzzle.kind], status === "gelöst" ? "gelöst" : record?.failures ? `${record.failures} Fehlversuch${record.failures === 1 ? "" : "e"}` : null].filter(Boolean).join(" · ")}</small><h1 id="adv-puzzle-title">{puzzle.title}</h1></div>
       <button className="modal-close" aria-label="Rätsel schließen" onClick={onClose}>×</button>
     </header>
     <p className="adv-prompt">{puzzle.prompt}</p>
@@ -40,7 +42,7 @@ export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClo
       {hints.map((hint, index) => <p key={index}><b>Hinweis {index + 1}</b>{hint}</p>)}
       <div className="adv-hint-actions">
         {hints.length < HINT_LEVELS && <button className="memory-secondary" onClick={onHint} disabled={blocked}>💡 Hinweis {hints.length + 1}/{HINT_LEVELS}</button>}
-        {canSkip(save, id) && <button className="memory-secondary adv-skip" onClick={onSkip} disabled={blocked}>Rätsel überspringen</button>}
+        {engine.canSkip(save, id) && <button className="memory-secondary adv-skip" onClick={onSkip} disabled={blocked}>Rätsel überspringen</button>}
       </div>
     </section>
   </dialog>;

@@ -1,16 +1,15 @@
-// State, saving and rules glue of the puzzle adventure "Die verlorenen Erinnerungen".
-// Moved out of Game.tsx unchanged; the world (Felice's position, movement) stays in Game.tsx
+// State, saving and rules glue of a puzzle adventure. The story comes with the engine
+// (engine.ts → createAdventureEngine); the world (Felice's position, movement) stays in Game.tsx
 // and is reached through the small AdventureWorld interface.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { Place, Point } from "../story";
 import { SPAWNS } from "../story";
 import { worldAudio } from "../audio";
-import { addPlayTime, newAdventure, type AdventureSave, type After as AdvAfter, type Line as AdvLine, type Outcome as AdvOutcome } from "./core";
-import { chooseWords, finishMinigame, mainProgress, chapterOf as advChapterOf, combineEvidence, combineItems, enterPlace as advEnterPlace, openPuzzleRecord, skipPuzzle, submitPuzzle } from "./engine";
-import { browserStorage, loadAdventure, setAsideDamaged, writeAdventure } from "./storage";
+import { addPlayTime, type AdventureSave, type After as AdvAfter, type Line as AdvLine, type Outcome as AdvOutcome } from "./core";
+import type { AdventureEngine } from "./engine";
+import { adventureSlots, browserStorage } from "./storage";
 import type { JournalTab } from "./AdventureUI";
-import { FRAGMENTS, MAIN_PUZZLES } from "./content";
 
 /** Active play time is folded into the save at every write and at least this often. */
 const ADV_AUTOSAVE_MS = 30000;
@@ -28,9 +27,11 @@ export type AdventureWorld = {
 /** Where a save puts Felice back: the approach point while she sits or lies, else her position. */
 const savePoint = ({ playerRef, restRef }: Pick<AdventureWorld, "playerRef" | "restRef">) => restRef.current ? restRef.current.spot.approach : playerRef.current;
 
-export function useAdventure(world: AdventureWorld) {
+/** `engine` carries the story and stays the same for the lifetime of the hook. */
+export function useAdventure(world: AdventureWorld, engine: AdventureEngine) {
   // Saves: main slot + checkpoint slot in localStorage; a damaged main save is never overwritten without the player's choice.
-  const [advInitial] = useState(() => loadAdventure(browserStorage()));
+  const [slots] = useState(() => adventureSlots(engine));
+  const [advInitial] = useState(() => slots.load(browserStorage()));
   const [adv, setAdv] = useState<AdventureSave>(advInitial.save);
   const advRef = useRef(advInitial.save);
   const advReadable = useRef(advInitial.state !== "damaged");
@@ -58,31 +59,31 @@ export function useAdventure(world: AdventureWorld) {
    */
   const persistAdventure = useCallback((raw: AdventureSave, options: { checkpoint?: boolean } = {}) => {
     const prior = advRef.current;
-    const next = addPlayTime(raw, playAcc.current, advChapterOf(prior)); playAcc.current = 0;
-    const checkpoint = options.checkpoint || advChapterOf(prior) !== advChapterOf(next) || solvedCount(next) > solvedCount(prior);
-    const result = advReadable.current ? writeAdventure(browserStorage(), next, { checkpoint }) : null;
-    const stored = result?.ok ? { ...next, savedAt: result.savedAt, chapter: advChapterOf(next) } : next;
+    const next = addPlayTime(raw, playAcc.current, engine.chapterOf(prior)); playAcc.current = 0;
+    const checkpoint = options.checkpoint || engine.chapterOf(prior) !== engine.chapterOf(next) || solvedCount(next) > solvedCount(prior);
+    const result = advReadable.current ? slots.write(browserStorage(), next, { checkpoint }) : null;
+    const stored = result?.ok ? { ...next, savedAt: result.savedAt, chapter: engine.chapterOf(next) } : next;
     advRef.current = stored; setAdv(stored);
     // Rewards that are felt, not only read: a returning fragment spins up to the HUD, a finished main puzzle is announced.
-    const newFragment = FRAGMENTS.find(fragment => next.fragments.includes(fragment.id) && !prior.fragments.includes(fragment.id));
-    const doneBefore = mainProgress(prior).filter(entry => entry.solved).length, doneNow = mainProgress(next).filter(entry => entry.solved);
+    const newFragment = engine.story.fragments.find(fragment => next.fragments.includes(fragment.id) && !prior.fragments.includes(fragment.id));
+    const doneBefore = engine.mainProgress(prior).filter(entry => entry.solved).length, doneNow = engine.mainProgress(next).filter(entry => entry.solved);
     if (newFragment || doneNow.length > doneBefore) {
-      const main = doneNow.length > doneBefore ? `Haupt-Rätsel ${doneNow.length}/${MAIN_PUZZLES.length} gelöst` : undefined;
+      const main = doneNow.length > doneBefore ? `Haupt-Rätsel ${doneNow.length}/${engine.story.mainPuzzles.length} gelöst` : undefined;
       setAdvReward({ key: Date.now(), title: newFragment?.title ?? doneNow[doneNow.length - 1].title, symbol: newFragment?.symbol ?? "✦", main, fragment: Boolean(newFragment) });
       if (next.settings.effects !== "reduced") { try { navigator.vibrate?.([30, 50, 70]); } catch { /* optional */ } }
     }
     if (!result) return null;
     if (result.ok) { setAdvSavedAt(result.savedAt); setAdvError(null); } else setAdvError(result.error);
     return result;
-  }, []);
+  }, [engine, slots]);
   /** Moves Felice to another place of the adventure (exits, travel after a puzzle, the bus ride). */
   const advTravel = useCallback((place: Place, spawn: Point = SPAWNS[place]) => {
-    const outcome = advEnterPlace(advRef.current, place);
+    const outcome = engine.enterPlace(advRef.current, place);
     persistAdventure({ ...outcome.save, position: spawn });
     world.playerRef.current = spawn; world.setPlayer(spawn); world.setWalking(false); world.clearMovement();
     if (outcome.lines.length) setAdvScript({ lines: outcome.lines, index: 0 });
-  }, [persistAdventure]);
-  /* ------------------------------------------------ Abenteuer: Die verlorenen Erinnerungen */
+  }, [persistAdventure, engine]);
+  /* ------------------------------------------------ Ablauf eines Abenteuers */
   /** Applies an engine outcome: autosave first (so a skipped dialogue never loses progress), then show it. */
   function runAdventure(outcome: AdvOutcome) {
     persistAdventure({ ...outcome.save, position: world.playerRef.current });
@@ -98,18 +99,18 @@ export function useAdventure(world: AdventureWorld) {
     // Elias' message comes first; a scene change waits until Felice has answered.
     if (after.cutscene === "elias-message" && after.travel) { advPendingTravel.current = after.travel; setAdvCutscene("elias-message"); return; }
     if (after.travel) advTravel(after.travel);
-    if (after.puzzle) { persistAdventure(openPuzzleRecord(advRef.current, after.puzzle)); setAdvPuzzle(after.puzzle); }
+    if (after.puzzle) { persistAdventure(engine.openPuzzleRecord(advRef.current, after.puzzle)); setAdvPuzzle(after.puzzle); }
     if (after.cutscene === "elias-message" || after.cutscene === "credits") setAdvCutscene(after.cutscene);
   }
   function answerElias(wordId: string) {
-    persistAdventure(chooseWords(advRef.current, wordId));
+    persistAdventure(engine.chooseWords(advRef.current, wordId));
     setAdvCutscene(null); world.clearMovement();
     const travel = advPendingTravel.current; advPendingTravel.current = null;
     if (travel) advTravel(travel);
   }
   function finishTargets() {
     setAdvMinigame(false); worldAudio.play("complete");
-    runAdventure(finishMinigame(advRef.current, "targets"));
+    runAdventure(engine.finishMinigame(advRef.current, "targets"));
   }
   function finishAdventureRide() {
     const ride = advRide; setAdvRide(null);
@@ -120,14 +121,14 @@ export function useAdventure(world: AdventureWorld) {
     if (!script) return;
     const current = script.lines[script.index];
     const picked = current?.choices?.find(entry => entry.label === choice);
-    if (picked?.id) { persistAdventure(chooseWords(advRef.current, picked.id)); setAdvFx({ key: Date.now(), name: "heart-burst" }); }
+    if (picked?.id) { persistAdventure(engine.chooseWords(advRef.current, picked.id)); setAdvFx({ key: Date.now(), name: "heart-burst" }); }
     const lines = picked?.reply?.length ? [...script.lines.slice(0, script.index + 1), ...picked.reply, ...script.lines.slice(script.index + 1)] : script.lines;
     if (script.index + 1 >= lines.length) { setAdvScript(null); world.clearMovement(); runAdventureAfter(script.after); return; }
     setAdvScript({ lines, index: script.index + 1, after: script.after });
   }
   function skipAdventureScript() { const script = advScript; setAdvScript(null); world.clearMovement(); runAdventureAfter(script?.after); }
   function submitAdventurePuzzle(id: string, answer: unknown) {
-    const result = submitPuzzle(advRef.current, id, answer);
+    const result = engine.submitPuzzle(advRef.current, id, answer);
     persistAdventure(result.save);
     if (result.ok) {
       worldAudio.play("complete");
@@ -139,18 +140,18 @@ export function useAdventure(world: AdventureWorld) {
     return { ok: Boolean(result.ok), feedback: result.feedback };
   }
   function skipAdventurePuzzle(id: string) {
-    const outcome = skipPuzzle(advRef.current, id);
+    const outcome = engine.skipPuzzle(advRef.current, id);
     if (outcome.save === advRef.current) return;
     setAdvPuzzle(null); setAdvHint(false); worldAudio.play("complete"); runAdventure(outcome);
   }
   function combineAdventureItems(a: string, b: string) {
-    const outcome = combineItems(advRef.current, a, b);
+    const outcome = engine.combineItems(advRef.current, a, b);
     const text = outcome.lines.map(entry => entry.text).join(" ");
     if (outcome.ok) { worldAudio.play("complete"); setAdvBag(false); runAdventure(outcome); } else persistAdventure(outcome.save);
     return { ok: outcome.ok, text };
   }
   function combineAdventureEvidence(a: string, b: string) {
-    const outcome = combineEvidence(advRef.current, a, b);
+    const outcome = engine.combineEvidence(advRef.current, a, b);
     persistAdventure(outcome.save);
     if (outcome.ok) worldAudio.play("complete");
     return { ok: outcome.ok, text: outcome.lines.map(entry => entry.text).join(" ") };
@@ -171,16 +172,16 @@ export function useAdventure(world: AdventureWorld) {
     return () => window.clearTimeout(timer);
   }, [advFx]);
   /** The player chose how to go on from a damaged save: keep the damaged text aside and save normally again. */
-  function acceptDamagedSave() { setAsideDamaged(browserStorage()); advReadable.current = true; setAdvDamaged(false); }
+  function acceptDamagedSave() { slots.setAsideDamaged(browserStorage()); advReadable.current = true; setAdvDamaged(false); }
   /** "Neues Spiel": a fresh save that keeps the settings, written to both slots. */
   function beginFreshAdventure() {
     playAcc.current = 0;
-    const current = { ...newAdventure(), settings: advRef.current.settings };
+    const current = { ...engine.newAdventure(), settings: advRef.current.settings };
     advRef.current = current; persistAdventure(current, { checkpoint: true }); setAdvSaveMessage(null);
     return current;
   }
   return {
-    advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
+    engine, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
     advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, glitch, setGlitch,
     persistAdventure, advTravel, runAdventure, runAdventureAfter, answerElias, finishTargets, finishAdventureRide,
