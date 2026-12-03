@@ -6,6 +6,7 @@
 //   node --experimental-strip-types scripts/adventure-snapshots.mjs > snapshots.json
 //
 // scripts/check-game-browser.py loads these saves and solves every puzzle through the interface.
+import { pathToFileURL } from "node:url";
 import { PLACES, canWalk } from "../game/story.ts";
 import { hotspotsAt, walkBlocked } from "../game/adventure/engine.ts";
 import { puzzleById } from "../game/adventure/content.ts";
@@ -70,4 +71,5 @@ export function snapshots() {
   return Object.keys(STOPS).map(id => seen.get(id));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.stdout.write(JSON.stringify(snapshots(), null, 1) + "\n");
+// pathToFileURL: a plain `file://${argv[1]}` never matches on Windows (backslashes, drive letter).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.stdout.write(JSON.stringify(snapshots(), null, 1) + "\n");
