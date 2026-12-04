@@ -417,7 +417,8 @@ export const BEYOND_LETTERS: Record<string, LetterDef> = {
   "henrik-buch": {
     title: "Ein abgegriffenes Buch · 02:17 – Henrik, 1926",
     front: { hand: "henrik", lines: ["02:17. Regen. Ein Fuchs aus Licht in meinem Fenster.", "Sie heißt Lumi. Sie sagt, der Anker braucht einen Hüter.", "Ich habe ihr versprochen zu bleiben."], signature: "H." },
-    back: { hand: "henrik", lines: ["Die letzte Seite. Zittrige Buchstaben:", "Heute hat Mutter mich nicht mehr erkannt."] },
+    back: { hand: "henrik", lines: ["Heute hat Mutter mich nicht mehr erkannt."] },
+    backLabel: "Die letzte Seite · zittrige Buchstaben", doneLabel: "Das Buch zuklappen",
     prompt: "Das Buch lag auf dem Pult des Chronisten. Du liest leise vor.",
     choices: [{ label: "Die letzte Seite aufschlagen", turn: true }],
     then: [
@@ -434,7 +435,7 @@ export const BEYOND_LETTERS: Record<string, LetterDef> = {
   },
   wiegenlied: {
     title: "Das Wiegenlied der Zeitfüchse",
-    front: { hand: "elias", lines: LULLABY },
+    front: { hand: "song", lines: LULLABY },
     prompt: "Das Glöckchen klingt – und Yuki erinnert sich an den Anfang. Er singt das ganze Lied, zum ersten Mal.",
     choices: [said("w-hum", [yuki("Du kannst es auch. Die letzte Zeile. Mama hat sie immer am leisesten gesungen.", "love")])],
     then: [narrate("Stern, Mond, Herz, Sonne. Jede Zeile nennt ein Zeichen. Neuer Hinweis in der Akte: „Das ganze Wiegenlied“.")],
@@ -993,13 +994,14 @@ function ambience(save: AdventureSave, place: Place): Ambience {
   const base: Ambience = { season: "Herbst", minute: 137, winter: false, shadow: 0, mood: "world" };
   if (chapter === "nacht") {
     const lamps = Number(lightOn(save)) + Number(hasFlag(save, "desk-lamp-on")) + Number(hasFlag(save, "floor-lamp-fixed"));
-    return { ...base, minute: 137, shadow: [.72, .34, .24, .14][lamps], mood: "shadow", weather: "storm" };
+    // Every lamp Felice switches on lifts some of the dark.
+    return { ...base, minute: 137, shadow: [.72, .34, .24, .14][lamps], dark: [.55, .38, .24, .1][lamps], mood: "shadow", weather: "storm" };
   }
   if (chapter === "auralis") return { ...base, minute: hasFlag(save, "bridge-built") && !hasFlag(save, "k2-night") ? 1320 : 1080, shadow: hasFlag(save, "bridge-built") && !hasFlag(save, "k2-night") ? .28 : .06, mood: hasFlag(save, "brumo-awake") ? "love" : "evening" };
   if (chapter === "veyra") return { ...base, minute: 1230, shadow: place === "veyra-archive" ? .3 : .08, mood: place === "veyra-archive" ? "shadow" : hasFlag(save, "veyra-celebrates") ? "love" : "evening" };
   if (chapter === "elyndra") return { ...base, minute: 60, shadow: place === "elyndra-forest" ? .16 : .08, mood: hasFlag(save, "anchor-set") ? "love" : "shadow" };
   if (hasFlag(save, "ending-b")) return { ...base, minute: 450, shadow: 0, mood: "love" };
-  return { ...base, minute: 138, shadow: place === "bedroom" ? .2 : 0, mood: "love" };
+  return { ...base, minute: 138, shadow: place === "bedroom" ? .2 : 0, dark: place === "bedroom" ? .22 : 0, mood: "love" };
 }
 
 /** Story steps without a picture: which ending the choice at the anchor leads to. */

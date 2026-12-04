@@ -9,28 +9,12 @@ import { adventureSlots } from "../game/adventure/storage.ts";
 import { PLACES, SPAWNS, canWalk } from "../game/story.ts";
 import { SOLO_FIGURES } from "../game/graphics.ts";
 import { explorer, seeded } from "./adventure-explorer.mjs";
+import { BEYOND_ANSWERS, DISTANT, TRUSTING, prefer } from "./beyond-answers.mjs";
 
 const NOW = "2026-12-03T02:17:00.000Z";
-export const BEYOND_ANSWERS = {
-  "j-licht": { nacht: "s1", schmink: "s2", steh: "s4" },
-  "j-halsband": ["★ Stern", "☾ Mond", "☀ Sonne"],
-  "j-zahnrad": ["z8", "z16", "z24"],
-  "j-kern": ["blume", "abschied", "warten"],
-  "j-bruecke": ["wer", "wartet", "ist", "nie", "allein"],
-  "j-sternbild": ["auge", "kopf", "ohr", "ruecken", "schwanz", "pfote", "schnauze"],
-  "j-namen": { baeckerin: "lia", kind: "tobi", lampe: "jonas", alt: "anselm" },
-  "j-brunnen": WELL_ROUNDS,
-  "j-archiv": ["0", "2", "1", "7"],
-  "j-pilze": [false, true, false, true, true, false, false, false, true],
-  "j-bach": [{ time: "past", column: 0 }, { time: "future", column: 1 }, { time: "future", column: 1 }, { time: "past", column: 2 }, { time: "past", column: 1 }],
-  "j-tor": ["★ Stern", "☾ Mond", "♥ Herz", "☀ Sonne"],
-  "j-anker": ["III", "VII", "VI", "Mitte", "02:18"],
-};
-const TRUSTING = new Set(["w-promise", "w-honest", "w-stay", "w-share"]);
-const DISTANT = new Set(["w-distant", "w-letgo", "w-temple", "w-wait"]);
 /** A player who trusts Yuki every time, and one who keeps a distance. */
-const trusting = explorer(BEYOND, { answers: BEYOND_ANSWERS, choose: choices => Math.max(0, choices.findIndex(choice => TRUSTING.has(choice.id))) });
-const distant = explorer(BEYOND, { answers: BEYOND_ANSWERS, choose: choices => Math.max(0, choices.findIndex(choice => DISTANT.has(choice.id))) });
+const trusting = explorer(BEYOND, { answers: BEYOND_ANSWERS, choose: prefer(TRUSTING) });
+const distant = explorer(BEYOND, { answers: BEYOND_ANSWERS, choose: prefer(DISTANT) });
 
 test("Jenseits der Zeit: vier Kapitel, 14 Rätsel, drei Zeitfragmente, drei Vertrauensentscheidungen, zwei Enden", () => {
   assert.equal(BEYOND_PUZZLES.length, 14);

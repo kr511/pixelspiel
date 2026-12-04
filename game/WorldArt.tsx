@@ -43,8 +43,9 @@ export function CharacterArt({ id, portrait = false, direction = "front", walkin
   if (solo && failedSource !== solo.sheet) {
     // One painted image, feet on the baseline; it faces left, so walking right mirrors it.
     const height = 132 * bodyScale(id), width = solo.size[0] / solo.size[1] * height;
-    return <svg className={`character-art character-${pose} character-solo character-${id}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-sheet={solo.sheet} data-direction={direction} data-frame={walking ? frame : 0} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
-      <image href={assetUrl(solo.sheet)} x={50 - width / 2} y={140 - height} width={width} height={height} preserveAspectRatio="none" transform={direction === "right" ? "translate(100 0) scale(-1 1)" : undefined} onError={() => setFailedSource(solo.sheet)}/>
+    return <svg className={`character-art character-${pose} character-solo character-${id}${walking ? " is-walking" : ""}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-sheet={solo.sheet} data-direction={direction} data-frame={walking ? frame : 0} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
+      {/* The group carries the walking hop (CSS); the mirroring stays on the image itself. */}
+      <g className="solo-body"><image href={assetUrl(solo.sheet)} x={50 - width / 2} y={140 - height} width={width} height={height} preserveAspectRatio="none" transform={direction === "right" ? "translate(100 0) scale(-1 1)" : undefined} onError={() => setFailedSource(solo.sheet)}/></g>
     </svg>;
   }
   const column = !portrait && (id === "elias" || id === "felice") ? ["front","left","back","right"].indexOf(direction) : spec.column;

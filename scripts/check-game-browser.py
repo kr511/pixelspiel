@@ -80,6 +80,13 @@ def skip_adventure_dialogue(page):
             return
         close.first.click()
         page.wait_for_timeout(250)
+        # Jenseits der Zeit: × only skips to the next answer, which still has to be given.
+        choice = page.get_by_test_id("dialogue-choice")
+        if choice.count():
+            page.get_by_test_id("dialogue-text").click()
+            page.wait_for_timeout(150)
+            choice.first.click()
+            page.wait_for_timeout(250)
 
 
 def school_pupils(page):
@@ -122,6 +129,13 @@ def adventure_snapshots():
         ["node", "--experimental-strip-types", "--no-warnings", "scripts/adventure-snapshots.mjs"], cwd=root))
 
 
+def beyond_snapshots():
+    """Jenseits der Zeit: saves before the bells, the stream and the ending, made by the real engine."""
+    root = Path(__file__).resolve().parent.parent
+    return json.loads(subprocess.check_output(
+        ["node", "--experimental-strip-types", "--no-warnings", "scripts/beyond-snapshots.mjs"], cwd=root))
+
+
 def solve_puzzle(page, puzzle):
     """Solves one puzzle through its buttons, like a player would."""
     ui, answer = puzzle["ui"], puzzle["answer"]
@@ -159,6 +173,26 @@ def solve_puzzle(page, puzzle):
         for index, pressed in enumerate(presses):
             if pressed:
                 panel.get_by_role("button", name=ui["switches"][index]["label"]).click()
+        return
+    elif kind == "melody":
+        # Jenseits der Zeit: play every round back; after a round the well plays the next one by itself.
+        listening = "() => (document.querySelector('.adv-melody-status')?.textContent ?? '').startsWith('Hör zu')"
+        for number, bells in enumerate(answer, start=1):
+            if number > 1:
+                page.wait_for_function(listening, timeout=8000)
+                page.wait_for_function(f"() => !({listening})()", timeout=20000)
+            for bell in bells:
+                panel.locator(f'[data-bell="{bell}"]').click()
+                page.wait_for_timeout(120)
+        return
+    elif kind == "stream":
+        # Jenseits der Zeit: the hourglass switches the whole stream, then the next stone is taken.
+        time = "past"
+        for row, step in enumerate(answer):
+            if step["time"] != time:
+                panel.get_by_test_id("adv-stream-time").click()
+                time = step["time"]
+            panel.locator(f'[data-stone="{row}-{step["column"]}"]').click()
         return
     else:
         raise AssertionError(f"Unbekannter Rätseltyp {kind}")
@@ -474,6 +508,90 @@ def main():
                         assert all(value == "gelöst" for value in status.values()), (snap["id"], status)
                     context.close()
                 checked(f"Whole adventure at {size[0]}x{size[1]}: nine puzzles, training, letter and credits")
+
+            # „Jenseits der Zeit“: its own entry in the start menu, the storm night in the dark room,
+            # Yuki at Felice's heels, the bells of the well, the frozen stream and ending B with its own closing.
+            context, page = open_scenario(mode=r"^Geschichte beginnen")
+            page.get_by_test_id("dialogue-box").wait_for()
+            assert "JENSEITS DER ZEIT" in page.get_by_test_id("dialogue-box").inner_text().upper()
+            skip_adventure_dialogue(page)
+            page.get_by_test_id("adv-storm").wait_for(state="attached")
+            assert page.get_by_test_id("adv-dark").count() == 1, "the room starts dark"
+            assert page.locator('[data-entity="j-yuki"]').count() == 0, "Yuki is still hiding"
+            assert page.locator("main").get_attribute("data-scene") == "bedroom"
+            page.screenshot(path=str(args.output / "beyond-night.png"))
+            checked("Jenseits der Zeit starts from its own menu entry: storm night in the dark room")
+            context.close()
+
+            beyond = beyond_snapshots()
+            stream = next(snap for snap in beyond if snap["id"] == "stream")
+            context, page = open_scenario({"felice-elias.beyond.v1": stream["save"]}, mode=r"^Weiterspielen")
+            page.wait_for_timeout(500)
+            skip_adventure_dialogue(page)
+            yuki = page.locator('[data-entity="j-yuki"]')
+            yuki.wait_for()
+            where = "e => ({x: Number(e.dataset.x), y: Number(e.dataset.y)})"
+            before = yuki.evaluate(where)
+            walk_to(page, .36, .80)
+            page.wait_for_timeout(2500)
+            after, felice = yuki.evaluate(where), point(page)
+            gap = ((after["x"] - felice["x"]) ** 2 + (after["y"] - felice["y"]) ** 2) ** .5
+            assert after != before and gap < .16, (before, after, felice)
+            page.screenshot(path=str(args.output / "beyond-yuki-follows.png"))
+            checked("Yuki follows Felice through Elyndra", {"gap": round(gap, 3)})
+            context.close()
+
+            for size, motion in (((1440, 900), "no-preference"), ((667, 375), "reduce")):
+                for snap in beyond:
+                    context, page = open_scenario({"felice-elias.beyond.v1": snap["save"]}, size, mode=r"^Weiterspielen", reduced_motion=motion)
+                    page.wait_for_timeout(500)
+                    skip_adventure_dialogue(page)
+                    page.keyboard.press("e")
+                    page.wait_for_timeout(500)
+                    skip_adventure_dialogue(page)
+                    tag = f"{size[0]}x{size[1]}-{snap['id']}"
+                    if snap.get("ending"):
+                        credits = page.get_by_test_id("adv-credits")
+                        for _ in range(20):
+                            if credits.count():
+                                break
+                            skip_adventure_dialogue(page)
+                            page.wait_for_timeout(300)
+                        page.get_by_role("button", name="Das Wiegenlied").click()
+                        letter = page.get_by_test_id("adv-letter").evaluate(
+                            "e => ({top: e.scrollTop, title: e.querySelector('h1').textContent})")
+                        assert letter == {"top": 0, "title": "Das Wiegenlied der Zeitfüchse"}, letter
+                        page.screenshot(path=str(args.output / f"beyond-{tag}-letter.png"))
+                        page.get_by_role("button", name="Gute Nacht, Lumi").click()
+                        roll = page.get_by_test_id("adv-roll")
+                        assert "Jenseits der Zeit" in roll.inner_text()
+                        if motion == "reduce":
+                            roll.evaluate("e => { e.scrollTop = e.scrollHeight; }")
+                        page.wait_for_function("""() => { const r = document.querySelector('[data-testid=adv-roll]');
+                          return r.scrollTop + r.clientHeight >= r.scrollHeight - 1; }""", timeout=60000)
+                        page.screenshot(path=str(args.output / f"beyond-{tag}-credits.png"))
+                        page.get_by_role("button", name="Abenteuer abschließen").click()
+                        page.wait_for_timeout(500)
+                        saved = json.loads(page.evaluate("localStorage.getItem('felice-elias.beyond.v1')"))
+                        assert saved["completedAt"] and saved["place"] == "bedroom", "Abschluss nicht gespeichert"
+                        assert page.locator('[data-entity="j-yuki-bed"]').count() == 1, "Yuki sleeps on the bed"
+                        assert json.loads(page.evaluate("localStorage.getItem('felice-elias.adventure.v1') || 'null'")) is None, "the other story stays untouched"
+                    else:
+                        puzzle = snap["puzzle"]
+                        panel = page.locator(f'[data-testid="adv-puzzle"][data-puzzle="{puzzle["id"]}"]')
+                        for _ in range(20):
+                            if panel.count():
+                                break
+                            skip_adventure_dialogue(page)
+                            page.wait_for_timeout(300)
+                        page.screenshot(path=str(args.output / f"beyond-{tag}.png"))
+                        solve_puzzle(page, puzzle)
+                        page.wait_for_timeout(900)
+                        skip_adventure_dialogue(page)
+                        saved = json.loads(page.evaluate("localStorage.getItem('felice-elias.beyond.v1')"))
+                        assert saved["puzzles"].get(puzzle["id"], {}).get("status") == "gelöst", (snap["id"], saved["puzzles"].get(puzzle["id"]))
+                    context.close()
+                checked(f"Jenseits der Zeit at {size[0]}x{size[1]}: bells, stream and ending B through the interface")
 
             # Shooting memory in Gölzau (Chronik): cards and buttons fit, the medal is kept.
             for size in ((1440, 900), (667, 375)):

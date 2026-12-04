@@ -558,7 +558,8 @@ main.pixel-game.version-095.ui-tagebuch .graduation-snapshot { padding:14px 14px
 main.pixel-game.version-095.ui-tagebuch .graduation-snapshot figcaption { font:600 28px/1.1 var(--font-hand); color:var(--px-ink); }
 main.pixel-game.version-095.ui-tagebuch .graduation-snapshot figcaption small { font:500 12px/1.3 var(--font-pixel); color:var(--px-ink-2); }
 main.pixel-game.version-095.ui-tagebuch .snapshot-memory-caption { font:600 26px/1.1 var(--font-hand); color:var(--px-paper); }
-main.pixel-game.version-095.ui-tagebuch .start-backdrop-caption { z-index:3; padding:4px 10px; background:var(--px-paper); color:var(--px-ink); border:2px solid var(--px-ink); border-radius:0; clip-path:var(--px-cut); font:500 13px/1.2 var(--font-pixel); box-shadow:none; backdrop-filter:none; }
+/* Below the start card: a taller menu (two stories) covers the caption instead of the caption covering the save note. */
+main.pixel-game.version-095.ui-tagebuch .start-backdrop-caption { z-index:1; padding:4px 10px; background:var(--px-paper); color:var(--px-ink); border:2px solid var(--px-ink); border-radius:0; clip-path:var(--px-cut); font:500 13px/1.2 var(--font-pixel); box-shadow:none; backdrop-filter:none; }
 
 /* ---------- Shooting memory in Gölzau: a page from the diary with the range glued in ---------- */
 main.pixel-game.version-095.ui-tagebuch .shooting-memory { padding:14px 16px 10px; background:var(--px-paper); color:var(--px-ink); border:3px solid var(--px-ink); box-shadow:var(--px-drop); }

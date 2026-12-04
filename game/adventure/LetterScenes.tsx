@@ -72,11 +72,11 @@ export function LetterReader({ letter, reduced, onDone }: { letter: LetterDef; r
   return <dialog ref={ref} className={`adv-letter-reader${reduced ? " is-reduced" : ""}`} data-testid="adv-letter-reader" data-side={back ? "back" : "front"} aria-label={letter.title}
     onCancel={event => { event.preventDefault(); onDone(turned ?? 0); }}>
     <article className={`adv-paper${back ? " is-back" : ""}`} key={back ? "back" : "front"}>
-      <small className="adv-paper-label">{back ? "Rückseite · ganz klein, in Elias' Schrift" : letter.title}</small>
+      <small className="adv-paper-label">{back ? letter.backLabel ?? "Rückseite · ganz klein, in Elias' Schrift" : letter.title}</small>
       <Page page={back ? letter.back! : letter.front}/>
     </article>
     <div className="adv-letter-actions">
-      {back ? <button className="memory-primary" data-testid="adv-letter-done" autoFocus onClick={() => onDone(turned ?? 0)}>Brief einstecken</button> : <>
+      {back ? <button className="memory-primary" data-testid="adv-letter-done" autoFocus onClick={() => onDone(turned ?? 0)}>{letter.doneLabel ?? "Brief einstecken"}</button> : <>
         {letter.prompt && <p className="adv-letter-prompt">{letter.prompt}</p>}
         {letter.choices.map((choice, index) => <button key={choice.label} className={index === 0 ? "memory-primary" : "memory-secondary"} data-choice={choice.id ?? index} autoFocus={index === 0} onClick={() => choose(index)}>{choice.label}</button>)}
       </>}

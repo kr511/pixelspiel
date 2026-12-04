@@ -140,6 +140,8 @@ Vorgehen wie gehabt: altes Bild als Vorlage für Grundriss, Türen und Wege, Sti
 
 ## 8. Neuer Modus: „Jenseits der Zeit“ (aus BEYOND)
 
+> **Stand 04.12.2026:** Alle vier Kapitel sind gebaut und spielbar, mit beiden Enden, eigenem Eintrag im Startmenü und eigenem Spielstand. Engine und Inhalt sind getrennt (8.5), Yuki läuft als Begleiter mit, Gewitter und Dunkelheit liegen als Ebenen über dem Zimmer. Was dafür erfunden wurde und wo es steht: `game/beyond/README.md`. Die Tabelle in 8.2 zeigt den Stand vor dem Umbau. Offen bleibt Frage 7 (Zusammenhang mit „Die verlorenen Erinnerungen“).
+
 ### 8.1 Grundsatz: die Story rein, die Technik nicht
 
 BEYOND ist ein eigenes Projekt (Vite, TypeScript, Canvas 2D, vorher Three.js) mit eigenem Dialog-, Speicher-, Inventar- und Hinweissystem. Das Pixelspiel hat all das schon, im Browser durchgetestet, auf Desktop und Handy. Übernommen werden deshalb **Geschichte, Figuren, Orte, Rätsel, Entscheidungen und Enden**, gebaut auf der bestehenden Abenteuer-Technik. Zwei Engines nebeneinander wären doppelte Fehlerquellen.
@@ -163,7 +165,7 @@ Was BEYOND dem Pixelspiel voraushat und mitkommt: der Begleiter Yuki, Vertrauen 
 
 ### 8.3 Wie es ins Pixelspiel passt
 
-- **Eigener Modus im Startmenü** neben „Neues Spiel“ (Abenteuer) und „Unser Jahr“: **„Jenseits der Zeit“**. Eigener Spielstand `felice-elias.beyond.v1`, berührt die anderen nicht. Solange nur Kapitel 1 da ist, endet es mit BEYONDs Abschlusskarte und „Fortsetzung folgt“.
+- **Eigener Modus im Startmenü** neben „Neues Spiel“ (Abenteuer) und „Unser Jahr“: **„Jenseits der Zeit“**. Eigener Spielstand `felice-elias.beyond.v1`, berührt die anderen nicht. *(Gebaut: Startmenü-Gruppe „Jenseits der Zeit“ mit „Geschichte beginnen“ / „Weiterspielen“, `game/adventure/stories.ts`.)*
 - **Kapitel 1 passt fast direkt:** BEYOND spielt es in Felices Zimmer aus dem Pixelspiel, erst direkt auf `felice-bedroom-v10.webp`, inzwischen auf einem Blender-Nachbau, der aus der Spielkamera genauso aussieht. Felice war dort erst der Pixelspiel-Atlas, inzwischen eine Blender-Figur. Im Pixelspiel nehmen wir wieder das Original: das gemalte Zimmer und Felices Atlas. Die Story-Punkte werden auf das Zimmer gesetzt (Koordinaten 0 bis 1 statt Bildpixel). Weil der Nachbau 1:1 auf dem Bild liegt, lassen sich die Positionen umrechnen. Neu als Ebenen über dem Bild, wie in BEYOND auch: Stehlampe, Wasserglas, Pfotenspuren, Wandzeichen, Sternkreis, Spiegelportal, Regen am Fenster.
 - **Zwei Geschichten, die in Felices Zimmer beginnen und einen dunklen Gegenspieler haben** (Schatten und Chronist). Damit sich das nicht wie eine Kopie anfühlt, braucht es eine klare Antwort: Hängen sie zusammen (zum Beispiel: „Jenseits der Zeit“ spielt nach der Rettung von Elias, der Chronist ist der, der den Schatten geschickt hat) oder stehen sie für sich? **[Frage 7]**
 - **Elias kommt in den BEYOND-Notizen nicht vor.** Das ganze Pixelspiel heißt „Felice × Elias“. Ein Modus ganz ohne ihn fällt aus dem Rahmen, es sei denn, das ist Absicht (zum Beispiel, weil die Geschichte dein Geschenk an sie ist und du der Erzähler bist). **[Frage 7]**

@@ -65,7 +65,8 @@ export type Task = { id: string; label: string; done: (save: AdventureSave) => b
 export type SideQuest = { id: string; title: string; text: string; progress: (save: AdventureSave) => [number, number] };
 
 /** One side of a letter, shown on paper in pixel type. `hand` picks the handwriting. */
-export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" | "henrik" };
+/** `hand`: whose writing (pixel type for the shadow, slanted ink for Elias and Henrik, a gold song sheet). */
+export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" | "henrik" | "song" };
 /**
  * A letter Felice reads as a cutscene instead of dialogue lines. Under it she reacts with one of
  * `choices` (remembered like a dialogue answer); a choice with `turn` shows the back first.
@@ -74,6 +75,9 @@ export type LetterDef = {
   title: string;
   front: LetterPage;
   back?: LetterPage;
+  /** Label above the back side and the button that ends the reading (defaults: Elias' note, „Brief einstecken“). */
+  backLabel?: string;
+  doneLabel?: string;
   /** Felice's thought above her answers. */
   prompt?: string;
   choices: { label: string; id?: string; turn?: boolean; reply?: Line[] }[];
@@ -85,8 +89,11 @@ export type LetterDef = {
 
 export type Objective = { chapter: string; title: string; text: string; place?: Place; target?: string };
 export type ExitGate = { visible: boolean; open: boolean; reason?: string };
-/** `weather: "storm"`: rain on the window, lightning and thunder (Game.tsx → StormLayer). */
-export type Ambience = { season: Season; minute: number; winter: boolean; shadow: number; mood: "world" | "evening" | "love" | "shadow"; weather?: "storm" };
+/**
+ * `shadow`: a vignette closing in from the edges. `dark`: the whole room dimmed evenly (a room without light).
+ * `weather: "storm"`: rain on the window, lightning and thunder (Game.tsx → StormLayer).
+ */
+export type Ambience = { season: Season; minute: number; winter: boolean; shadow: number; mood: "world" | "evening" | "love" | "shadow"; weather?: "storm"; dark?: number };
 /** What the closing roll shows: „Deine Worte“, a letter or song, the credits and the last card. */
 export type StoryEnding = {
   lastWords: string;
