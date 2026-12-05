@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPlayTime, type AdventureSave, type AdventureSettings } from "./core";
-import { ADVENTURE_ITEMS, CREDITS, LOVE_LETTER, MAIN_PUZZLES, MEMENTOS, PLANNED_MINUTES, WORDS, mainPuzzleOf, puzzleById, type EliasMessageDef } from "./content";
+import type { StoryEnding } from "./story-def";
 import { FxSprite } from "./fx";
 import { assetUrl } from "../assets";
-import { HINT_LEVELS, album, canCombineItems, canSkip, caseFile, chapterDef, hintPuzzle, hintsShown, objective, puzzleStatus, questLog } from "./engine";
+import { HINT_LEVELS } from "./engine";
+import { useAdventureEngine } from "./engine-context";
 import { CharacterArt } from "../WorldArt";
 
 /** Shown wherever saving is explained: saves live only in this browser. */
@@ -16,14 +17,15 @@ export const savedTime = (iso: string | null) => iso ? new Date(iso).toLocaleTim
 /* ----------------------------------------------------------------- HUD */
 
 export function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save: AdventureSave; onJournal: () => void; onCase: () => void; onBag: () => void; onHint: () => void }) {
-  const goal = objective(save), chapter = chapterDef(save);
-  const log = questLog(save);
+  const engine = useAdventureEngine(), { story } = engine;
+  const goal = engine.objective(save), chapter = engine.chapterDef(save);
+  const log = engine.questLog(save);
   const fragments = log.main.fragments;
   return <aside className="adv-hud" data-testid="adv-hud" aria-live="polite">
     <small>{chapter.subtitle}</small>
-    <strong>Rette Elias</strong>
+    <strong>{log.main.title}</strong>
     <p data-testid="adv-objective">{goal.text}</p>
-    <div className="adv-fragments" aria-label={`${fragments} von 4 Erinnerungsfragmenten, ${log.main.puzzles} von ${MAIN_PUZZLES.length} Haupt-Rätseln`}>{["▦", "✿", "◎", "✦"].map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{MAIN_PUZZLES.length}</b></div>
+    <div className={`adv-fragments${engine.faded(save) ? " is-faded" : ""}`} aria-label={`${fragments} von ${story.fragments.length} Erinnerungsfragmenten, ${log.main.puzzles} von ${story.mainPuzzles.length} Haupt-Rätseln`}>{story.fragments.map(fragment => fragment.symbol).map((symbol, index) => <span key={symbol} className={index < fragments ? "is-found" : ""} aria-hidden="true">{index < fragments ? symbol : "◇"}</span>)}<b data-testid="adv-main-progress">Rätsel {log.main.puzzles}/{story.mainPuzzles.length}</b></div>
     <nav className="adv-hud-buttons" aria-label="Abenteuer">
       <button onClick={onJournal}>Tagebuch <kbd>J</kbd></button>
       <button onClick={onCase}>Akte <kbd>K</kbd></button>
@@ -49,10 +51,11 @@ export function AdventureJournal({ save, tab: initialTab, onClose, onCombineEvid
   onSave: () => void; saveInfo: SaveInfo;
 }) {
   const ref = useModal();
+  const { story } = useAdventureEngine();
   const [tab, setTab] = useState<JournalTab>(initialTab);
   const tabs: [JournalTab, string][] = [["quests", "Aufgaben"], ["case", "Ermittlungsakte"], ["album", "Erinnerungsalbum"], ["settings", "Einstellungen"]];
   return <dialog ref={ref} className="story-modal adv-modal adv-journal" data-testid="adv-journal" onCancel={event => { event.preventDefault(); onClose(); }} aria-labelledby="adv-journal-title">
-    <header className="adv-modal-head"><div><small>FELICE × ELIAS · DIE VERLORENEN ERINNERUNGEN</small><h1 id="adv-journal-title">Felices Tagebuch</h1></div><button className="modal-close" aria-label="Tagebuch schließen" onClick={onClose}>×</button></header>
+    <header className="adv-modal-head"><div><small>{`${story.byline} · ${story.title}`.toUpperCase()}</small><h1 id="adv-journal-title">Felices Tagebuch</h1></div><button className="modal-close" aria-label="Tagebuch schließen" onClick={onClose}>×</button></header>
     <div className="adv-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>)}</div>
     <div className="adv-tab-body" role="tabpanel">
       {tab === "quests" && <QuestTab save={save}/>}
@@ -65,9 +68,10 @@ export function AdventureJournal({ save, tab: initialTab, onClose, onCombineEvid
 }
 
 function QuestTab({ save }: { save: AdventureSave }) {
-  const log = questLog(save);
+  const engine = useAdventureEngine(), { story } = engine;
+  const log = engine.questLog(save);
   return <div className="adv-quests">
-    <section className="adv-main-quest"><small>HAUPTQUEST</small><h2>{log.main.title}</h2><p>{log.main.text}</p><p className="adv-progress"><span style={{ width: `${log.main.puzzles / MAIN_PUZZLES.length * 100}%` }}/></p><small>{log.main.puzzles} von {MAIN_PUZZLES.length} Haupt-Rätseln · {log.main.fragments} von 4 Erinnerungsfragmenten · Spielzeit {formatPlayTime(save.playSeconds)} (geplant ca. {PLANNED_MINUTES} Min.)</small></section>
+    <section className="adv-main-quest"><small>HAUPTQUEST</small><h2>{log.main.title}</h2><p>{log.main.text}</p><p className="adv-progress"><span style={{ width: `${log.main.puzzles / story.mainPuzzles.length * 100}%` }}/></p><small>{log.main.puzzles} von {story.mainPuzzles.length} Haupt-Rätseln · {log.main.fragments} von {story.fragments.length} Erinnerungsfragmenten · Spielzeit {formatPlayTime(save.playSeconds)} (geplant ca. {engine.plannedMinutes} Min.)</small></section>
     {log.chapters.map(chapter => <section key={chapter.id} className={`adv-chapter is-${chapter.state}`}>
       <h3><small>{chapter.subtitle} · geplant ca. {chapter.minutes} Min.{chapter.seconds > 0 ? ` · gespielt ${formatPlayTime(chapter.seconds)}` : ""}</small>{chapter.title}<em>{chapter.state === "abgeschlossen" ? "✓ abgeschlossen" : chapter.state === "aktiv" ? "aktiv" : "gesperrt"}</em></h3>
       {chapter.tasks.length > 0 && <ul>{chapter.tasks.map(task => <li key={task.id} className={task.done ? "is-done" : ""}>{task.done ? "☑" : "☐"} {task.label}</li>)}</ul>}
@@ -77,7 +81,7 @@ function QuestTab({ save }: { save: AdventureSave }) {
 }
 
 function CaseTab({ save, onCombine }: { save: AdventureSave; onCombine: (a: string, b: string) => { ok?: boolean; text: string } }) {
-  const file = caseFile(save);
+  const file = useAdventureEngine().caseFile(save);
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok?: boolean; text: string } | null>(null);
   function pick(id: string) {
@@ -94,14 +98,16 @@ function CaseTab({ save, onCombine }: { save: AdventureSave; onCombine: (a: stri
 }
 
 function AlbumTab({ save }: { save: AdventureSave }) {
-  const pages = album(save);
-  return <div className="adv-album">
-    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von 4 Erinnerungsfragmenten wiederhergestellt.</p>
+  const engine = useAdventureEngine(), MEMENTOS = engine.story.mementos;
+  const pages = engine.album(save);
+  const faded = engine.faded(save);
+  return <div className={`adv-album${faded ? " is-faded" : ""}`}>
+    <p>{pages.filter(page => page.unlocked && !page.bonus).length} von {engine.story.fragments.length} Erinnerungsfragmenten wiederhergestellt.{faded && " Die Seiten werden grau. Etwas nimmt dir deine Erinnerungen."}</p>
     <ul>{pages.map(page => <li key={page.id} className={page.unlocked ? "is-unlocked" : "is-locked"} data-bonus={page.bonus ?? false}>
       <span className="adv-album-symbol" aria-hidden="true">{page.unlocked ? page.symbol : "?"}</span>
       <small>{page.unlocked ? page.date : page.bonus ? "Nebenaufgabe" : "Noch verloren"}</small>
       <h3>{page.unlocked ? page.title : "Eine verlorene Erinnerung"}</h3>
-      <p>{page.unlocked ? page.text : "Der Schatten hält diese Seite noch verborgen."}</p>
+      <p>{page.unlocked ? page.text : "Diese Seite ist noch verborgen."}</p>
       {page.unlocked && MEMENTOS[page.id]?.photo && <figure className="adv-memento"><img src={assetUrl(MEMENTOS[page.id].photo!)} alt={MEMENTOS[page.id].caption ?? page.title} loading="lazy"/>{MEMENTOS[page.id].caption && <figcaption>{MEMENTOS[page.id].caption}</figcaption>}</figure>}
       {page.unlocked && MEMENTOS[page.id]?.audio && <audio className="adv-memento-audio" controls preload="none" src={assetUrl(MEMENTOS[page.id].audio!)}>Sprachnachricht</audio>}
     </li>)}</ul>
@@ -118,7 +124,7 @@ function SettingsTab({ save, onSettings, onRestart, onSave, saveInfo }: { save: 
       <button data-testid="adv-save-now" onClick={onSave}>Jetzt speichern</button>
     </div><small>{LOCAL_SAVE_NOTE}</small></fieldset>
     <fieldset><legend>Textgröße</legend><div><button aria-pressed={settings.textSize === "normal"} onClick={() => toggle("textSize", "normal")}>Normal</button><button aria-pressed={settings.textSize === "large"} onClick={() => toggle("textSize", "large")}>Groß</button></div></fieldset>
-    <fieldset><legend>Effekte (Schatten-Glitches, Flackern)</legend><div><button aria-pressed={settings.effects === "full"} onClick={() => toggle("effects", "full")}>Voll</button><button aria-pressed={settings.effects === "reduced"} onClick={() => toggle("effects", "reduced")}>Reduziert</button></div></fieldset>
+    <fieldset><legend>Effekte (Zeitrisse, Blitze, Flackern)</legend><div><button aria-pressed={settings.effects === "full"} onClick={() => toggle("effects", "full")}>Voll</button><button aria-pressed={settings.effects === "reduced"} onClick={() => toggle("effects", "reduced")}>Reduziert</button></div></fieldset>
     <fieldset><legend>Felices Gedanken mit dem nächsten Ziel</legend><div><button aria-pressed={settings.thoughts} onClick={() => toggle("thoughts", true)}>Anzeigen</button><button aria-pressed={!settings.thoughts} onClick={() => toggle("thoughts", false)}>Ausblenden</button></div></fieldset>
     <p className="adv-settings-note">Smartphone & Tablet: Joystick unten links zum Laufen, der Aktionsknopf unten rechts zum Untersuchen und Sprechen, Tagebuch · Akte · Tasche · Hinweis über die Knöpfe links oben, Pause oben rechts. Alles lässt sich ohne Tastatur antippen.<br/>Tastatur: WASD/Pfeile · E Benutzen · I Tasche · J Tagebuch · K Akte · H Hinweis · Esc Pause. Dialoge kannst du mit × überspringen.</p>
     <fieldset className="adv-danger"><legend>Neues Abenteuer</legend>{confirm ? <div><span>Wirklich von vorn beginnen? Der Abenteuer-Spielstand wird ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.</span><button onClick={onRestart}>Ja, neu beginnen</button><button onClick={() => setConfirm(false)}>Abbrechen</button></div> : <div><button onClick={() => setConfirm(true)}>Abenteuer neu starten …</button></div>}</fieldset>
@@ -130,6 +136,7 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
   onUse: (item: string) => void; onCombine: (a: string, b: string) => { ok?: boolean; text: string };
 }) {
   const ref = useModal();
+  const engine = useAdventureEngine(), ADVENTURE_ITEMS = engine.story.items;
   const items = save.items.map(id => ADVENTURE_ITEMS[id]).filter(Boolean);
   const [selected, setSelected] = useState<string | null>(items[0]?.id ?? null);
   const [combining, setCombining] = useState<string | null>(null);
@@ -147,7 +154,7 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
       {item && !combining && <article className="inventory-detail" aria-live="polite"><span className="inventory-symbol" aria-hidden="true">{item.symbol}</span><small>{item.quest ? "Questgegenstand · kann nicht verloren gehen" : "Gegenstand"}</small><h2>{item.name}</h2><p>{item.description}</p>
         <div className="adv-row">
           <button className="memory-primary" data-testid="adv-use" onClick={() => onUse(item.id)}>{nearby ? `Hier benutzen: ${nearby.name}` : "Benutzen"}</button>
-          {items.length > 1 && canCombineItems() && <button className="memory-secondary" data-testid="adv-combine" onClick={() => { setCombining(item.id); setMessage(null); }}>Kombinieren …</button>}
+          {items.length > 1 && engine.canCombineItems() &&<button className="memory-secondary" data-testid="adv-combine" onClick={() => { setCombining(item.id); setMessage(null); }}>Kombinieren …</button>}
         </div>
       </article>}
     </div> : <p className="inventory-empty">Deine Tasche ist leer.</p>}
@@ -158,21 +165,22 @@ export function AdventureBag({ save, nearby, onClose, onUse, onCombine }: {
 
 export function HintPanel({ save, place, onHint, onSkip, onOpen, onClose }: { save: AdventureSave; place: string; onHint: (id: string) => void; onSkip: (id: string) => void; onOpen: (id: string) => void; onClose: () => void }) {
   const ref = useModal();
-  const puzzle = hintPuzzle(save);
-  const goal = objective(save);
-  const status = puzzle ? puzzleStatus(save, puzzle.id) : null;
-  const hints = puzzle ? hintsShown(save, puzzle.id) : [];
+  const engine = useAdventureEngine();
+  const puzzle = engine.hintPuzzle(save);
+  const goal = engine.objective(save);
+  const status = puzzle ? engine.puzzleStatus(save, puzzle.id) : null;
+  const hints = puzzle ? engine.hintsShown(save, puzzle.id) : [];
   return <dialog ref={ref} className="story-modal adv-modal adv-hint-panel" data-testid="adv-hint-panel" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="adv-modal-head"><div><small>HILFE</small><h1>Ein kleiner Hinweis</h1></div><button className="modal-close" aria-label="Hilfe schließen" onClick={onClose}>×</button></header>
     <p className="adv-prompt"><b>Aktuelles Ziel:</b> {goal.text}</p>
     {puzzle && <section className="adv-hints">
-      <h2>{puzzle.title} <small>· {(() => { const main = mainPuzzleOf(puzzle.id); return main ? `Haupt-Rätsel ${main.number}/${MAIN_PUZZLES.length}${main.total > 1 ? `, Teil ${main.part}/${main.total}` : ""} · ` : ""; })()}{status}</small></h2>
+      <h2>{puzzle.title} <small>· {(() => { const main = engine.mainPuzzleOf(puzzle.id); return main ? `Haupt-Rätsel ${main.number}/${engine.story.mainPuzzles.length}${main.total > 1 ? `, Teil ${main.part}/${main.total}` : ""} · ` : ""; })()}{status}</small></h2>
       {status === "gesperrt" ? <p>Für dieses Rätsel fehlt dir noch etwas. Folge deinem aktuellen Ziel – die Aufgabenliste im Tagebuch (J) zeigt jeden Schritt.</p> : <>
         {hints.map((hint, index) => <p key={index}><b>Hinweis {index + 1}</b>{hint}</p>)}
         <div className="adv-hint-actions">
           {hints.length < HINT_LEVELS && <button className="memory-secondary" data-testid="adv-next-hint" onClick={() => onHint(puzzle.id)}>💡 Hinweis {hints.length + 1}/{HINT_LEVELS} zeigen</button>}
           {puzzle.ui.type !== "world" && puzzle.place === place && <button className="memory-secondary" onClick={() => onOpen(puzzle.id)}>Rätsel öffnen</button>}
-          {canSkip(save, puzzle.id) && <button className="memory-secondary adv-skip" onClick={() => onSkip(puzzle.id)}>Rätsel überspringen</button>}
+          {engine.canSkip(save, puzzle.id) && <button className="memory-secondary adv-skip" onClick={() => onSkip(puzzle.id)}>Rätsel überspringen</button>}
         </div>
         <small>Hinweise sind freiwillig und kosten nichts: Stufe 1 gibt eine Richtung, Stufe 2 einen konkreten Tipp, Stufe 3 die Lösung. Nach mehreren Fehlversuchen kannst du ein Rätsel auch überspringen.</small>
       </>}
@@ -180,26 +188,8 @@ export function HintPanel({ save, place, onHint, onSkip, onOpen, onClose }: { sa
     <div className="journal-bottom"><button className="memory-primary" onClick={onClose}>Zurück ins Spiel</button></div>
   </dialog>;
 }
-export const puzzleTitle = (id: string) => puzzleById(id)?.title ?? "Rätsel";
 
 /* ----------------------------------------------------------- Cutscenes */
-
-/** Elias' message after each restored fragment. The signal bars fill up with every memory; Felice answers in her own words. */
-export function EliasMessage({ message, onReply }: { message: EliasMessageDef; onReply: (wordId: string) => void }) {
-  const ref = useModal();
-  const [sent, setSent] = useState<string | null>(null);
-  const reply = useRef(onReply);
-  useEffect(() => { reply.current = onReply; });
-  // The answer stays visible as a sent bubble for a moment before the game continues.
-  useEffect(() => { if (!sent) return; const timer = window.setTimeout(() => reply.current(sent), 1400); return () => window.clearTimeout(timer); }, [sent]);
-  return <dialog ref={ref} className="adv-message" data-testid="adv-elias-message" data-signal={message.signal} onCancel={event => { event.preventDefault(); onReply(sent ?? message.replies[0]); }}>
-    <div className="adv-phone"><header><span>Elias</span><small>jetzt · {message.status} <i className="adv-signal" aria-label={`Signal ${message.signal} von 4`}>{[1, 2, 3, 4].map(bar => <b key={bar} className={bar <= message.signal ? "is-on" : ""}/>)}</i></small></header>
-      {message.bubbles.map((text, index) => <p key={index} className={`adv-bubble${message.signal < 3 && index === 1 ? " is-glitchy" : ""}`}>{text}</p>)}
-      {sent ? <p className="adv-bubble is-mine" role="status">{WORDS[sent]?.quote}</p>
-        : <div className="adv-replies">{message.replies.map((id, index) => <button key={id} className={index === 0 ? "memory-primary" : "memory-secondary"} data-reply={id} autoFocus={index === 0} onClick={() => setSent(id)}>{WORDS[id]?.label}</button>)}</div>}
-    </div>
-  </dialog>;
-}
 
 /** Shown when a memory fragment comes back: the Blender-rendered fragment spins, then flies up to the HUD. */
 export function RewardBurst({ title, symbol, main, fragment, reduced }: { title: string; symbol: string; main?: string; fragment: boolean; reduced: boolean }) {
@@ -214,8 +204,9 @@ export function ShadowGlitch({ reduced }: { reduced: boolean }) {
   return <div className="adv-glitch" aria-hidden="true"><i/><i/><i/></div>;
 }
 
-export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean }) {
+export function AdventureCredits({ onDone, playSeconds, words, reduced, ending: chosen }: { onDone: () => void; playSeconds: number; words: { id: string; quote: string }[]; reduced: boolean; ending?: StoryEnding }) {
   const ref = useModal();
+  const { story } = useAdventureEngine(), ending = chosen ?? story.ending;
   const [stage, setStage] = useState<"words" | "letter" | "credits">(words.length ? "words" : "letter");
   const card = useRef<HTMLElement>(null);
   const roll = useRef<HTMLDivElement>(null);
@@ -253,19 +244,19 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
       <small>Unterwegs hast du gesagt</small>
       <h1 id="adv-words-title">Deine Worte</h1>
       <ul>{words.map((word, index) => <li key={word.id} style={{ animationDelay: `${index * 0.35}s` }}>„{word.quote}“</li>)}</ul>
-      <p className="adv-words-last">Und am Ende: „Weil wir zusammengehören.“</p>
-      <button className="memory-primary" onClick={() => setStage("letter")}>{"Elias' Brief lesen"}</button>
+      <p className="adv-words-last">{ending.lastWords}</p>
+      <button className="memory-primary" onClick={() => setStage("letter")}>{ending.letter.button}</button>
     </article> : stage === "letter" ? <article ref={card} className="adv-letter-card" aria-labelledby="adv-letter-title" data-testid="adv-letter">
-      <div className="journal-duo" aria-hidden="true"><CharacterArt id="felice"/><CharacterArt id="elias"/></div>
-      <h1 id="adv-letter-title">Für Felice</h1>
-      {LOVE_LETTER.map((paragraph, index) => <p key={index} className={index === LOVE_LETTER.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
-      <button className="memory-primary" onClick={() => setStage("credits")}>Das bleibt ♥</button>
+      <div className="journal-duo" aria-hidden="true">{(ending.letter.figures ?? ["felice", "elias"]).map(id => <CharacterArt key={id} id={id}/>)}</div>
+      <h1 id="adv-letter-title">{ending.letter.title}</h1>
+      {ending.letter.paragraphs.map((paragraph, index) => <p key={index} className={index === ending.letter.paragraphs.length - 1 ? "adv-signature" : undefined}>{paragraph}</p>)}
+      <button className="memory-primary" onClick={() => setStage("credits")}>{ending.letter.close}</button>
     </article> : <section ref={card} className={`adv-roll${animated ? " is-animated" : ""}`} aria-label="Abspann">
       <div ref={roll} className="adv-roll-inner" data-testid="adv-roll" tabIndex={0} onWheel={stop} onTouchStart={stop} onKeyDown={stop}>
-        <h1>Felice × Elias</h1><h2>Die verlorenen Erinnerungen</h2>
-        {CREDITS.map(entry => <p key={entry.role}><small>{entry.role}</small>{entry.names}</p>)}
+        <h1>{story.byline}</h1><h2>{story.title}</h2>
+        {ending.credits.map(entry => <p key={entry.role}><small>{entry.role}</small>{entry.names}</p>)}
         <p data-testid="adv-credits-time"><small>Eure Spielzeit</small>{formatPlayTime(playSeconds)}</p>
-        <p className="adv-roll-end">Unsere Geschichte ist noch lange nicht zu Ende. ❤️</p>
+        <p className="adv-roll-end">{ending.closing}</p>
       </div>
       <div className="adv-roll-foot"><button className="memory-primary" onClick={onDone}>Abenteuer abschließen</button></div>
     </section>}
@@ -277,9 +268,29 @@ export function AdventureCredits({ onDone, playSeconds, words, reduced }: { onDo
 /** Small pixel props for the adventure's hotspots, drawn in the 24 × 24 grid of SceneArt. */
 export function AdventureProp({ art }: { art: string }) {
   const kind = art.replace("adv:", "");
+  if (kind === "window") return <svg className="adv-prop adv-prop-window" viewBox="0 0 48 92" shapeRendering="crispEdges" aria-hidden="true">{OPEN_WINDOW}</svg>;
+  // Painted objects (a lamp, a well, a gate) need no prop: only the marker and the name show.
+  if (kind === "none") return null;
   if (kind === "shadow") return <svg className="adv-shadow-figure" viewBox="0 0 40 60" shapeRendering="crispEdges" aria-hidden="true"><path d="M14 4h12v4h4v10h-2v6h4v6h4v14h-4v12h-4v4H12v-4H8V44H4V30h4v-6h4v-6h-2V8h4Z" fill="#160f26" opacity=".92"/><path d="M8 52h-4v4h4zm28 0h-4v4h4zM20 56h-4v4h4z" fill="#160f26" opacity=".5"/><rect x="15" y="12" width="3" height="2" fill="#c9b6ff"/><rect x="22" y="12" width="3" height="2" fill="#c9b6ff"/></svg>;
   return <svg className={`adv-prop adv-prop-${kind}`} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">{PROPS[kind] ?? PROPS.spark}</svg>;
 }
+/**
+ * The painted bedroom window, opened: 1 unit = 0.25 % of the room, the box spans x .205–.325 and y .52–.75
+ * (anchored at its bottom centre, see BEDROOM_WINDOW). Behind the lower pane the night shows; the pane swings into the room.
+ */
+const OPEN_WINDOW = <>
+  <rect x="6" y="50" width="9" height="28" fill="#0c1330"/>
+  <rect x="6" y="50" width="9" height="9" fill="#172453"/>
+  <rect x="8" y="53" width="1" height="1" fill="#f3f0dc"/><rect x="13" y="57" width="1" height="1" fill="#cfd8ff"/><rect x="9" y="69" width="1" height="1" fill="#f3f0dc"/>
+  <rect x="11" y="62" width="3" height="3" fill="#ffd98a" opacity=".35"/><rect x="12" y="63" width="1" height="1" fill="#ffe7b0"/>
+  <rect x="6" y="72" width="9" height="6" fill="#1a2a1f"/><rect x="7" y="71" width="3" height="2" fill="#24382a"/>
+  {/* The lower sash swings into the room around its hinge at the bottom of the window (about 50°). As in the painting,
+      the wall's height runs along x, so the hinge is the short edge at y 78 and the free edge moves up and to the right. */}
+  <path d="M6 78H15L37 59H28Z" fill="#c4dcf2" fillOpacity=".55" stroke="#3a2416" strokeWidth="2.2" strokeLinejoin="miter"/>
+  <path d="M10.5 78 32.5 59" stroke="#3a2416" strokeWidth="1.2"/>
+  <path d="M9 75.5 14 71.2M27 63.5 31 60.1" stroke="#f4faff" strokeOpacity=".8" strokeWidth="1.1"/>
+  <rect x="35" y="58" width="3" height="3" fill="#d8b46a" stroke="#3a2416" strokeWidth=".6"/>
+</>;
 const PROPS: Record<string, ReactNode> = {
   letter: <><rect x="3" y="6" width="18" height="13" fill="#efe1c2" stroke="#6b5338"/><path d="M3 6l9 7 9-7" fill="none" stroke="#6b5338"/><rect x="10" y="11" width="4" height="4" fill="#6d4fb0"/></>,
   mirror: <><rect x="6" y="2" width="12" height="16" rx="5" fill="#a9c3c9" stroke="#76624a" strokeWidth="2"/><path d="M9 7l6 6M15 7l-6 6" stroke="#5b4592" strokeWidth="1.5"/><rect x="10" y="18" width="4" height="4" fill="#76624a"/></>,
@@ -304,4 +315,14 @@ const PROPS: Record<string, ReactNode> = {
   pedestal: <><rect x="2" y="9" width="5" height="12" fill="#5a4b88"/><rect x="9" y="7" width="6" height="14" fill="#6f5fa0"/><rect x="17" y="9" width="5" height="12" fill="#5a4b88"/><rect x="3" y="6" width="3" height="3" fill="#ffe2a0"/><rect x="10" y="4" width="4" height="3" fill="#ffe2a0"/><rect x="18" y="6" width="3" height="3" fill="#ffe2a0"/></>,
   chocolate: <><rect x="3" y="7" width="18" height="11" fill="#6b3a24" stroke="#3a1f12"/><rect x="3" y="7" width="7" height="11" fill="#c9a24a"/><path d="M13 7v11M17 7v11M10 12h11" stroke="#4a2716"/></>,
   spark: <><path d="M12 2l2 7 7 3-7 3-2 7-2-7-7-3 7-3z" fill="#ffe2a0"/><rect x="11" y="11" width="2" height="2" fill="#fff8e0"/></>,
+  // „Jenseits der Zeit“
+  glass: <><path d="M8 8h8l-1 13H9Z" fill="#cfe6f2" fillOpacity=".75" stroke="#6f8a96"/><rect x="9" y="13" width="6" height="7" fill="#8ec5e0" opacity=".8"/></>,
+  paws: <g fill="#bfe8ff" opacity=".9"><rect x="3" y="15" width="3" height="3"/><rect x="2" y="13" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="11" y="10" width="3" height="3"/><rect x="10" y="8" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="14" y="8" width="1" height="1"/><rect x="18" y="5" width="3" height="3"/><rect x="17" y="3" width="1" height="1"/><rect x="19" y="2" width="1" height="1"/><rect x="21" y="3" width="1" height="1"/></g>,
+  eyes: <><rect x="2" y="9" width="20" height="8" fill="#0b0a12" opacity=".85"/><rect x="6" y="11" width="4" height="3" fill="#f1a83a"/><rect x="14" y="11" width="4" height="3" fill="#f1a83a"/><rect x="7" y="11" width="1" height="1" fill="#fff4cf"/><rect x="15" y="11" width="1" height="1" fill="#fff4cf"/></>,
+  floorlamp: <><path d="M7 2h10l2 7H5Z" fill="#f2d28f" stroke="#7a5a32"/><rect x="11" y="9" width="2" height="12" fill="#5d4630"/><rect x="7" y="21" width="10" height="2" fill="#5d4630"/></>,
+  sigil: <><circle cx="12" cy="12" r="9" fill="none" stroke="#ffe2a0" strokeWidth="1.2"/><path d="M7 9l1 2h2l-1.5 1.2.5 2-2-1.2-2 1.2.5-2L4 11h2Z" fill="#ffe2a0"/><path d="M14 6a3 3 0 1 0 2 5 2.4 2.4 0 1 1-2-5Z" fill="#cfd8ff"/><circle cx="12" cy="17" r="2" fill="#ffc46b"/></>,
+  portal: <><ellipse cx="12" cy="12" rx="8" ry="10" fill="#6d4fb0" opacity=".55"/><ellipse cx="12" cy="12" rx="5" ry="7" fill="#c9b6ff" opacity=".6"/><path d="M12 4v3M12 17v3M5 12h2M17 12h2" stroke="#fff4cf"/></>,
+  cup: <><path d="M6 10h10v7a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3Z" fill="#e8dcc6" stroke="#7a6a52"/><path d="M16 12h2v3h-2" fill="none" stroke="#7a6a52"/><path d="M9 10l2 5-2 5M13 10l-1 4 2 6" stroke="#7a6a52" strokeWidth=".8" fill="none"/></>,
+  seed: <><path d="M6 14h12l-2 8H8Z" fill="#a8643c" stroke="#5d3720"/><rect x="5" y="13" width="14" height="2" fill="#c47a4a"/><rect x="11" y="11" width="2" height="2" fill="#5d4630"/></>,
+  star: <><path d="M12 3l2 6 6 1-5 4 2 6-5-3-5 3 2-6-5-4 6-1z" fill="#fff1b8"/><circle cx="12" cy="12" r="10" fill="#fff1b8" opacity=".18"/></>,
 };

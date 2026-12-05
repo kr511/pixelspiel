@@ -1,6 +1,6 @@
 import { memo, useId, useState, type CSSProperties } from "react";
 import { SceneArt, PersonArt, DogArt } from "./SceneArt";
-import { CHARACTER_GRAPHICS, REST_GRAPHICS, POSE_ATLASES, SPRITE_FRAMES, SCENE_GRAPHICS, bodyScale, characterGraphic, sceneBackground, foregroundPath, type SpriteRect } from "./graphics";
+import { CHARACTER_GRAPHICS, REST_GRAPHICS, POSE_ATLASES, SOLO_FIGURES, SPRITE_FRAMES, SCENE_GRAPHICS, bodyScale, characterGraphic, sceneBackground, foregroundPath, type SpriteRect } from "./graphics";
 import { neighborFrame } from "./graphics07";
 import type { Place } from "./story";
 import type { Season } from "./day";
@@ -29,21 +29,40 @@ export const WorldBackdrop = memo(function WorldBackdrop({ place, season }: { pl
   </>;
 });
 
+/**
+ * Felice and Elias seated with their back to the viewer (at a desk or the vanity): the back frame of their own
+ * pixel atlas, cut at the hem of the hoodie. Stool and body hide the legs, so it stays the same figure as when walking.
+ */
+export const SEATED_BACK_CROP = .64;
+
 export function CharacterArt({ id, portrait = false, direction = "front", walking = false, frame = 0, pose = "standing" }: { id: string; portrait?: boolean; direction?: "front" | "left" | "back" | "right"; walking?: boolean; frame?: number; pose?: "standing" | "sitting" | "lying" }) {
   const graphic = characterGraphic(id);
   const spec = portrait ? graphic.portrait : graphic;
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const solo = SOLO_FIGURES[id];
+  if (solo && failedSource !== solo.sheet) {
+    // One painted image, feet on the baseline; it faces left, so walking right mirrors it.
+    const height = 132 * bodyScale(id), width = solo.size[0] / solo.size[1] * height;
+    return <svg className={`character-art character-${pose} character-solo character-${id}${walking ? " is-walking" : ""}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-sheet={solo.sheet} data-direction={direction} data-frame={walking ? frame : 0} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
+      {/* The group carries the walking hop (CSS); the mirroring stays on the image itself. */}
+      <g className="solo-body"><image href={assetUrl(solo.sheet)} x={50 - width / 2} y={140 - height} width={width} height={height} preserveAspectRatio="none" transform={direction === "right" ? "translate(100 0) scale(-1 1)" : undefined} onError={() => setFailedSource(solo.sheet)}/></g>
+    </svg>;
+  }
   const column = !portrait && (id === "elias" || id === "felice") ? ["front","left","back","right"].indexOf(direction) : spec.column;
   const duo = id === "felice" || id === "elias";
-  const resting = !portrait && pose !== "standing" && id !== "dog";
+  const atlas = SPRITE_FRAMES[spec.sheet];
+  const seatedBack = !portrait && duo && pose === "sitting" && direction === "back" && Boolean(atlas);
+  const resting = !portrait && pose !== "standing" && id !== "dog" && !seatedBack;
   const neighbor = !portrait && !resting && !duo && id !== "dog" ? neighborFrame(spec.column, spec.row, direction, walking ? frame : 0, (spec as { variant?: number }).variant) : null;
   const sheet = resting ? duo ? REST_GRAPHICS.sheet : "/characters/neighbors-poses-v065.webp" : neighbor?.sheet ?? spec.sheet;
   if (failedSource === sheet) return <span className={`character-fallback fallback-pose-${pose}`}>{id === "dog" ? <DogArt/> : <PersonArt variant={id}/>}</span>;
-  const atlas = SPRITE_FRAMES[spec.sheet];
   if (!portrait && (atlas || resting || neighbor)) {
     const npcAtlas = POSE_ATLASES["/characters/neighbors-poses-v065.webp"];
     let rect: SpriteRect;
-    if (resting && duo) {
+    if (seatedBack) {
+      const back = atlas.frames[0][column];
+      rect = [back[0], back[1], back[2], Math.round(back[3] * SEATED_BACK_CROP)];
+    } else if (resting && duo) {
       const seated = id === "elias" ? REST_GRAPHICS.eliasSeated : REST_GRAPHICS.feliceSeated;
       const lying = id === "elias" ? REST_GRAPHICS.eliasLying : REST_GRAPHICS.feliceLying;
       rect = pose === "lying" ? lying : seated;
@@ -57,9 +76,9 @@ export function CharacterArt({ id, portrait = false, direction = "front", walkin
     }
     const size = resting ? [1254,1254] : neighbor?.size ?? atlas.size;
     // Body height scales around the feet; taller figures may reach above the box.
-    const height = (pose === "sitting" ? 108 : pose === "lying" ? 125 : 132) * (pose === "lying" ? 1 : bodyScale(id));
+    const height = seatedBack ? 132 * bodyScale(id) * SEATED_BACK_CROP : (pose === "sitting" ? 108 : pose === "lying" ? 125 : 132) * (pose === "lying" ? 1 : bodyScale(id));
     const width = rect[2] / rect[3] * height;
-    return <svg key={sheet} className={`character-art character-${pose}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-frame={walking ? frame : 0} data-direction={direction} data-sheet={sheet} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
+    return <svg key={sheet} className={`character-art character-${pose}${seatedBack ? " character-seated-back" : ""}`} viewBox="0 0 100 140" style={{ overflow: "visible" }} data-frame={walking ? frame : 0} data-direction={direction} data-sheet={sheet} data-body-scale={bodyScale(id).toFixed(3)} aria-hidden="true">
       <g transform={neighbor?.mirror ? "translate(100 0) scale(-1 1)" : undefined}>
       <svg x={50-width/2} y={140-height} width={width} height={height} viewBox={rect.join(" ")} overflow="hidden">
         <image href={assetUrl(sheet)} width={size[0]} height={size[1]} onError={() => setFailedSource(sheet)}/>

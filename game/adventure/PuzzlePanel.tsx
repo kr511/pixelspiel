@@ -1,27 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AdventureSave } from "./core";
-import { MAIN_PUZZLES, mainPuzzleOf, puzzleById, type PuzzleUI } from "./content";
-import { HINT_LEVELS, canSkip, hintsShown, puzzleStatus } from "./engine";
+import type { PuzzleUI } from "./story-def";
+import { HINT_LEVELS } from "./engine";
+import { useAdventureEngine } from "./engine-context";
+import { worldAudio } from "../audio";
 
 type Props = {
   save: AdventureSave; id: string; blocked: boolean;
   onSubmit: (answer: unknown) => { ok: boolean; feedback: string };
   onHint: () => void; onSkip: () => void; onClose: () => void;
 };
-const KIND_LABEL = { code: "Codeschloss", pattern: "Musterrätsel", combination: "Kombinationsrätsel", sequence: "Reihenfolge", deduction: "Deduktion", switch: "Schalterrätsel", heart: "Herzensfrage" } as const;
+const KIND_LABEL = { code: "Codeschloss", pattern: "Musterrätsel", combination: "Kombinationsrätsel", sequence: "Reihenfolge", deduction: "Deduktion", switch: "Schalterrätsel", heart: "Herzensfrage", melody: "Melodie", path: "Weg" } as const;
 
 /** One modal for every puzzle type. Inputs are buttons, so keyboard, mouse and touch work alike. */
 export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClose }: Props) {
-  const puzzle = puzzleById(id)!;
+  const engine = useAdventureEngine();
+  const puzzle = engine.puzzleById(id)!;
   const dialog = useRef<HTMLDialogElement>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { const node = dialog.current; if (node && !node.open) node.showModal(); return () => { if (node?.open) node.close(); }; }, []);
-  const hints = hintsShown(save, id);
-  const status = puzzleStatus(save, id);
+  const hints = engine.hintsShown(save, id);
+  const status = engine.puzzleStatus(save, id);
   const record = save.puzzles[id];
-  const main = mainPuzzleOf(id);
+  const main = engine.mainPuzzleOf(id);
   function submit(answer: unknown) {
     if (blocked) return;
     const result = onSubmit(answer);
@@ -29,7 +32,7 @@ export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClo
   }
   return <dialog ref={dialog} className="story-modal adv-modal adv-puzzle" data-testid="adv-puzzle" data-puzzle={id} aria-labelledby="adv-puzzle-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <header className="adv-modal-head">
-      <div><small data-testid="adv-main-label">{[main ? `Haupt-Rätsel ${main.number}/${MAIN_PUZZLES.length} · ${main.genre}${main.total > 1 ? ` · Teil ${main.part}/${main.total}` : ""}` : KIND_LABEL[puzzle.kind], status === "gelöst" ? "gelöst" : record?.failures ? `${record.failures} Fehlversuch${record.failures === 1 ? "" : "e"}` : null].filter(Boolean).join(" · ")}</small><h1 id="adv-puzzle-title">{puzzle.title}</h1></div>
+      <div><small data-testid="adv-main-label">{[main ? `Haupt-Rätsel ${main.number}/${engine.story.mainPuzzles.length} · ${main.genre}${main.total > 1 ? ` · Teil ${main.part}/${main.total}` : ""}` : KIND_LABEL[puzzle.kind], status === "gelöst" ? "gelöst" : record?.failures ? `${record.failures} Fehlversuch${record.failures === 1 ? "" : "e"}` : null].filter(Boolean).join(" · ")}</small><h1 id="adv-puzzle-title">{puzzle.title}</h1></div>
       <button className="modal-close" aria-label="Rätsel schließen" onClick={onClose}>×</button>
     </header>
     <p className="adv-prompt">{puzzle.prompt}</p>
@@ -40,7 +43,7 @@ export function PuzzlePanel({ save, id, blocked, onSubmit, onHint, onSkip, onClo
       {hints.map((hint, index) => <p key={index}><b>Hinweis {index + 1}</b>{hint}</p>)}
       <div className="adv-hint-actions">
         {hints.length < HINT_LEVELS && <button className="memory-secondary" onClick={onHint} disabled={blocked}>💡 Hinweis {hints.length + 1}/{HINT_LEVELS}</button>}
-        {canSkip(save, id) && <button className="memory-secondary adv-skip" onClick={onSkip} disabled={blocked}>Rätsel überspringen</button>}
+        {engine.canSkip(save, id) && <button className="memory-secondary adv-skip" onClick={onSkip} disabled={blocked}>Rätsel überspringen</button>}
       </div>
     </section>
   </dialog>;
@@ -54,7 +57,87 @@ function PuzzleInput({ ui, disabled, onSubmit }: { ui: PuzzleUI; disabled: boole
   if (ui.type === "questions") return <QuestionInput questions={ui.questions} submit={ui.submit} disabled={disabled} onSubmit={onSubmit}/>;
   if (ui.type === "truth") return <TruthInput statements={ui.statements} disabled={disabled} onSubmit={onSubmit}/>;
   if (ui.type === "switch") return <SwitchInput ui={ui} disabled={disabled} onSubmit={onSubmit}/>;
+  if (ui.type === "melody") return <MelodyInput ui={ui} disabled={disabled} onSubmit={onSubmit}/>;
+  if (ui.type === "stream") return <StreamInput ui={ui} disabled={disabled} onSubmit={onSubmit}/>;
   return null;
+}
+
+/**
+ * Listen and play back. The bells of a round light up and sound one after another; then the player taps them.
+ * A wrong bell is reported (it counts as a try) and the round plays again. After the last round the whole melody is submitted.
+ */
+function MelodyInput({ ui, disabled, onSubmit }: { ui: Extract<PuzzleUI, { type: "melody" }>; disabled: boolean; onSubmit: (answer: unknown) => void }) {
+  const [round, setRound] = useState(0);
+  const [played, setPlayed] = useState<string[]>([]);
+  const [done, setDone] = useState<string[][]>([]);
+  const [lit, setLit] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const timers = useRef<number[]>([]);
+  const bell = (id: string) => ui.bells.find(entry => entry.id === id)!;
+  function ring(id: string) { setLit(id); worldAudio.tone(bell(id).note); timers.current.push(window.setTimeout(() => setLit(current => current === id ? null : current), 380)); }
+  function listen(index = round) {
+    timers.current.forEach(window.clearTimeout); timers.current = [];
+    setListening(true); setPlayed([]);
+    ui.rounds[index].forEach((id, step) => timers.current.push(window.setTimeout(() => ring(id), 450 + step * 620)));
+    timers.current.push(window.setTimeout(() => setListening(false), 450 + ui.rounds[index].length * 620));
+  }
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  function tap(id: string) {
+    if (disabled || listening) return;
+    ring(id);
+    const next = [...played, id], target = ui.rounds[round];
+    if (target[next.length - 1] !== id) { onSubmit([...done, next]); timers.current.push(window.setTimeout(() => listen(), 900)); return; }
+    if (next.length < target.length) { setPlayed(next); return; }
+    const finished = [...done, next];
+    if (round + 1 >= ui.rounds.length) { setPlayed(next); onSubmit(finished); return; }
+    setDone(finished); setPlayed([]); setRound(round + 1);
+    timers.current.push(window.setTimeout(() => listen(round + 1), 900));
+  }
+  return <div className="adv-melody" data-round={round + 1}>
+    <p className="adv-melody-status" aria-live="polite">{listening ? `Hör zu … (Melodie ${round + 1}/${ui.rounds.length})` : `Melodie ${round + 1}/${ui.rounds.length} · ${played.length}/${ui.rounds[round].length} Töne`}</p>
+    <div className="adv-bells">{ui.bells.map(entry => <button key={entry.id} data-bell={entry.id} className={lit === entry.id ? "is-lit" : ""} style={{ "--bell": entry.color } as CSSProperties} disabled={disabled} aria-label={`Glocke ${entry.label}`} onClick={() => tap(entry.id)}><i aria-hidden="true"/>{entry.label}</button>)}</div>
+    <div className="adv-row"><button className="memory-secondary" data-testid="adv-melody-listen" disabled={disabled || listening} onClick={() => listen()}>{played.length || round || done.length ? "Noch einmal anhören" : "Anhören"}</button></div>
+  </div>;
+}
+
+/**
+ * Crossing the frozen stream. Stones exist only in one time (or in both). The hourglass switches the whole stream;
+ * standing on a stone that does not exist in the other time, Felice falls in. Reaching the far bank submits the steps.
+ */
+function StreamInput({ ui, disabled, onSubmit }: { ui: Extract<PuzzleUI, { type: "stream" }>; disabled: boolean; onSubmit: (answer: unknown) => void }) {
+  type Time = "past" | "future";
+  const [time, setTime] = useState<Time>("past");
+  const [steps, setSteps] = useState<{ time: Time; column: number }[]>([]);
+  const [splash, setSplash] = useState(false);
+  const here = steps.length ? steps[steps.length - 1] : null;
+  const exists = (row: number, column: number, at: Time) => { const stone = ui.stones[row]?.[column]; return stone === "both" || stone === at; };
+  function fall(attempt: { time: Time; column: number }[]) { onSubmit(attempt); setSplash(true); setSteps([]); setTime("past"); window.setTimeout(() => setSplash(false), 900); }
+  function switchTime() {
+    if (disabled) return;
+    const next: Time = time === "past" ? "future" : "past";
+    if (here && !exists(steps.length - 1, here.column, next)) { fall([...steps, { time: next, column: here.column }]); return; }
+    setTime(next);
+  }
+  function step(column: number) {
+    if (disabled) return;
+    const row = steps.length, attempt = [...steps, { time, column }];
+    if (!exists(row, column, time)) { fall(attempt); return; }
+    setSteps(attempt);
+    if (attempt.length === ui.stones.length) onSubmit(attempt);
+  }
+  const rows = ui.stones.map((stones, row) => ({ stones, row })).reverse();
+  return <div className={`adv-stream is-${time}${splash ? " is-splash" : ""}`}>
+    <p className="adv-stream-bank">Ufer · Tempel</p>
+    <div className="adv-stream-rows" role="grid" aria-label="Der stille Bach">{rows.map(({ stones, row }) => <div key={row} role="row" className={row === steps.length ? "is-next" : row < steps.length ? "is-behind" : ""}>
+      {stones.map((stone, column) => {
+        const shown = exists(row, column, time), standing = here && row === steps.length - 1 && here.column === column;
+        return <button key={column} role="gridcell" data-stone={`${row}-${column}`} className={`${shown ? "has-stone" : "is-water"}${stone === "both" ? " is-both" : ""}${standing ? " is-here" : ""}`} disabled={disabled || row !== steps.length} aria-label={`Reihe ${row + 1}, ${ui.columns[column]}: ${shown ? "Stein" : "Wasser"}`} onClick={() => step(column)}>{standing ? "★" : shown ? "" : "≈"}</button>;
+      })}
+    </div>)}</div>
+    <p className="adv-stream-bank">Ufer · Start {steps.length === 0 && "★"}</p>
+    <div className="adv-row"><button className="memory-primary" data-testid="adv-stream-time" disabled={disabled} onClick={switchTime}>⧗ Sanduhr: {time === "past" ? ui.times.past : ui.times.future} → {time === "past" ? ui.times.future : ui.times.past}</button><button className="memory-secondary" disabled={disabled} onClick={() => { setSteps([]); setTime("past"); }}>Zurück ans Ufer</button></div>
+    {splash && <p className="adv-feedback is-wrong" role="status">Platsch! Nasse Füße – zurück ans Ufer.</p>}
+  </div>;
 }
 const Check = ({ disabled, onClick, label = "Prüfen" }: { disabled: boolean; onClick: () => void; label?: string }) => <button className="memory-primary adv-check" data-testid="adv-check" disabled={disabled} onClick={onClick}>{label}</button>;
 

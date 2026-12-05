@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { CHARACTER_GRAPHICS, characterGraphic } from "./graphics";
+import { CHARACTER_GRAPHICS, SOLO_FIGURES, characterGraphic } from "./graphics";
 import { EMOTION_NAMES, portraitSeed, type Emotion } from "./dialogue";
 import { assetUrl } from "./assets";
 
@@ -28,7 +28,7 @@ export function PixelPortrait({ id, emotion = "neutral" }: PixelPortraitProps) {
     <g clipPath={`url(#${clip})`}>
       <path d="M0 0H100V112H0Z" fill={emotion === "love" ? "#59404b" : emotion === "sad" ? "#36444f" : "#394d46"}/>
       <path d="M0 80H100V112H0Z" fill="#293c37"/>
-      {normalized === "shadow" ? <ShadowPortrait/> : normalized === "dog" ? <svg x="3" y="12" width="94" height="100" viewBox="0 0 100 100"><image href={assetUrl(graphic.sheet)} width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg> : normalized === "narrator" ? <NarratorPortrait/> : normalized === "school-bell" ? <BellPortrait/> : <>
+      {SOLO_FIGURES[normalized] ? <svg x="0" y="0" width="100" height="112" viewBox={SOLO_FIGURES[normalized].portrait.join(" ")} preserveAspectRatio="xMidYMid slice" overflow="hidden" data-portrait="solo"><image href={assetUrl(SOLO_FIGURES[normalized].sheet)} width={SOLO_FIGURES[normalized].size[0]} height={SOLO_FIGURES[normalized].size[1]}/></svg> : normalized === "shadow" ? <ShadowPortrait/> : normalized === "dog" ? <svg x="3" y="12" width="94" height="100" viewBox="0 0 100 100"><image href={assetUrl(graphic.sheet)} width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg> : normalized === "narrator" ? <NarratorPortrait/> : normalized === "school-bell" ? <BellPortrait/> : <>
         {known ? <svg x="0" y="0" width="100" height="112" viewBox={portraitFrame} preserveAspectRatio={isFelice ? "xMidYMin meet" : "none"} overflow="hidden"><image href={assetUrl(graphic.sheet)} {...dimensions} preserveAspectRatio="none"/></svg> : <FallbackPortrait seed={seed} skin={skin}/>}
         {/* Faces have real independent eyes, eyebrows and mouths for all eight emotions. */}
         {isFelice ? <FeliceExpression emotion={emotion}/> : isElias ? <EliasExpression emotion={emotion}/> : <g transform="translate(0 -1)" data-face-expression={emotion}>
