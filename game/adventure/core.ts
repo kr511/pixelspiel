@@ -4,17 +4,9 @@ import type { Place, Point } from "../story.ts";
 import type { Emotion } from "../dialogue.ts";
 import type { Reward } from "./story-def.ts";
 
-/* Save slots and chapters of the first story, "Die verlorenen Erinnerungen" (content.ts hands them to the engine). */
-/** The storage key keeps its historic name so saves written by V1.0 are found and migrated. */
-export const ADVENTURE_KEY = "felice-elias.adventure.v1";
-/** Last checkpoint (written after every solved puzzle and chapter change); used when the main save is damaged. */
-export const ADVENTURE_BACKUP_KEY = "felice-elias.adventure.checkpoint";
-/** A damaged save is moved here (never silently deleted) before it is replaced. */
-export const ADVENTURE_DAMAGED_KEY = "felice-elias.adventure.damaged";
+/* Every story brings its own save keys (story.keys) and chapter ids. */
 export const SAVE_VERSION = 2;
 
-export type ChapterId = "prolog" | "radegast" | "schulweg" | "zoerbig" | "weihnachten" | "finale" | "epilog";
-export const CHAPTER_IDS: ChapterId[] = ["prolog", "radegast", "schulweg", "zoerbig", "weihnachten", "finale", "epilog"];
 export type PuzzleKind = "code" | "pattern" | "combination" | "sequence" | "deduction" | "switch" | "heart" | "melody" | "path";
 export type PuzzleStatus = "gesperrt" | "verfügbar" | "aktiv" | "gelöst";
 export type PuzzleRecord = { status: "aktiv" | "gelöst"; failures: number; hints: number; skipped?: boolean };
@@ -47,18 +39,18 @@ export type AdventureSave = {
 export type Choice = { label: string; reply?: Line[]; id?: string };
 export type Line = { speaker: string; text: string; art?: string; emotion?: Emotion; choices?: Choice[] };
 /**
- * What the interface shows after a script: a puzzle, a cutscene, a short shadow glitch, a scene change
+ * What the interface shows after a script: a puzzle, a cutscene, a short glitch, a scene change
  * or a letter to read (`letter`: id in the story's letters; the letter brings its own lines afterwards).
- * "window": the bedroom window bursts open and a letter flutters in; it ends with engine.finishCutscene.
- * "ending": no picture of its own; the story decides at once what follows (engine.finishCutscene), e.g. which ending.
+ * "credits": the closing roll. "ending": no picture of its own; the story decides at once what follows
+ * (engine.finishCutscene), e.g. which ending.
  */
-export type After = { puzzle?: string; cutscene?: "elias-message" | "shadow" | "barrier" | "credits" | "bus" | "window" | "ending"; glitch?: boolean; travel?: Place; minigame?: "targets"; letter?: string };
+export type After = { puzzle?: string; cutscene?: "credits" | "ending"; glitch?: boolean; travel?: Place; letter?: string };
 export type Outcome = { save: AdventureSave; lines: Line[]; after?: After; ok?: boolean };
 
 export const DEFAULT_SETTINGS: AdventureSettings = { textSize: "normal", effects: "full", thoughts: true };
 
-/** A new game; without `start` it begins like "Die verlorenen Erinnerungen" (each engine passes its story's start). */
-export function newAdventure(now = new Date().toISOString(), start: { chapter: string; place: Place } = { chapter: "prolog", place: "bedroom" }): AdventureSave {
+/** A new game at the story's start (each engine passes its story's start). */
+export function newAdventure(now: string, start: { chapter: string; place: Place }): AdventureSave {
   return { version: 2, chapter: start.chapter, place: start.place, position: null, items: [], used: [], evidence: [], conclusions: [], flags: [], fragments: [], puzzles: {}, settings: { ...DEFAULT_SETTINGS }, startedAt: now, completedAt: null, savedAt: null, playSeconds: 0, chapterSeconds: {} };
 }
 
@@ -113,6 +105,4 @@ export function formatPlayTime(seconds: number) {
 }
 export const line = (speaker: string, text: string, emotion?: Emotion, extra: Partial<Line> = {}): Line => ({ speaker, text, ...(emotion ? { emotion } : {}), ...extra });
 export const felice = (text: string, emotion: Emotion = "thoughtful", extra: Partial<Line> = {}) => line("Felice", text, emotion, { art: "felice", ...extra });
-export const shadow = (text: string, extra: Partial<Line> = {}) => line("Der Schatten", text, "neutral", { art: "shadow", ...extra });
 export const narrate = (text: string) => line("Erzählung", text, "neutral");
-export const elias = (text: string, emotion: Emotion = "love", extra: Partial<Line> = {}) => line("Elias", text, emotion, { art: "elias", ...extra });

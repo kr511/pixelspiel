@@ -1,6 +1,14 @@
 # Felice × Elias World
 
-## Neu in V1.0 – Die verlorenen Erinnerungen
+## Neu am 05.12.2026 – Jenseits der Zeit ersetzt Die verlorenen Erinnerungen
+
+**„Jenseits der Zeit“** (BEYOND) ist jetzt das Abenteuer: *Neues Spiel* im Startmenü startet es, *Spiel fortsetzen* lädt den Spielstand. Um 02:17 fällt der verletzte Zeitfuchs Yuki durch Felices Fenster; sie bringt ihn durch Auralis und Veyra zurück nach Elyndra. Vier Kapitel, 14 Rätsel, drei Vertrauensentscheidungen, zwei Enden. Die Chronik **„Unser Jahr“** bleibt unverändert.
+
+- „Die verlorenen Erinnerungen“ ist aus dem Spiel genommen: Inhalte, Cutscenes (Fenster mit Brief, Busfahrt, Elias' Nachricht, Barriere, Schatten), das Zielscheiben-Training und das Erinnerungsarchiv als Ort. Alles liegt weiter in der Git-Historie.
+- Eigener Spielstand `felice-elias.beyond.v1` (plus Checkpoint). Alte Stände unter `felice-elias.adventure.*` bleiben im Browser liegen und werden weder geladen noch gelöscht.
+- Details: [game/beyond/README.md](game/beyond/README.md) (Geschichte) und [game/adventure/README.md](game/adventure/README.md) (Engine, Speichern, Tests)
+
+## V1.0 – Die verlorenen Erinnerungen (bis 05.12.2026)
 
 Ein vollständiges Story-Rätsel-Adventure als neuer Hauptmodus. Elias ist verschwunden, der **Schatten** hält ihn im Erinnerungsarchiv gefangen. Felice löst im **Prolog** ein Escape-Room-Rätsel in ihrer Wohnung und holt in **Radegast**, auf dem **Schulweg**, in **Zörbig** und an **Weihnachten** vier Erinnerungsfragmente zurück. Im **Finale** befreit sie Elias; es folgen eine Dialogszene, ein persönlicher Brief und der Abspann.
 
@@ -9,7 +17,7 @@ Ein vollständiges Story-Rätsel-Adventure als neuer Hauptmodus. Elias ist versc
 - Steuerung: **E** untersuchen · **I** Tasche · **J** Tagebuch · **K** Akte · **H** Hinweis · **Esc** Pause/Hauptmenü
 - Eigener Spielstand `felice-elias.adventure.v1` mit Autosave; die Chronik **„Unser Jahr“** bleibt im Startmenü vollständig spielbar
 
-Aufbau, Rätselliste und Softlock-Schutz: [game/adventure/README.md](game/adventure/README.md)
+Seit dem 05.12.2026 durch „Jenseits der Zeit“ ersetzt (siehe oben).
 
 Version **0.91** erweitert das vorhandene mobile 2D-Pixelspiel zu einer zusammenhängenden Geschichte vom **10.11.2025 bis 02.11.2026**: acht Kapitel, die zwölf vorhandenen Orte plus Spielplatz, Weihnachtsmarkt und Elias’ Zimmer sowie alle vier bestehenden Jahreszeiten.
 
@@ -171,7 +179,7 @@ npm run lint
 npm run build
 ```
 
-Die automatisierten Tests umfassen Kapitel, Speicherstände, Erreichbarkeit, Trefferwertung, Kamera, Grafikzuordnung, Ton, Tagesgrenzen, Hinweiszeiten, Schlafen, Jahreszeiten, Bewegung bei verschiedenen Bildraten, Kollisionen, NPC-Laufwege, Platzreservierungen, alle Freundesposen sowie Felices und Elias' Ruhewege und ergänzte Namen, dazu die komplette Rätselroute des Abenteuers. Browserprüfungen (`scripts/check-game-browser.py`) ergänzen sie um Darstellung und Bedienung.
+Die automatisierten Tests umfassen Kapitel, Speicherstände, Erreichbarkeit, Trefferwertung, Kamera, Grafikzuordnung, Ton, Tagesgrenzen, Hinweiszeiten, Schlafen, Jahreszeiten, Bewegung bei verschiedenen Bildraten, Kollisionen, NPC-Laufwege, Platzreservierungen, alle Freundesposen sowie Felices und Elias' Ruhewege und ergänzte Namen, dazu beide Enden und Zufallsläufe ohne Sackgasse durch das Abenteuer „Jenseits der Zeit“. Browserprüfungen (`scripts/check-game-browser.py`) ergänzen sie um Darstellung und Bedienung.
 
 ## Lokal starten
 
@@ -184,7 +192,8 @@ Danach läuft das Projekt unter `http://127.0.0.1:5173/`.
 ## Projektaufbau
 
 - `game/`: Spiellogik, Steuerung, Kamera und Benutzeroberfläche
-- `game/adventure/`: das Rätsel-Abenteuer
+- `game/adventure/`: die Abenteuer-Engine
+- `game/beyond/`: das Abenteuer „Jenseits der Zeit“
 - `public/rooms/`: Raumgrafiken und Wintervarianten
 - `public/characters/`: Figurenatlanten, Laufanimationen und Porträts
 - `static/`: Einstieg der Vite-App und globale Gestaltung (`globals.css`)

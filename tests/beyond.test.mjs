@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BEYOND } from "../game/beyond/engine.ts";
 import { BEYOND_FRAGMENTS, BEYOND_HOTSPOTS, BEYOND_PUZZLES, DECISIONS, JENSEITS_DER_ZEIT, STREAM_STONES, WELL_ROUNDS, beyondChapter, trust, validCrossing } from "../game/beyond/content.ts";
-import { ADVENTURE } from "../game/adventure/engine.ts";
+import { addPlayTime } from "../game/adventure/core.ts";
 import { adventureSlots } from "../game/adventure/storage.ts";
 import { PLACES, SPAWNS, canWalk } from "../game/story.ts";
 import { SOLO_FIGURES } from "../game/graphics.ts";
@@ -132,15 +132,73 @@ test("Jenseits der Zeit: jede Welt ist begehbar, jeder Hotspot und Ausgang errei
   }
 });
 
-test("Jenseits der Zeit: eigener Spielstand neben „Die verlorenen Erinnerungen“", () => {
-  const map = new Map(), storage = { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key) };
-  const one = adventureSlots(ADVENTURE), two = adventureSlots(BEYOND);
-  one.write(storage, ADVENTURE.newAdventure(NOW), { checkpoint: true, now: NOW });
-  two.write(storage, trusting.finish(BEYOND.newAdventure(NOW)).save, { checkpoint: true, now: NOW });
-  assert.equal(one.load(storage).save.chapter, "prolog");
-  assert.equal(two.load(storage).save.chapter, "epilog");
-  assert.equal(map.size, 4, "je ein Haupt- und Checkpoint-Platz pro Geschichte");
-  assert.deepEqual([...map.keys()].filter(key => key.includes("beyond")).sort(), ["felice-elias.beyond.checkpoint", "felice-elias.beyond.v1"]);
-  // A save standing in a world of the other story is rejected, not silently moved.
-  assert.throws(() => ADVENTURE.parseAdventure(JSON.stringify({ ...BEYOND.newAdventure(NOW), place: "auralis" })), /Unbekannter Ort/);
+/* ------------------------------------------------------------ Speicherstand */
+
+const memoryStorage = (initial = {}) => { const map = new Map(Object.entries(initial)); return { map, getItem: key => map.has(key) ? map.get(key) : null, setItem: (key, value) => { map.set(key, String(value)); }, removeItem: key => { map.delete(key); } }; };
+/** Goal-directed play from a new game until the story reaches `chapter`. */
+const playUntil = chapter => { let save = trusting.start(BEYOND.newAdventure(NOW)); while (BEYOND.chapterOf(save) !== chapter) save = trusting.nextMove(save).run(); return save; };
+
+test("Jenseits der Zeit: speichert nur unter eigenen Schlüsseln – ein Stand des früheren Abenteuers bleibt liegen", () => {
+  // „Die verlorenen Erinnerungen“ (bis 05.12.2026) speicherte unter felice-elias.adventure.*; solche Stände werden weder gelesen noch gelöscht.
+  const old = JSON.stringify({ version: 2, chapter: "radegast", place: "radegast" });
+  const storage = memoryStorage({ "felice-elias.adventure.v1": old });
+  const slots = adventureSlots(BEYOND);
+  assert.equal(slots.load(storage).state, "new", "der alte Stand ist kein Spielstand von „Jenseits der Zeit“");
+  slots.write(storage, trusting.finish(BEYOND.newAdventure(NOW)).save, { checkpoint: true, now: NOW });
+  assert.equal(slots.load(storage).save.chapter, "epilog");
+  assert.deepEqual([...storage.map.keys()].sort(), ["felice-elias.adventure.v1", "felice-elias.beyond.checkpoint", "felice-elias.beyond.v1"]);
+  assert.equal(storage.getItem("felice-elias.adventure.v1"), old, "alter Stand unverändert");
+  // A save standing in a place outside the story is rejected, not silently moved.
+  assert.throws(() => BEYOND.parseAdventure(JSON.stringify({ ...BEYOND.newAdventure(NOW), place: "radegast" })), /Unbekannter Ort/);
+});
+
+test("Jenseits der Zeit: Speicherstand – strenge Prüfung, Reparatur und Positionsprüfung", () => {
+  const fresh = BEYOND.newAdventure(NOW);
+  for (const raw of ["broken", "null", "[]", JSON.stringify({ ...fresh, version: 3 }), JSON.stringify({ ...fresh, place: "toString" }), JSON.stringify({ ...fresh, items: ["<script>"] }), JSON.stringify({ ...fresh, puzzles: { "j-licht": { status: "?", failures: 0, hints: 0 } } }), JSON.stringify({ ...fresh, puzzles: { "j-licht": { status: "aktiv", failures: 0, hints: 9 } } }), JSON.stringify({ ...fresh, position: { x: 4, y: 1 } })]) assert.throws(() => BEYOND.parseAdventure(raw), raw.slice(0, 40));
+  const empty = BEYOND.parseAdventure(null);
+  assert.equal(empty.version, 2); assert.equal(empty.chapter, "nacht"); assert.equal(empty.place, "bedroom"); assert.equal(empty.playSeconds, 0);
+  // A save that marks the light signs solved but lost their rewards (interrupted write) is repaired.
+  const repaired = BEYOND.parseAdventure(JSON.stringify({ ...fresh, puzzles: { "j-licht": { status: "gelöst", failures: 0, hints: 0 } } }));
+  assert.ok(repaired.flags.includes("sigil-solved")); assert.ok(repaired.evidence.includes("ev-zeichen"));
+  // The stored chapter is never trusted.
+  assert.equal(BEYOND.parseAdventure(JSON.stringify({ ...fresh, chapter: "elyndra" })).chapter, "nacht");
+  assert.equal(BEYOND.parseAdventure(JSON.stringify({ ...fresh, position: { x: .01, y: .01 } })).position, null, "Position in einer Wand fällt auf den Eingang zurück");
+  const spot = { ...SPAWNS.bedroom };
+  assert.deepEqual(BEYOND.parseAdventure(JSON.stringify({ ...fresh, position: spot })).position, spot, "Position bleibt erhalten");
+  assert.equal(BEYOND.parseAdventure(JSON.stringify({ ...fresh, settings: { textSize: "large", effects: "reduced", thoughts: false } })).settings.textSize, "large");
+  // Play time is kept per chapter.
+  const timed = BEYOND.parseAdventure(JSON.stringify(addPlayTime(addPlayTime(fresh, 90, "nacht"), 30, "auralis")));
+  assert.equal(timed.playSeconds, 120); assert.equal(timed.chapterSeconds.nacht, 90);
+});
+
+test("Jenseits der Zeit: Hauptslot, Checkpoint, beschädigte Stände und gesperrter Speicher", () => {
+  const { main, checkpoint, damaged: aside } = BEYOND.story.keys;
+  const slots = adventureSlots(BEYOND);
+  const storage = memoryStorage();
+  assert.equal(slots.load(storage).state, "new");
+  assert.equal(slots.write(storage, BEYOND.newAdventure(NOW), { now: NOW }).ok, true);
+  assert.equal(storage.getItem(checkpoint), null, "ohne Checkpoint nur der Hauptslot");
+  const loaded = slots.load(storage);
+  assert.equal(loaded.state, "ok"); assert.equal(loaded.save.savedAt, NOW);
+  // Chapter 2 reached: checkpoint.
+  const auralis = playUntil("auralis");
+  slots.write(storage, auralis, { checkpoint: true, now: "2026-12-03T02:40:00.000Z" });
+  assert.equal(JSON.parse(storage.getItem(checkpoint)).chapter, "auralis");
+  // A half-written main save is detected; the checkpoint is offered and the damaged text is kept aside.
+  storage.setItem(main, "{\"version\":2,\"place\":\"aural");
+  const damaged = slots.load(storage);
+  assert.equal(damaged.state, "damaged"); assert.equal(damaged.recovered.chapter, "auralis"); assert.equal(BEYOND.chapterOf(damaged.save), "auralis");
+  slots.setAsideDamaged(storage);
+  assert.match(storage.getItem(aside), /aural/);
+  // No checkpoint at all: a damaged save starts fresh, but is still reported.
+  const lonely = slots.load(memoryStorage({ [main]: "kaputt" }));
+  assert.equal(lonely.state, "damaged"); assert.equal(lonely.recovered, null); assert.equal(BEYOND.chapterOf(lonely.save), "nacht");
+  // Full or blocked storage never throws.
+  const full = { getItem: () => null, removeItem() {}, setItem() { throw new DOMException("full", "QuotaExceededError"); } };
+  const result = slots.write(full, auralis);
+  assert.equal(result.ok, false); assert.match(result.error, /voll/);
+  assert.equal(slots.load(null).state, "unavailable");
+  assert.equal(slots.write(null, auralis).ok, false);
+  const blocked = { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() {} };
+  assert.equal(slots.load(blocked).state, "unavailable");
 });

@@ -2,7 +2,7 @@
 // so the browser (localStorage) and the tests (an in-memory map) share one code path.
 // Every story has its own keys (story.keys), so two adventures never touch each other's progress.
 import type { AdventureSave } from "./core.ts";
-import { ADVENTURE, type AdventureEngine } from "./engine.ts";
+import type { AdventureEngine } from "./engine.ts";
 
 export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type LoadState = "new" | "ok" | "migrated" | "damaged" | "unavailable";
@@ -64,14 +64,8 @@ export function adventureSlots(engine: Pick<AdventureEngine, "story" | "newAdven
 }
 export type AdventureSlots = ReturnType<typeof adventureSlots>;
 
-/** The save slots of "Die verlorenen Erinnerungen". */
-const SLOTS = adventureSlots(ADVENTURE);
-export const loadAdventure = SLOTS.load;
-export const writeAdventure = SLOTS.write;
-export const setAsideDamaged = SLOTS.setAsideDamaged;
-
 export function browserStorage(): SaveStorage | null {
   // Accessing localStorage throws when site data is blocked; write failures are reported by the slots' write().
-  try { const storage = window.localStorage; storage.getItem(ADVENTURE.story.keys.main); return storage; }
+  try { const storage = window.localStorage; void storage.length; return storage; }
   catch { return null; }
 }

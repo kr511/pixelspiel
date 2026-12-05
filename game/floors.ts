@@ -18,7 +18,6 @@ export const FLOOR_PLANS: Record<Place, FloorPlan> = {
   hotel: { base: "rug" },
   hotelboys: { base: "rug" },
   gym: { base: "hall" },
-  archive: { base: "stone" },
   range: { base: "tile" },
   parliament: { base: "stone", outdoors: true },
   garden: { base: "grass", outdoors: true },

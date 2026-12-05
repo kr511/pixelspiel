@@ -8,14 +8,14 @@ test("Schritte: jeder Ort hat einen Boden, Teppiche und Matten klingen anders al
   // Felices Zimmer: Dielen am Bett, der türkise Teppich in der Mitte.
   assert.equal(floorAt("bedroom", .70, .40), "wood");
   assert.equal(floorAt("bedroom", .50, .60), "rug");
-  assert.equal(floorAt("bedroom", .43, .62), "rug", "dort, wo der Brief landet");
+  assert.equal(floorAt("bedroom", .43, .62), "rug", "links auf dem Teppich");
   assert.equal(floorAt("home", .30, .40), "rug", "Teppich vor dem Sofa");
   assert.equal(floorAt("home", .60, .75), "wood");
   assert.equal(floorAt("kitchen", .52, .31), "rug", "Matte vor der Spüle");
   assert.equal(floorAt("garden", .5, .5), "grass");
   assert.equal(floorAt("goelzau", .5, .5), "gravel");
   assert.equal(floorAt("gym", .5, .5), "hall");
-  assert.equal(floorAt("archive", .5, .5), "stone");
+  assert.equal(floorAt("veyra-archive", .5, .5), "stone");
 });
 
 test("Schritte: draußen im Winter knirscht Schnee, drinnen bleibt der Boden", () => {

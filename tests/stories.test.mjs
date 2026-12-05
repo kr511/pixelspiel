@@ -1,8 +1,7 @@
-// The start menu of both adventures and the companion who follows Felice (pure logic, no browser).
+// The adventure's start menu („Jenseits der Zeit“) and the companion who follows Felice (pure logic, no browser).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BEYOND } from "../game/beyond/engine.ts";
-import { ADVENTURE } from "../game/adventure/engine.ts";
 import { adventureSlots } from "../game/adventure/storage.ts";
 import { STORIES, peekStory, storyModes, storyNotices } from "../game/adventure/stories.ts";
 import { COMPANION_GAP, advanceCompanion, placeCompanion, recordStep } from "../game/adventure/companion.ts";
@@ -15,27 +14,26 @@ const NOW = "2026-12-04T02:17:00.000Z";
 const memory = () => { const map = new Map(); return { map, getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key) }; };
 const ids = modes => modes.map(mode => mode.id);
 
-test("Startmenü: beide Geschichten, jede mit eigenem Spielstand", () => {
-  assert.deepEqual(STORIES.map(engine => engine.story.id), [ADVENTURE.story.id, BEYOND.story.id]);
+test("Startmenü: „Neues Spiel“ startet „Jenseits der Zeit“, mit eigenem Spielstand", () => {
+  // Since 05.12.2026 „Jenseits der Zeit“ is the only adventure; the chronicle „Unser Jahr“ has its own entry in GameUI.
+  assert.deepEqual(STORIES.map(engine => engine.story.id), [BEYOND.story.id]);
   const storage = memory();
-  // Nothing saved yet: each story offers to begin.
-  const fresh = STORIES.map(engine => peekStory(engine, storage));
-  assert.deepEqual(fresh.map(status => ids(storyModes(status))), [["adventure-new"], ["beyond-new"]]);
-  assert.equal(storyModes(fresh[0])[0].label, "Neues Spiel");
-  assert.equal(storyModes(fresh[1])[0].group, "Jenseits der Zeit");
-  assert.ok(storyModes(fresh[1])[0].fresh);
-  // A begun BEYOND save shows "Weiterspielen" for BEYOND only; the first adventure stays new.
+  // Nothing saved yet: the story offers to begin.
+  const [fresh] = STORIES.map(engine => peekStory(engine, storage));
+  assert.deepEqual(ids(storyModes(fresh)), ["beyond-new"]);
+  const [start] = storyModes(fresh);
+  assert.equal(start.label, "Neues Spiel"); assert.equal(start.group, "Jenseits der Zeit"); assert.ok(start.fresh); assert.ok(start.primary);
+  assert.match(start.detail, /Zeitfuchs/);
+  // A begun save: continue it, or start again after one question.
   const begun = addFlag(BEYOND.newAdventure(NOW), "yuki-out");
   assert.ok(adventureSlots(BEYOND).write(storage, begun).ok);
-  const [first, second] = STORIES.map(engine => peekStory(engine, storage));
-  assert.deepEqual(ids(storyModes(first)), ["adventure-new"]);
-  assert.deepEqual(ids(storyModes(second)), ["beyond-continue", "beyond-new"]);
-  const [resume, restart] = storyModes(second);
-  assert.equal(resume.fresh, false); assert.equal(resume.primary, true);
+  const status = peekStory(BEYOND, storage);
+  assert.deepEqual(ids(storyModes(status)), ["beyond-continue", "beyond-new"]);
+  const [resume, restart] = storyModes(status);
+  assert.equal(resume.label, "Spiel fortsetzen"); assert.equal(resume.fresh, false); assert.equal(resume.primary, true);
   assert.match(resume.detail, /Dein Zimmer|Kapitel|Nacht/);
-  assert.ok(restart.confirm, "Neu beginnen fragt einmal nach");
-  // The browser test selects story 1 by its labels; BEYOND's labels must never collide with them.
-  for (const mode of [...storyModes(first), ...storyModes(second)].filter(mode => mode.id.startsWith("beyond"))) assert.doesNotMatch(mode.label, /^(Neues Spiel|Spiel fortsetzen)/);
+  assert.equal(restart.label, "Neues Spiel");
+  assert.ok(restart.confirm, "Neu beginnen fragt einmal nach"); assert.match(restart.confirm, /Unser Jahr“ bleibt unberührt/);
 });
 
 test("Startmenü: nach dem Ende zurück zu Yuki oder zum neuen Stern", () => {
@@ -63,7 +61,7 @@ test("Startmenü: ein beschädigter Spielstand wird gemeldet und nie stillschwei
   assert.equal(status.damaged, true); assert.ok(status.recovered);
   assert.deepEqual(ids(storyModes(status)), ["beyond-continue", "beyond-new"]);
   assert.ok(storyModes(status)[1].confirm);
-  const notices = storyNotices([peekStory(ADVENTURE, storage), status]);
+  const notices = storyNotices([status]);
   assert.equal(notices.length, 1); assert.match(notices[0], /Jenseits der Zeit/);
   assert.equal(storage.getItem(BEYOND.story.keys.main), "{kaputt", "Lesen verändert nichts");
 });

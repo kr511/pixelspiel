@@ -48,8 +48,6 @@ export const onTrip = (progress: Progress) => Boolean(progress[TRIP.start]?.comp
 /** Where Felice wakes up: in the hotel while the trip runs, otherwise at home. */
 export const wakePlace = (progress: Progress): Place => onTrip(progress) ? "hotel" : "bedroom";
 export function exitOpen(to: Place, date: string, from: Place, progress: Progress) {
-  // The memory archive belongs to the adventure only; the chronicle never shows its rift.
-  if (to === "archive") return false;
   // Between trip places the way stays open, so Felice can always get back to the hotel and its bus home.
   if (TRIP.places.includes(to)) return onTrip(progress) || TRIP.places.includes(from);
   // The coach home is the Heimreise scene itself; until it is played nobody leaves Kehl early.

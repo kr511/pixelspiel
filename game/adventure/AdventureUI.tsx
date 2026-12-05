@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPlayTime, type AdventureSave, type AdventureSettings } from "./core";
-import type { EliasMessageDef } from "./content";
 import type { StoryEnding } from "./story-def";
 import { FxSprite } from "./fx";
 import { assetUrl } from "../assets";
@@ -108,7 +107,7 @@ function AlbumTab({ save }: { save: AdventureSave }) {
       <span className="adv-album-symbol" aria-hidden="true">{page.unlocked ? page.symbol : "?"}</span>
       <small>{page.unlocked ? page.date : page.bonus ? "Nebenaufgabe" : "Noch verloren"}</small>
       <h3>{page.unlocked ? page.title : "Eine verlorene Erinnerung"}</h3>
-      <p>{page.unlocked ? page.text : "Der Schatten hält diese Seite noch verborgen."}</p>
+      <p>{page.unlocked ? page.text : "Diese Seite ist noch verborgen."}</p>
       {page.unlocked && MEMENTOS[page.id]?.photo && <figure className="adv-memento"><img src={assetUrl(MEMENTOS[page.id].photo!)} alt={MEMENTOS[page.id].caption ?? page.title} loading="lazy"/>{MEMENTOS[page.id].caption && <figcaption>{MEMENTOS[page.id].caption}</figcaption>}</figure>}
       {page.unlocked && MEMENTOS[page.id]?.audio && <audio className="adv-memento-audio" controls preload="none" src={assetUrl(MEMENTOS[page.id].audio!)}>Sprachnachricht</audio>}
     </li>)}</ul>
@@ -125,7 +124,7 @@ function SettingsTab({ save, onSettings, onRestart, onSave, saveInfo }: { save: 
       <button data-testid="adv-save-now" onClick={onSave}>Jetzt speichern</button>
     </div><small>{LOCAL_SAVE_NOTE}</small></fieldset>
     <fieldset><legend>Textgröße</legend><div><button aria-pressed={settings.textSize === "normal"} onClick={() => toggle("textSize", "normal")}>Normal</button><button aria-pressed={settings.textSize === "large"} onClick={() => toggle("textSize", "large")}>Groß</button></div></fieldset>
-    <fieldset><legend>Effekte (Schatten-Glitches, Flackern)</legend><div><button aria-pressed={settings.effects === "full"} onClick={() => toggle("effects", "full")}>Voll</button><button aria-pressed={settings.effects === "reduced"} onClick={() => toggle("effects", "reduced")}>Reduziert</button></div></fieldset>
+    <fieldset><legend>Effekte (Zeitrisse, Blitze, Flackern)</legend><div><button aria-pressed={settings.effects === "full"} onClick={() => toggle("effects", "full")}>Voll</button><button aria-pressed={settings.effects === "reduced"} onClick={() => toggle("effects", "reduced")}>Reduziert</button></div></fieldset>
     <fieldset><legend>Felices Gedanken mit dem nächsten Ziel</legend><div><button aria-pressed={settings.thoughts} onClick={() => toggle("thoughts", true)}>Anzeigen</button><button aria-pressed={!settings.thoughts} onClick={() => toggle("thoughts", false)}>Ausblenden</button></div></fieldset>
     <p className="adv-settings-note">Smartphone & Tablet: Joystick unten links zum Laufen, der Aktionsknopf unten rechts zum Untersuchen und Sprechen, Tagebuch · Akte · Tasche · Hinweis über die Knöpfe links oben, Pause oben rechts. Alles lässt sich ohne Tastatur antippen.<br/>Tastatur: WASD/Pfeile · E Benutzen · I Tasche · J Tagebuch · K Akte · H Hinweis · Esc Pause. Dialoge kannst du mit × überspringen.</p>
     <fieldset className="adv-danger"><legend>Neues Abenteuer</legend>{confirm ? <div><span>Wirklich von vorn beginnen? Der Abenteuer-Spielstand wird ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.</span><button onClick={onRestart}>Ja, neu beginnen</button><button onClick={() => setConfirm(false)}>Abbrechen</button></div> : <div><button onClick={() => setConfirm(true)}>Abenteuer neu starten …</button></div>}</fieldset>
@@ -191,24 +190,6 @@ export function HintPanel({ save, place, onHint, onSkip, onOpen, onClose }: { sa
 }
 
 /* ----------------------------------------------------------- Cutscenes */
-
-/** Elias' message after each restored fragment. The signal bars fill up with every memory; Felice answers in her own words. */
-export function EliasMessage({ message, onReply }: { message: EliasMessageDef; onReply: (wordId: string) => void }) {
-  const ref = useModal();
-  const WORDS = useAdventureEngine().story.words;
-  const [sent, setSent] = useState<string | null>(null);
-  const reply = useRef(onReply);
-  useEffect(() => { reply.current = onReply; });
-  // The answer stays visible as a sent bubble for a moment before the game continues.
-  useEffect(() => { if (!sent) return; const timer = window.setTimeout(() => reply.current(sent), 1400); return () => window.clearTimeout(timer); }, [sent]);
-  return <dialog ref={ref} className="adv-message" data-testid="adv-elias-message" data-signal={message.signal} onCancel={event => { event.preventDefault(); onReply(sent ?? message.replies[0]); }}>
-    <div className="adv-phone"><header><span>Elias</span><small>jetzt · {message.status} <i className="adv-signal" aria-label={`Signal ${message.signal} von 4`}>{[1, 2, 3, 4].map(bar => <b key={bar} className={bar <= message.signal ? "is-on" : ""}/>)}</i></small></header>
-      {message.bubbles.map((text, index) => <p key={index} className={`adv-bubble${message.signal < 3 && index === 1 ? " is-glitchy" : ""}`}>{text}</p>)}
-      {sent ? <p className="adv-bubble is-mine" role="status">{WORDS[sent]?.quote}</p>
-        : <div className="adv-replies">{message.replies.map((id, index) => <button key={id} className={index === 0 ? "memory-primary" : "memory-secondary"} data-reply={id} autoFocus={index === 0} onClick={() => setSent(id)}>{WORDS[id]?.label}</button>)}</div>}
-    </div>
-  </dialog>;
-}
 
 /** Shown when a memory fragment comes back: the Blender-rendered fragment spins, then flies up to the HUD. */
 export function RewardBurst({ title, symbol, main, fragment, reduced }: { title: string; symbol: string; main?: string; fragment: boolean; reduced: boolean }) {

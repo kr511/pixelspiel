@@ -1,25 +1,18 @@
-// The adventure engine without a fixed story: random runs without dead ends (for every story),
-// closing the browser after every single step, and a second, tiny story on the same engine.
+// The adventure engine without a fixed story: a second, tiny story on the same engine as „Jenseits der Zeit“,
+// separate save slots, and a check that engine, storage and UI carry no story content.
+// The game's own story (random runs, closing the browser after every step) is tested in beyond.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ADVENTURE, createAdventureEngine } from "../game/adventure/engine.ts";
-import { ADVENTURE_BACKUP_KEY, ADVENTURE_KEY, felice, narrate } from "../game/adventure/core.ts";
-import { eliasMessageFor } from "../game/adventure/content.ts";
-import { adventureSlots, loadAdventure } from "../game/adventure/storage.ts";
-import { ANSWERS } from "./adventure-route.mjs";
+import { createAdventureEngine } from "../game/adventure/engine.ts";
+import { felice, narrate } from "../game/adventure/core.ts";
+import { FX } from "../game/adventure/fx-sheets.ts";
+import { adventureSlots } from "../game/adventure/storage.ts";
+import { BEYOND } from "../game/beyond/engine.ts";
 import { explorer, seeded } from "./adventure-explorer.mjs";
 
 const NOW = "2026-11-06T10:00:00.000Z";
 const memoryStorage = () => { const map = new Map(); return { map, getItem: key => map.has(key) ? map.get(key) : null, setItem: (key, value) => { map.set(key, String(value)); }, removeItem: key => { map.delete(key); } }; };
-
-/* ------------------------------------------------ Die verlorenen Erinnerungen */
-
-const STORY_ONE = explorer(ADVENTURE, {
-  answers: ANSWERS,
-  // Elias' message after each fragment: Felice answers with one of two replies (useAdventure.answerElias).
-  cutscenes: { "elias-message": (save, _name, rnd) => { const replies = eliasMessageFor(save).replies; return ADVENTURE.chooseWords(save, rnd ? replies[Math.floor(rnd() * replies.length)] : replies[0]); } },
-});
 
 /**
  * One random playthrough: phases of random actions alternate with stretches of goal-directed play,
@@ -48,39 +41,6 @@ function randomRun(play, engine, seed) {
   assert.ok(result.ok, `Seed ${seed}: ${result.reason}\nZuletzt: ${log.slice(-15).join(" · ")}`);
   return { save, log, chapters };
 }
-
-test("Abenteuer-Engine: der zielstrebige Spieler kommt von einem neuen Spielstand bis zum Ende", () => {
-  const result = STORY_ONE.finish(ADVENTURE.newAdventure(NOW));
-  assert.ok(result.ok, result.reason);
-  assert.equal(ADVENTURE.chapterOf(result.save), "epilog");
-  assert.ok(ADVENTURE.mainProgress(result.save).every(entry => entry.solved), "alle sechs Haupt-Rätsel");
-});
-
-test("Abenteuer-Engine: 300 Zufallsläufe durch „Die verlorenen Erinnerungen“ enden nie in einer Sackgasse", () => {
-  const randomIn = new Map();
-  for (let run = 0; run < 300; run++) {
-    const { chapters } = randomRun(STORY_ONE, ADVENTURE, 1000 + run);
-    for (const chapter of chapters) randomIn.set(chapter, (randomIn.get(chapter) ?? 0) + 1);
-  }
-  // The random phases really happen in every chapter, not only in the prologue.
-  for (const chapter of ADVENTURE.story.chapters) assert.ok((randomIn.get(chapter.id) ?? 0) >= 30, `Zufallsaktionen in „${chapter.id}“: ${randomIn.get(chapter.id) ?? 0} von 300 Läufen`);
-});
-
-test("Abenteuer-Engine: Browser nach jedem einzelnen Schritt geschlossen – das Spiel bleibt lösbar", () => {
-  let save = STORY_ONE.start(ADVENTURE.newAdventure(NOW));
-  let steps = 0;
-  while (ADVENTURE.chapterOf(save) !== "epilog") {
-    const move = STORY_ONE.nextMove(save);
-    assert.ok(move, `Sackgasse auf dem Weg: ${ADVENTURE.objective(save).text}`);
-    // The step was saved, then the tab closed before its dialogue, puzzle panel, travel or cutscene.
-    const cut = move.run({ close: true });
-    const result = STORY_ONE.finish(cut);
-    assert.ok(result.ok, `Abbruch nach „${move.label}“: ${result.reason}`);
-    save = move.run();
-    steps++;
-  }
-  assert.ok(steps > 40, `${steps} Schritte geprüft`);
-});
 
 /* -------------------------------------------------------- Eine zweite Geschichte */
 
@@ -131,14 +91,14 @@ test("Abenteuer-Engine: eine zweite Geschichte läuft auf derselben Engine, mit 
   const start = TINY_ENGINE.newAdventure(NOW);
   assert.equal(start.place, "bedroom"); assert.equal(start.chapter, "a");
   assert.deepEqual(TINY_ENGINE.exitGate(start, "bedroom", "home"), { visible: true, open: true }, "ohne eigene Regel sind die Wege offen");
-  assert.deepEqual(TINY_ENGINE.exitGate(start, "bedroom", "archive"), { visible: false, open: false }, "Orte außerhalb der Geschichte bleiben unsichtbar");
+  assert.deepEqual(TINY_ENGINE.exitGate(start, "bedroom", "radegast"), { visible: false, open: false }, "Orte außerhalb der Geschichte bleiben unsichtbar");
   assert.equal(TINY_ENGINE.walkBlocked(start, "bedroom", .5, .1), false);
   assert.equal(TINY_ENGINE.enterPlace(start, "home").lines.length, 0, "ohne eigene Ankünfte keine Zeilen");
   assert.equal(TINY_ENGINE.objective(start).target, "t-key");
   assert.equal(TINY_ENGINE.hintPuzzle(start).id, "p-door");
   assert.equal(TINY_ENGINE.puzzleStatus(start, "p-door"), "gesperrt");
-  assert.equal(TINY_ENGINE.puzzleById("p-heart"), undefined, "kennt keine Rätsel der anderen Geschichte");
-  assert.equal(TINY_ENGINE.interact(start, "adv-letter").lines.length, 0, "kennt keine Hotspots der anderen Geschichte");
+  assert.equal(TINY_ENGINE.puzzleById("j-licht"), undefined, "kennt keine Rätsel der anderen Geschichte");
+  assert.equal(TINY_ENGINE.interact(start, "j-sigil").lines.length, 0, "kennt keine Hotspots der anderen Geschichte");
   assert.throws(() => TINY_ENGINE.parseAdventure(JSON.stringify({ ...start, place: "radegast" })), /Unbekannter Ort/, "nur eigene Orte im Spielstand");
   const result = TINY_PLAY.finish(start);
   assert.ok(result.ok, result.reason);
@@ -150,31 +110,41 @@ test("Abenteuer-Engine: eine zweite Geschichte läuft auf derselben Engine, mit 
 
 test("Abenteuer-Engine: jede Geschichte speichert unter eigenen Schlüsseln und berührt den Spielstand der anderen nicht", () => {
   const storage = memoryStorage();
-  const story1 = ADVENTURE.newAdventure(NOW);
-  storage.setItem(ADVENTURE_KEY, ADVENTURE.serializeAdventure(story1));
+  const beyond = adventureSlots(BEYOND);
+  assert.ok(beyond.write(storage, BEYOND.newAdventure(NOW), { now: NOW }).ok);
+  const stored = storage.getItem(BEYOND.story.keys.main);
   const tiny = adventureSlots(TINY_ENGINE);
-  assert.equal(tiny.load(storage).state, "new", "der Abenteuer-Spielstand ist für die zweite Geschichte kein Spielstand");
+  assert.equal(tiny.load(storage).state, "new", "der Spielstand von „Jenseits der Zeit“ ist für die zweite Geschichte kein Spielstand");
   assert.ok(tiny.write(storage, TINY_PLAY.finish(TINY_ENGINE.newAdventure(NOW)).save, { checkpoint: true, now: NOW }).ok);
-  assert.deepEqual([...storage.map.keys()].sort(), [ADVENTURE_KEY, "test.adventure", "test.checkpoint"].sort());
-  assert.equal(storage.getItem(ADVENTURE_KEY), ADVENTURE.serializeAdventure(story1), "Abenteuer-Spielstand unverändert");
-  assert.equal(storage.getItem(ADVENTURE_BACKUP_KEY), null);
+  assert.deepEqual([...storage.map.keys()].sort(), [BEYOND.story.keys.main, "test.adventure", "test.checkpoint"].sort());
+  assert.equal(storage.getItem(BEYOND.story.keys.main), stored, "Spielstand von „Jenseits der Zeit“ unverändert");
+  assert.equal(storage.getItem(BEYOND.story.keys.checkpoint), null);
   assert.equal(tiny.load(storage).save.completedAt !== null, true);
-  assert.equal(loadAdventure(storage).save.chapter, "prolog", "das Abenteuer lädt weiter seinen eigenen Stand");
+  assert.equal(beyond.load(storage).save.chapter, "nacht", "„Jenseits der Zeit“ lädt weiter seinen eigenen Stand");
 });
 
 /* ------------------------------------------------------------------ Trennung */
 
-test("Abenteuer-Engine: Engine, Speicher und Oberfläche enthalten keine Inhalte der ersten Geschichte", () => {
+test("Abenteuer-Engine: Engine, Speicher und Oberfläche enthalten keine Inhalte einer Geschichte", () => {
   const source = file => readFileSync(new URL(`../game/adventure/${file}`, import.meta.url), "utf8");
   const engine = source("engine.ts");
   const rules = engine.slice(engine.indexOf("export function createAdventureEngine"), engine.indexOf("export type AdventureEngine"));
-  assert.doesNotMatch(rules, /"(prolog|radegast|schulweg|zoerbig|weihnachten|finale|epilog|bedroom|home|bus|school|gym|archive)"|"(p|adv|ev|c|f|t)-[a-z]/, "keine Kapitel, Orte, Rätsel oder Hotspots in den Regeln");
-  for (const file of ["engine.ts", "storage.ts", "useAdventure.ts", "AdventureUI.tsx", "PuzzlePanel.tsx"]) {
+  assert.doesNotMatch(rules, /"(nacht|auralis|veyra|elyndra|epilog|bedroom)"|"(j|tf|ev|adv)-[a-z]/, "keine Kapitel, Orte, Rätsel oder Hotspots in den Regeln");
+  for (const file of ["engine.ts", "core.ts", "storage.ts", "useAdventure.ts", "AdventureUI.tsx", "PuzzlePanel.tsx", "LetterScenes.tsx"]) {
     const text = source(file);
-    assert.doesNotMatch(text, /felice-elias\.adventure/, `${file}: keine festen Speicherschlüssel`);
-    // engine.ts binds the first story for the existing callers; AdventureUI only borrows a type for Elias' message.
-    const imports = [...text.matchAll(/^import (type )?[^;]*from "\.\/content(\.ts)?";/gm)];
-    const allowed = file === "engine.ts" ? 1 : 0;
-    assert.ok(imports.filter(match => !match[1]).length <= allowed, `${file} importiert Inhalte direkt aus content.ts`);
+    assert.doesNotMatch(text, /felice-elias\.(adventure|beyond)/, `${file}: keine festen Speicherschlüssel`);
+    // The story is bound in one place only (engine-context.ts and Game.tsx); these files get it handed in.
+    assert.doesNotMatch(text, /^import (?!type )[^;]*from "\.\.\/beyond\//m, `${file} importiert Inhalte direkt aus game/beyond`);
   }
+});
+
+/* ------------------------------------------------------------------ Effekte */
+
+test("Blender-Effekte: Sprite-Sheets existieren und passen zu den Frame-Angaben", () => {
+  for (const [name, fx] of Object.entries(FX)) {
+    const png = readFileSync(new URL(`../public${fx.src}`, import.meta.url));
+    assert.equal(png.readUInt32BE(16), fx.frames * fx.size, `${name}: Breite`);
+    assert.equal(png.readUInt32BE(20), fx.size, `${name}: Höhe`);
+  }
+  assert.ok(readFileSync(new URL("../scripts/blender/render_fx.py", import.meta.url)).length > 0);
 });

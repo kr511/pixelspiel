@@ -53,18 +53,17 @@ import { audioAllowed, worldAudio } from "./audio";
 import { ACTION_MINUTES, DAY_KEY, REST_SPOTS, SCHOOL_END, SCHOOL_START, WAKE_MINUTE, activityAt, travelMinutes, clockText, longDate, parseDay, seasonalLight, nightShade, type DaySave, type RestSpot } from "./day";
 import { CHAPTERS, ENTITIES, PLACES, SPAWNS, STORY_KEY, EMPTY_STORY, advanceStory, beginChapter, canWalk, storyCanWalk, currentStep, parseStory, routeTo, type ChapterId, type Entity, type Exit, type Place, type Point, type StorySave } from "./story";
 import { BusRide } from "./BusRide";
-import { felice as advFelice, formatPlayTime, hasFlag as advHasFlag, narrate as advNarrate } from "./adventure/core";
-import { ADVENTURE, type AdventureEngine } from "./adventure/engine";
+import { felice as advFelice, formatPlayTime, narrate as advNarrate } from "./adventure/core";
+import type { AdventureEngine } from "./adventure/engine";
+import { BEYOND } from "./beyond/engine";
 import { AdventureEngineContext } from "./adventure/engine-context";
 import { STORIES, peekStory, storyModes, storyNotices, type StoryStatus } from "./adventure/stories";
 import { advanceCompanion, placeCompanion, recordStep, type Companion } from "./adventure/companion";
 import { StormLayer } from "./adventure/StormLayer";
-import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, AdventureProp, EliasMessage, HintPanel, LOCAL_SAVE_NOTE, RewardBurst, ShadowGlitch, savedTime } from "./adventure/AdventureUI";
+import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, AdventureProp, HintPanel, LOCAL_SAVE_NOTE, RewardBurst, ShadowGlitch, savedTime } from "./adventure/AdventureUI";
 import { PuzzlePanel } from "./adventure/PuzzlePanel";
-import { TargetChallenge } from "./adventure/TargetChallenge";
 import { FxSprite } from "./adventure/fx";
-import { ADV_RIDE_THOUGHTS, ADV_RIDE_MS, BEDROOM_WINDOW, LETTER_SPOT, WINDOW_PANE, eliasMessageFor } from "./adventure/content";
-import { LetterReader, WindowLetterScene } from "./adventure/LetterScenes";
+import { LetterReader } from "./adventure/LetterScenes";
 import { floorAt } from "./floors";
 import "./adventure/adventure.css";
 import { useAdventure, useAdventureAutosave } from "./adventure/useAdventure";
@@ -124,7 +123,7 @@ export function Game() {
   const [replay, setReplay] = useState<{ session: StorySession; state: EventProgress } | null>(null);
   const replayRef = useRef(replay);
   const [legacyView, setLegacyView] = useState<{ save: StorySave; player: Point; direction: Direction } | null>(null);
-  // "Die verlorenen Erinnerungen": the puzzle adventure has its own save key and never touches the chronicle's saves.
+  // „Jenseits der Zeit“: the puzzle adventure has its own save key and never touches the chronicle's saves.
   const [mode, setModeState] = useState<GameMode>("adventure");
   const modeRef = useRef<GameMode>("adventure");
   function setMode(value: GameMode) { modeRef.current = value; setModeState(value); }
@@ -137,11 +136,11 @@ export function Game() {
   const restRef = useRef<Rest | null>(null);
   const {
     engine: advEngine, engineRef: advEngineRef, selectStory, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
-    advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
+    advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
     advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch,
-    persistAdventure, advTravel, runAdventure, answerElias, finishTargets, finishAdventureRide, finishWindow, finishLetter,
+    persistAdventure, advTravel, runAdventure, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
-  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, ADVENTURE);
+  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, BEYOND);
   // The rules of the running story. Choosing another story in the start menu swaps the engine;
   // callbacks that live outside React (animation frames) read advEngineRef instead.
   const {
@@ -242,7 +241,7 @@ export function Game() {
   const memoryError = useMemories(s => s.storageError);
   const transitioning = phase === "entering" || phase === "leaving";
   const inWorld = phase === "room";
-  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter || advRide || advMinigame);
+  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter);
   const overlay = intro || Boolean(busRide) || Boolean(calendarFlip) || inventoryOpen || saveOpen || creditsOpen || advOverlay;
   const active = started && !paused && !needsLandscape && inWorld && !journal && !dialogue && !phone && !photoMoment && !cinema && !finale && !overlay;
   const chapter = CHAPTERS.find(c => c.id === save.chapter);
@@ -254,7 +253,7 @@ export function Game() {
   const guide = step && step.place !== save.place ? routeTo(save.place, step.place) : undefined;
   const dogFollows = save.place === "garden" && save.completed.includes("dog") && save.chapter !== "dog";
   // Legacy drafts keep their own cast; otherwise Elias follows the story phase.
-  // In the adventure Elias is missing; only the adventure's own hotspots (and the trapped Elias in the archive) appear.
+  // In the adventure only the story's own hotspots appear (the chronicle's people stay in the chronicle).
   const eliasHere = !adventure && (Boolean(save.chapter) || followingElias || visitingElias === save.place || eliasPresent(save.place, id => Boolean(timeline.progress[id]?.completedAt)));
   const anukHere = !adventure && (Boolean(save.chapter) || anukPresent(id => Boolean(timeline.progress[id]?.completedAt)));
   const advSpots = adventure ? hotspotsAt(adv, save.place) : [];
@@ -909,12 +908,12 @@ export function Game() {
     return () => window.clearTimeout(timer);
   }, [thought]);
 
-  /* ------------------------------------------------ Abenteuer: Die verlorenen Erinnerungen (Logik in adventure/useAdventure.ts) */
+  /* ------------------------------------------------ Abenteuer: Jenseits der Zeit (Logik in adventure/useAdventure.ts) */
   const advNearby = adventure ? sceneEntities.map(entity => ({ entity, distance: Math.hypot(entity.x - player.x, entity.y - player.y) })).filter(entry => entry.distance < .14).sort((a, b) => a.distance - b.distance)[0]?.entity : undefined;
   function applyAdventureItem(item: string) { setAdvBag(false); runAdventure(advUseItem(advRef.current, item, advNearby?.id)); }
   const chroniclePlayer = useRef<Point | null>(null);
   function resetTransient() {
-    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvMinigame(false); setAdvReward(null); setAdvFx(null);
+    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvReward(null); setAdvFx(null);
     setJournal(false); setPhone(false); setInventoryOpen(false); changeRest(null); setCinema(null); setFollowingElias(false); setVisitingElias(null); setStoryToast(null); setNotices([]);
     if (replayRef.current) { replayRef.current = null; setReplay(null); }
     companionRef.current = null; setCompanion(null);
@@ -1047,15 +1046,13 @@ export function Game() {
         {event?.scene === "sequence" && <SequenceCast event={event} beat={sequenceBeat} player={player} effect={cinema} place={save.place} conversing={Boolean(dialogue)}/> }
         {sequenceBeat && <div className="story-target" data-testid="story-target" data-x={sequenceBeat.target.x} data-y={sequenceBeat.target.y} style={labelStyle(sequenceBeat.target)}><span>✦</span><small>{sequenceBeat.label}</small></div>}
         {save.place === "radegast" && <span className="town-place-label" style={labelStyle({ x: .19, y: .17 })}>{event ? "Radegast · Am Treffpunkt" : "Felices Wohnung"}</span>}
-        {adventure && save.place === "archive" && !advHasFlag(adv, "barrier-down") && <div className="adv-barrier" data-testid="adv-barrier" aria-label="Eine Barriere aus Schatten" style={{ top: "44%" }}><i/><i/><i/></div>}
         {spots.map(spot => <div key={spot.id} className={`rest-spot rest-${spot.kind}${restTarget?.id === spot.id ? " nearby-rest" : ""}`} style={{...labelStyle(spot.furniture ?? spot.approach), zIndex: Math.round((spot.furniture ?? spot.position).y*100)+8}} aria-label={spot.name}>
           {spot.furniture && <BenchArt winter={winter && save.place === "garden"}/>}
           {restTarget?.id === spot.id && !rest && <span className="entity-name">{spot.name}</span>}
         </div>)}
         {triggerHere && <div className={`story-trigger${triggerNear ? " near" : ""}`} data-testid="story-trigger" data-mode={triggerHere.mode} style={labelStyle(triggerHere.point)} aria-label={triggerHere.label}><span aria-hidden="true">✦</span></div>}
-        {exits.filter(exit => !exit.markerHidden).map(exit => { const locked = adventure && !exitGate(adv, save.place, exit.to).open; const guided = (adventure ? advGuide : guide ?? storyGuide ?? routineGuide)?.to === exit.to && !locked; return <div key={exit.to} className={`world-exit ${guided ? "quest-exit" : ""} ${nearbyExit?.to === exit.to ? "nearby-exit" : ""}${locked ? " adv-locked-exit" : ""}${exit.to === "archive" ? " adv-rift-exit" : ""}`} data-locked={locked || undefined} style={labelStyle(exit)}><span>{locked ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg> : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span><small>{exit.label}{locked ? " · gesperrt" : ""}{guided && !adventure && <em> · {travelMinutes(save.place, exit.to)} Min.</em>}</small></div>; })}
+        {exits.filter(exit => !exit.markerHidden).map(exit => { const locked = adventure && !exitGate(adv, save.place, exit.to).open; const guided = (adventure ? advGuide : guide ?? storyGuide ?? routineGuide)?.to === exit.to && !locked; return <div key={exit.to} className={`world-exit ${guided ? "quest-exit" : ""} ${nearbyExit?.to === exit.to ? "nearby-exit" : ""}${locked ? " adv-locked-exit" : ""}`} data-locked={locked || undefined} style={labelStyle(exit)}><span>{locked ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg> : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span><small>{exit.label}{locked ? " · gesperrt" : ""}{guided && !adventure && <em> · {travelMinutes(save.place, exit.to)} Min.</em>}</small></div>; })}
         {sceneEntities.map(entity => <WorldEntity key={entity.id} entity={entity} actor={dialogue && sceneActors[entity.id] ? {...sceneActors[entity.id],moving:false} : sceneActors[entity.id]} quest={adventure ? advGoal.target === entity.id : step?.place === save.place && step.target === entity.id || routineSpot?.id === entity.id} nearby={active && nearbyEntity?.id === entity.id} look={adventure ? hotspotById(entity.id)?.look?.(adv) : undefined}/>)}
-        {adventure && advCutscene === "window" && save.place === "bedroom" && <WindowLetterScene pane={BEDROOM_WINDOW} from={WINDOW_PANE} land={LETTER_SPOT} reduced={adv.settings.effects === "reduced"} onDone={finishWindow}/>}
         {adventure && advAmb.dark ? <div className="adv-dark" data-testid="adv-dark" aria-hidden="true" style={{ opacity: advAmb.dark }}/> : null}
         {adventure && advAmb.shadow > 0 && <div className="adv-shadow-veil" aria-hidden="true" style={{ opacity: advAmb.shadow }}/>}
         {adventure && advAmb.weather === "storm" && <StormLayer running={started && !paused && !needsLandscape && inWorld} reduced={adv.settings.effects === "reduced"}/>}
@@ -1171,12 +1168,9 @@ export function Game() {
     {adventure && advBag && <AdventureBag save={adv} nearby={advNearby ? { id: advNearby.id, name: advNearby.name } : null} onClose={() => { setAdvBag(false); clearMovement(); }} onUse={applyAdventureItem} onCombine={combineAdventureItems}/>}
     {adventure && advHint && <HintPanel save={adv} place={save.place} onHint={id => persistAdventure(revealHint(advRef.current, id))} onSkip={skipAdventurePuzzle} onOpen={id => { setAdvHint(false); persistAdventure(openPuzzleRecord(advRef.current, id)); setAdvPuzzle(id); }} onClose={() => { setAdvHint(false); clearMovement(); }}/>}
     {adventure && advLetter && advEngine.story.letters?.[advLetter] && <LetterReader key={advLetter} letter={advEngine.story.letters[advLetter]} reduced={adv.settings.effects === "reduced"} onDone={finishLetter}/>}
-    {adventure && advCutscene === "elias-message" && <EliasMessage message={eliasMessageFor(adv)} onReply={answerElias}/>}
     {adventure && advCutscene === "credits" && <AdventureCredits playSeconds={adv.playSeconds} ending={advEngine.endingOf(adv)} words={spokenWords(adv)} reduced={adv.settings.effects === "reduced"} onDone={finishAdventureCredits}/>}
-    {adventure && advMinigame && <TargetChallenge blocked={paused || needsLandscape} onDone={finishTargets}/>}
     {adventure && advReward && started && <RewardBurst key={`reward-${advReward.key}`} title={advReward.title} symbol={advReward.symbol} main={advReward.main} fragment={advReward.fragment} reduced={adv.settings.effects === "reduced"}/>}
     {adventure && advFx && started && <div key={`fx-${advFx.key}`} className={`adv-fx-center adv-fx-${advFx.name}`} aria-hidden="true"><FxSprite name={advFx.name} scale={3} reduced={adv.settings.effects === "reduced"}/></div>}
-    {adventure && advRide && started && <BusRide paused={paused || needsLandscape} caption="Radegast → Zörbig · Der Schattenbus" thoughts={ADV_RIDE_THOUGHTS} duration={ADV_RIDE_MS} onDone={finishAdventureRide}/>}
     {adventure && glitch > 0 && <ShadowGlitch key={`glitch-${glitch}`} reduced={adv.settings.effects === "reduced"}/>}
     {adventure && advError && started && <div className="day-save-warning" role="status">{advError}</div>}
     {(saveError || memoryError) && started && <div className="memory-save-warning" role="status">{saveError ?? memoryError}<button onClick={() => {

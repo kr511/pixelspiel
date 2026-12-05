@@ -1,21 +1,25 @@
 # Jenseits der Zeit (BEYOND)
 
-Die dritte Spielart der Pixelwelt: die Geschichte aus BEYOND (eigenes Projekt, dort `STORY.md`) mit der Technik
+Das Abenteuer der Pixelwelt: die Geschichte aus BEYOND (eigenes Projekt, dort `STORY.md`) mit der Technik
 des Pixelspiels. Felice findet um 02:17 einen verletzten Zeitfuchs, Yuki, und bringt ihn durch Auralis und Veyra
 zurück nach Elyndra. 4 Kapitel, 14 Rätsel, 3 Vertrauensentscheidungen, 3 Zeitfragmente, 2 Enden.
+
+Seit dem 05.12.2026 ersetzt sie das frühere Abenteuer „Die verlorenen Erinnerungen“: „Neues Spiel“ im Startmenü
+startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“. Engine, Speichern und Tests beschreibt
+[`game/adventure/README.md`](../adventure/README.md).
 
 ## Wo was steht
 
 | Datei | Inhalt |
 |---|---|
 | `content.ts` | Die ganze Geschichte: Kapitel, Rätsel, Hotspots, Briefe, Aufgaben, Enden, Regeln (Ausgänge, Wetter, Dunkelheit) |
-| `engine.ts` | `BEYOND` – dieselbe Abenteuer-Engine wie „Die verlorenen Erinnerungen“, mit dieser Geschichte |
-| `../adventure/stories.ts` | Startmenü: beide Geschichten mit eigenem Spielstand (`felice-elias.beyond.*`) |
+| `engine.ts` | `BEYOND` – die Abenteuer-Engine (`game/adventure/engine.ts`) mit dieser Geschichte |
+| `../adventure/stories.ts` | Startmenü: „Neues Spiel“ / „Spiel fortsetzen“ mit eigenem Spielstand (`felice-elias.beyond.*`) |
 | `../adventure/companion.ts` | Yuki läuft Felices Fußspuren nach (nie in Möbeln), humpelt bis zum Pflaster |
 | `../adventure/StormLayer.tsx` | Regen am Fenster, Blitz und Donner in Kapitel 1 |
 | `../adventure/PuzzlePanel.tsx` | Neue Rätselformen: Brunnen-Melodie (`melody`) und Zeitbach (`stream`) |
 | `../../scripts/beyond-assets.py` | Wandelt die BEYOND-Bilder in `public/beyond/` um |
-| `../../tests/beyond.test.mjs`, `stories.test.mjs` | Beide Enden, 300 Zufallsläufe, Abbruch nach jedem Schritt, Startmenü, Begleiter |
+| `../../tests/beyond.test.mjs`, `stories.test.mjs` | Beide Enden, 300 Zufallsläufe, Abbruch nach jedem Schritt, Speicherstand, Startmenü, Begleiter |
 | `../../scripts/beyond-snapshots.mjs` | Spielstände für den Browser-Test (Glocken, Bach, Ende B) |
 
 ## Lücken, die erfunden wurden
@@ -33,8 +37,8 @@ zurück nach Elyndra. 4 Kapitel, 14 Rätsel, 3 Vertrauensentscheidungen, 3 Zeitf
    Hinweises dort und `BEYOND_ANSWERS` in `tests/beyond-answers.mjs`.
 2. **Lumi und die erstarrten Füchse** haben keine eigenen Bilder (`STORY.md` §14). Sie sind Yukis Bild mit
    Effekt: Leuchten für Lumi, Frost für die Füchse (`SOLO_FIGURES` in `graphics.ts`, CSS `adv-look-*`).
-3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv aus Abenteuer 1
-   (`/rooms/archive-v1.svg`).
+3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv des früheren
+   Abenteuers (`/rooms/archive-v1.svg`).
 4. **Die Vertrauensentscheidungen** stellt Yuki als Begleiter. Solange eine offen ist, fragt er danach, wenn
    Felice ihn anspricht, damit keine verloren geht. Mit × lässt sich ein Gespräch nur bis zur nächsten Antwort
    überspringen (`choicesRequired`).
@@ -45,8 +49,8 @@ zurück nach Elyndra. 4 Kapitel, 14 Rätsel, 3 Vertrauensentscheidungen, 3 Zeitf
    neuen Stern am Fenster. Der Schlusstext nennt das erreichte Ende; nach Ende A verrät er, dass es einen
    zweiten Weg gibt.
 
-Elias kommt in dieser Geschichte nur als Erinnerung vor (in den Zeitfragmenten). Ob und wie die Geschichte an
-„Die verlorenen Erinnerungen“ anschließt, ist noch offen.
+Elias kommt in dieser Geschichte nur als Erinnerung vor (in den Zeitfragmenten). An „Die verlorenen
+Erinnerungen“ schließt sie nicht an: Die hat sie am 05.12.2026 ersetzt (`game/PLAN-V2.md`, Frage 7).
 
 ## Bilder
 

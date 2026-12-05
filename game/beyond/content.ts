@@ -87,7 +87,8 @@ const endingChosen = (save: AdventureSave) => hasFlag(save, "ending-a") || hasFl
 
 /**
  * Felices eigene Erinnerungen, die die Risse ihr genommen haben. Die Momente stammen aus dem, was das Pixelspiel
- * bereits als echt führt (Abenteuer „Die verlorenen Erinnerungen“, Chronik „Unser Jahr“); die Uhrzeiten sind nachgestellt.
+ * bereits als echt führt (Chronik „Unser Jahr“ und das frühere Abenteuer, das „Jenseits der Zeit“ am 05.12.2026 ersetzt hat);
+ * die Uhrzeiten sind nachgestellt.
  * Die Stunde jedes Fragments braucht das Rätsel am Zeitanker.
  */
 export const BEYOND_FRAGMENTS: FragmentDef[] = [

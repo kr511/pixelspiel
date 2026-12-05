@@ -1,8 +1,8 @@
 // The shape of an adventure story. The engine (engine.ts → createAdventureEngine) knows no story:
 // chapters, puzzles, hotspots, items, texts, world rules and save keys all come from one
-// AdventureStory object. "Die verlorenen Erinnerungen" (content.ts) is the first story.
+// AdventureStory object. The game's story is „Jenseits der Zeit“ (game/beyond/content.ts).
 //
-// Chapter ids are plain strings here; a story narrows them for itself (see ChapterId in core.ts).
+// Chapter ids are plain strings here; a story narrows them for itself (see BeyondChapter in beyond/content.ts).
 import type { Place, Point } from "../story.ts";
 import type { Season } from "../day.ts";
 import type { AdventureSave, After, Line, Outcome, PuzzleKind } from "./core.ts";
@@ -64,9 +64,8 @@ export type Hotspot = {
 export type Task = { id: string; label: string; done: (save: AdventureSave) => boolean; place?: Place; target?: string };
 export type SideQuest = { id: string; title: string; text: string; progress: (save: AdventureSave) => [number, number] };
 
-/** One side of a letter, shown on paper in pixel type. `hand` picks the handwriting. */
-/** `hand`: whose writing (pixel type for the shadow, slanted ink for Elias and Henrik, a gold song sheet). */
-export type LetterPage = { lines: string[]; signature?: string; hand: "shadow" | "elias" | "henrik" | "song" };
+/** One side of a letter, shown on paper. `hand` picks the writing: Henrik's slanted ink or a gold song sheet. */
+export type LetterPage = { lines: string[]; signature?: string; hand: "henrik" | "song" };
 /**
  * A letter Felice reads as a cutscene instead of dialogue lines. Under it she reacts with one of
  * `choices` (remembered like a dialogue answer); a choice with `turn` shows the back first.
@@ -75,7 +74,7 @@ export type LetterDef = {
   title: string;
   front: LetterPage;
   back?: LetterPage;
-  /** Label above the back side and the button that ends the reading (defaults: Elias' note, „Brief einstecken“). */
+  /** Label above the back side and the button that ends the reading (defaults: „Rückseite“, „Brief einstecken“). */
   backLabel?: string;
   doneLabel?: string;
   /** Felice's thought above her answers. */
@@ -107,9 +106,9 @@ export type StoryEnding = {
 
 export type AdventureStory = {
   id: string;
-  /** Menus and the closing roll show it, e.g. "Die verlorenen Erinnerungen". */
+  /** Menus and the closing roll show it, e.g. "Jenseits der Zeit". */
   title: string;
-  /** Line above the title, e.g. "Felice × Elias". */
+  /** Line above the title, e.g. "BEYOND". */
   byline: string;
   /** Own save slots, so stories never touch each other's progress. */
   keys: { main: string; checkpoint: string; damaged: string };
@@ -166,9 +165,7 @@ export type AdventureStory = {
   ambience(save: AdventureSave, place: Place): Ambience;
   /** Replaces the objective the engine derived from the open task; undefined keeps it. */
   objective?(save: AdventureSave, derived: Objective, task: Task | undefined): Objective | undefined;
-  /** End of a mini-game started with `after.minigame`. */
-  finishMinigame?(save: AdventureSave, name: NonNullable<After["minigame"]>): Outcome;
-  /** End of a story cutscene that changes the story (e.g. "window": the letter has landed). */
+  /** End of a story cutscene that changes the story (e.g. "ending": which ending follows). */
   finishCutscene?(save: AdventureSave, name: NonNullable<After["cutscene"]>): Outcome;
   /** Story-specific repair after loading, after the engine re-applied the rewards. */
   repair?(save: AdventureSave): AdventureSave;

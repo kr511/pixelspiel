@@ -12,9 +12,7 @@ export function foregroundPath(layer: ForegroundLayer, source: string, winterSou
   return source === winterSource ? layer.winterPath ?? layer.path : layer.path;
 }
 export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
-  // Adventure finale: hand-drawn pixel SVG in the style of the other story scenes.
-  archive: { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
-  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen leiht sich das Erinnerungsarchiv.
+  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen ist ein handgezeichnetes Pixel-SVG.
   auralis: { background: "/beyond/rooms/auralis-island.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   "auralis-workshop": { background: "/beyond/rooms/auralis-workshop.webp", outdoors: false, light: "#ffc98a", foreground: [] },
   "auralis-bridge": { background: "/beyond/rooms/auralis-bridge.webp", outdoors: false, light: "#ffd9a8", foreground: [] },

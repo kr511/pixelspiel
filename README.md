@@ -2,7 +2,7 @@
 
 Ein 2D-Pixelspiel über Felice und Elias mit zwei Spielmodi:
 
-- **Die verlorenen Erinnerungen** (Startmenü: *Neues Spiel*): Elias ist verschwunden, ein Schatten hält ihn zwischen euren Erinnerungen gefangen. Sechs Haupträtsel, vier Erinnerungsfragmente, Inventar, Ermittlungsakte und Hinweise. Etwa 30 Minuten. Details: [game/adventure/README.md](game/adventure/README.md).
+- **Jenseits der Zeit** (Startmenü: *Neues Spiel*): Um 02:17 fällt der verletzte Zeitfuchs Yuki durch Felices Fenster, und sie bringt ihn durch Auralis und Veyra zurück nach Elyndra. Vier Kapitel, 14 Rätsel, drei Zeitfragmente, drei Vertrauensentscheidungen, zwei Enden, dazu Inventar, Ermittlungsakte und Hinweise. Details: [game/beyond/README.md](game/beyond/README.md) und [game/adventure/README.md](game/adventure/README.md). Es hat am 05.12.2026 das frühere Abenteuer „Die verlorenen Erinnerungen“ ersetzt (in der Git-Historie erhalten).
 - **Unser Jahr** (Startmenü: *Unser Jahr (Chronik)*): eine begehbare Welt vom **10.11.2025** bis zum **02.11.2026** in acht Kapiteln, mit Schule, gemeinsamen Wegen, Chatabenden und Erinnerungsalbum.
 
 **Aktuelle Spielversion: 1.5** · Desktop und Smartphone · Spielstände im Browser
@@ -11,7 +11,7 @@ Ein 2D-Pixelspiel über Felice und Elias mit zwei Spielmodi:
 
 ## Was dich erwartet
 
-- **Ein Rätsel-Abenteuer** mit Escape-Room-Rätseln, Detektivakte, drei Hinweisstufen pro Rätsel und einem Brief am Ende.
+- **Ein Rätsel-Abenteuer** mit Logik-, Melodie- und Zeiträtseln, Ermittlungsakte, drei Hinweisstufen pro Rätsel, Yuki als Begleiter und zwei Enden.
 - **Eine zusammenhängende Geschichte** mit Dialogen, Antwortmöglichkeiten und wiederholbaren Erinnerungen.
 - **Eine begehbare Spielwelt** mit Felices Wohnung, Radegast, Zörbig, Schule, Schießstand, Spielplatz, Weihnachtsmarkt und Elias’ Zimmer.
 - **Handy und Erinnerungsalbum** mit Nachrichten, Kalender, Fortschritt und gesammelten Erinnerungsstücken.
@@ -89,7 +89,7 @@ Auf dem Smartphone verwendest du den Touch-Joystick und die Aktionsknöpfe. Halt
 
 ## Spielstände
 
-Das Spiel speichert automatisch im lokalen Browserspeicher: das Abenteuer unter `felice-elias.adventure.v1` (plus Checkpoint), die Chronik unter eigenen Schlüsseln für Kalender, Namen und Bestwerte. Spielstände gehören zum jeweiligen Browser und zur Spieladresse. Die lokale Version und die Online-Version teilen ihren Spielstand daher nicht. Wer die Browserdaten löscht, verliert den Spielstand.
+Das Spiel speichert automatisch im lokalen Browserspeicher: das Abenteuer unter `felice-elias.beyond.v1` (plus Checkpoint), die Chronik unter eigenen Schlüsseln für Kalender, Namen und Bestwerte. Spielstände des früheren Abenteuers (`felice-elias.adventure.*`) bleiben im Browser liegen, werden aber nicht mehr geladen. Spielstände gehören zum jeweiligen Browser und zur Spieladresse. Die lokale Version und die Online-Version teilen ihren Spielstand daher nicht. Wer die Browserdaten löscht, verliert den Spielstand.
 
 ## Euer ganzer Chatverlauf (nur lokal)
 
@@ -114,7 +114,7 @@ Die Entwicklungsvorschau startet unter **http://127.0.0.1:5173/**.
 
 | Befehl | Zweck |
 | --- | --- |
-| `npm test` | Automatisierte Tests für Spiellogik, Rätselroute, Bewegung, Speicherstände und Schülerabläufe |
+| `npm test` | Automatisierte Tests für Spiellogik, Rätsel und Zufallsläufe des Abenteuers, Bewegung, Speicherstände und Schülerabläufe |
 | `npm run typecheck` | TypeScript prüfen |
 | `npm run lint` | ESLint |
 | `npm run build` | Statische Version für GitHub Pages nach `dist-pages/` bauen |
@@ -125,7 +125,7 @@ Die Version steht nur in `package.json` (`"version": "1.5.0"`, im Spiel als „1
 
 ### Spieltest im echten Browser
 
-[`scripts/check-game-browser.py`](scripts/check-game-browser.py) spielt den Prolog des Abenteuers durch (Brief, Spiegel, Ortswechsel, Schattensiegel, Belohnung, Autosave) und danach **das ganze Abenteuer bis zum Abspann**: alle neun Rätselfenster, das Zielscheiben-Training, „Deine Worte“, Elias’ Brief und den Abspann, auf dem Desktop und auf einem kleinen Handy (667 × 375). Die Spielstände direkt vor jedem Rätsel erzeugt [`scripts/adventure-snapshots.mjs`](scripts/adventure-snapshots.mjs) aus der echten Engine. In der Chronik prüft er gehaltene Lauftasten, Pause, Schülerabläufe, Layout und Joystick in zwei Handygrößen sowie das Schießen in Gölzau (alle Knöpfe sichtbar, Medaille gespeichert). Die CI führt ihn bei jedem Push und jedem Pull Request gegen `spiel/` aus. Lokal mit Python-Playwright, während `npm run dev` oder `npm start` läuft:
+[`scripts/check-game-browser.py`](scripts/check-game-browser.py) startet über *Neues Spiel* „Jenseits der Zeit“ (Gewitternacht im dunklen Zimmer, Tagebuch, Tasche, eigene Speicherschlüssel), lässt Yuki Felice durch Elyndra folgen und spielt die Glocken am Brunnen, den stillen Bach und Ende B mit Wiegenlied und Abspann durch, auf dem Desktop und auf einem kleinen Handy (667 × 375). Die Spielstände dafür erzeugt [`scripts/beyond-snapshots.mjs`](scripts/beyond-snapshots.mjs) aus der echten Engine. In der Chronik prüft er gehaltene Lauftasten, Pause, Schülerabläufe, Layout und Joystick in zwei Handygrößen sowie das Schießen in Gölzau (alle Knöpfe sichtbar, Medaille gespeichert). Die CI führt ihn bei jedem Push und jedem Pull Request gegen `spiel/` aus. Lokal mit Python-Playwright, während `npm run dev` oder `npm start` läuft:
 
 ```sh
 pip install playwright && python -m playwright install chromium
@@ -140,7 +140,8 @@ Screenshots und Ergebnisse landen unter `/tmp/pixelspiel-browser-qa/`; eigene Sp
 | --- | --- |
 | `game/` | Spiellogik, Figuren, Dialoge, Kalender und Benutzeroberfläche |
 | `game/Game.tsx` | Gemeinsame Welt beider Modi und die Chronik |
-| `game/adventure/` | Das Rätsel-Abenteuer (Inhalte, Regeln, Speicher, Oberfläche, `useAdventure.ts`) |
+| `game/adventure/` | Die Abenteuer-Engine (Regeln, Speicher, Startmenü-Einträge, Oberfläche, `useAdventure.ts`) |
+| `game/beyond/` | „Jenseits der Zeit“: Kapitel, Rätsel, Hotspots, Briefe, Enden |
 | `game/texte/` | Texte der Chronik-Kapitel |
 | `public/` | Raumgrafiken, Figurenatlanten, Töne, Icons, Service Worker |
 | `spiel/` | Gebaute Offline-Version (nur Programmcode) |
@@ -160,7 +161,8 @@ Nach erfolgreicher Veröffentlichung ist die Spieladresse **https://kr511.github
 
 ## Weitere Dokumentation
 
-- [Rätsel-Abenteuer: Ablauf, Rätsel, Speichern](game/adventure/README.md)
+- [Jenseits der Zeit: Geschichte und was dafür erfunden wurde](game/beyond/README.md)
+- [Abenteuer-Modus: Ablauf, Rätsel, Speichern, Engine](game/adventure/README.md)
 - [Versionsgeschichte und Details der Chronik](README-QUELLCODE.md)
 - [Lokale Startanleitung](LOKAL-STARTEN.txt)
 - [Story-Datenmodell](game/STORY-V09.md)

@@ -3,14 +3,13 @@
 //
 // The engine knows no story. createAdventureEngine(story) gets everything story-specific
 // (chapters, puzzles, hotspots, texts, world rules, save keys) from one AdventureStory object.
-// The named exports at the end are the engine of the first story, "Die verlorenen Erinnerungen".
+// The story of the game, „Jenseits der Zeit“, binds it in game/beyond/engine.ts (BEYOND).
 import { canWalk, type Place, type Point } from "../story.ts";
 import {
-  ADVENTURE_KEY, DEFAULT_SETTINGS, SAVE_VERSION, addFlag, applyReward, hasFlag, hasItem, felice, narrate, newAdventure as freshAdventure, saidFlag, solved, touchPuzzle,
+  DEFAULT_SETTINGS, SAVE_VERSION, addFlag, applyReward, hasFlag, hasItem, felice, narrate, newAdventure as freshAdventure, saidFlag, solved, touchPuzzle,
   type AdventureSave, type After, type Outcome, type PuzzleRecord, type PuzzleStatus,
 } from "./core.ts";
 import type { AdventureStory, ExitGate, Hotspot, Objective, PuzzleDef, Requirement } from "./story-def.ts";
-import { VERLORENE_ERINNERUNGEN } from "./content.ts";
 
 export type { Ambience, ExitGate, Objective } from "./story-def.ts";
 export const HINT_LEVELS = 3;
@@ -74,9 +73,7 @@ export function createAdventureEngine(story: AdventureStory) {
     return { save: applyReward(save, { consume: [...recipe.items], items: [recipe.result] }), ok: true, lines: [narrate(recipe.text)] };
   }
 
-  /** The end of a mini-game (`after.minigame`); the story decides what it reveals. */
-  const finishMinigame = (save: AdventureSave, name: "targets"): Outcome => story.finishMinigame ? story.finishMinigame(save, name) : { save, lines: [] };
-  /** The end of a story cutscene (e.g. the letter blowing in); without a story rule nothing changes. */
+  /** The end of a story cutscene (e.g. "ending": which ending follows); without a story rule nothing changes. */
   const finishCutscene = (save: AdventureSave, name: NonNullable<After["cutscene"]>): Outcome => story.finishCutscene ? story.finishCutscene(save, name) : { save, lines: [] };
   /** Whether the opening already happened. Until then, starting or continuing the game plays it (again). */
   const introDone = (save: AdventureSave) => story.introDone ? story.introDone(save) : save.flags.length > 0 || save.items.length > 0 || save.evidence.length > 0;
@@ -274,7 +271,7 @@ export function createAdventureEngine(story: AdventureStory) {
   return {
     story, plannedMinutes, endingOf, faded,
     chapterOf, chapterDef, newAdventure,
-    hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, finishCutscene, introDone, readLetter,
+    hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishCutscene, introDone, readLetter,
     rememberWords, chooseWords, spokenWords, combineEvidence,
     puzzleById, mainPuzzleOf, solvePuzzleInWorld, requirementsMet, puzzleStatus, openPuzzleRecord, submitPuzzle, revealHint, hintsShown, canSkip, skipPuzzle, hintPuzzle, mainProgress,
     objective, questLog, album, caseFile,
@@ -283,15 +280,3 @@ export function createAdventureEngine(story: AdventureStory) {
   };
 }
 export type AdventureEngine = ReturnType<typeof createAdventureEngine>;
-
-/** The engine of "Die verlorenen Erinnerungen". */
-export const ADVENTURE = createAdventureEngine(VERLORENE_ERINNERUNGEN);
-export const {
-  chapterOf, chapterDef, newAdventure,
-  hotspotsAt, hotspotById, interact, enterPlace, applyItem, canCombineItems, combineItems, finishMinigame, finishCutscene, introDone, readLetter, chooseWords, combineEvidence,
-  requirementsMet, puzzleStatus, openPuzzleRecord, submitPuzzle, revealHint, hintsShown, canSkip, skipPuzzle, hintPuzzle, mainProgress,
-  objective, questLog, album, caseFile,
-  exitGate, walkBlocked, ambience, thought, finishAdventure,
-  parseAdventure, repairAdventure, serializeAdventure,
-} = ADVENTURE;
-export { ADVENTURE_KEY };

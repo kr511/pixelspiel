@@ -1,14 +1,15 @@
-// The adventures of the start menu. Every story keeps its own save slots, so the menu shows each one's
-// state side by side: continue, start again or return after the ending. The chronicle is never touched.
+// The adventure of the start menu. Every story keeps its own save slots, so the menu shows its state:
+// continue, start again or return after the ending. The chronicle is never touched.
+// Since 05.12.2026 „Jenseits der Zeit“ is the adventure; „Die verlorenen Erinnerungen“ was removed (see git history).
 import type { StartMode } from "../GameUI.tsx";
 import { PLACES } from "../story.ts";
 import { BEYOND } from "../beyond/engine.ts";
 import { formatPlayTime, hasFlag, type AdventureSave } from "./core.ts";
-import { ADVENTURE, type AdventureEngine } from "./engine.ts";
+import type { AdventureEngine } from "./engine.ts";
 import { adventureSlots, browserStorage, type SaveStorage } from "./storage.ts";
 
 /** Order in the start menu. */
-export const STORIES: AdventureEngine[] = [ADVENTURE, BEYOND];
+export const STORIES: AdventureEngine[] = [BEYOND];
 
 /** What the menu needs to know about one story's save. */
 export type StoryStatus = { engine: AdventureEngine; save: AdventureSave; damaged: boolean; recovered: AdventureSave | null; savedAt: string | null };
@@ -29,25 +30,15 @@ type MenuText = {
 };
 
 const MENU: Record<string, MenuText> = {
-  [ADVENTURE.story.id]: {
-    prefix: "adventure", group: "Die verlorenen Erinnerungen",
-    fresh: "Neues Spiel", freshDetail: "Die verlorenen Erinnerungen · Rette Elias · ca. 30 Minuten",
-    resume: "Spiel fortsetzen", checkpoint: "Letzten Checkpoint fortsetzen",
-    restart: "Neues Spiel", restartDetail: "Die verlorenen Erinnerungen · von vorn beginnen",
-    again: "Neues Spiel", againDetail: "Das Abenteuer noch einmal von vorn erleben", againConfirm: "Noch einmal von vorn? Dein abgeschlossenes Abenteuer wird durch ein neues ersetzt.",
-    damagedConfirm: "Ein neues Abenteuer beginnen? Der beschädigte Spielstand wird beiseitegelegt. Die Chronik „Unser Jahr“ bleibt unberührt.",
-    progressConfirm: subtitle => `Wirklich neu beginnen? Dein Spielstand (${subtitle}) wird ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.`,
-    done: () => "Zurück zu Elias", doneDetail: save => `Die verlorenen Erinnerungen · abgeschlossen ♥ · ${formatPlayTime(save.playSeconds)}`,
-  },
   [BEYOND.story.id]: {
     prefix: "beyond", group: "Jenseits der Zeit",
-    fresh: "Geschichte beginnen", freshDetail: "Um 02:17 fällt ein verletzter Zeitfuchs durch dein Fenster · 4 Kapitel · ca. 1 Stunde",
-    resume: "Weiterspielen", checkpoint: "Vom letzten Checkpoint weiter",
-    restart: "Von vorn beginnen", restartDetail: "Jenseits der Zeit · noch einmal um 02:17",
-    again: "Von vorn beginnen", againDetail: "Die Reise mit Yuki noch einmal erleben – vielleicht mit dem anderen Ende",
-    againConfirm: "Noch einmal von vorn? Deine abgeschlossene Reise wird durch eine neue ersetzt. Deine anderen Spielstände bleiben unberührt.",
-    damagedConfirm: "Die Geschichte neu beginnen? Der beschädigte Spielstand wird beiseitegelegt. Deine anderen Spielstände bleiben unberührt.",
-    progressConfirm: subtitle => `Wirklich neu beginnen? Dein Spielstand (${subtitle}) wird ersetzt. Deine anderen Spielstände bleiben unberührt.`,
+    fresh: "Neues Spiel", freshDetail: "Jenseits der Zeit · Um 02:17 fällt ein verletzter Zeitfuchs durch dein Fenster · 4 Kapitel · ca. 1 Stunde",
+    resume: "Spiel fortsetzen", checkpoint: "Letzten Checkpoint fortsetzen",
+    restart: "Neues Spiel", restartDetail: "Jenseits der Zeit · noch einmal um 02:17",
+    again: "Neues Spiel", againDetail: "Die Reise mit Yuki noch einmal erleben – vielleicht mit dem anderen Ende",
+    againConfirm: "Noch einmal von vorn? Deine abgeschlossene Reise wird durch eine neue ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.",
+    damagedConfirm: "Ein neues Spiel beginnen? Der beschädigte Spielstand wird beiseitegelegt. Die Chronik „Unser Jahr“ bleibt unberührt.",
+    progressConfirm: subtitle => `Wirklich neu beginnen? Dein Spielstand (${subtitle}) wird ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.`,
     done: save => hasFlag(save, "ending-b") ? "Zurück zu Yuki" : "Zum neuen Stern",
     doneDetail: save => `Jenseits der Zeit · ${hasFlag(save, "ending-b") ? "Ende „Ein zweites Zuhause“" : "Ende „Das letzte Licht“"} · ${formatPlayTime(save.playSeconds)}`,
   },

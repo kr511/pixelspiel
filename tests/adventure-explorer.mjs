@@ -54,10 +54,6 @@ export function explorer(engine, { answers, cutscenes = {}, choose = () => 0 }) 
   function afterEffects(save, after, rnd) {
     if (!after) return save;
     let next = save;
-    // The bus ride ends at its destination (useAdventure.finishAdventureRide).
-    if (after.cutscene === "bus") return engine.enterPlace(next, after.travel ?? "school").save;
-    // A mini-game always ends in success.
-    if (after.minigame) { const out = engine.finishMinigame(next, after.minigame); return afterEffects(read(out.save, out.lines, rnd), out.after, rnd); }
     // A letter on paper ends with one of Felice's answers under it (useAdventure.finishLetter).
     if (after.letter) {
       const letter = story.letters?.[after.letter];
@@ -67,7 +63,7 @@ export function explorer(engine, { answers, cutscenes = {}, choose = () => 0 }) 
     }
     if (after.cutscene && after.cutscene !== "credits") {
       if (cutscenes[after.cutscene]) next = cutscenes[after.cutscene](next, after.cutscene, rnd);
-      // Story cutscenes end through the engine (useAdventure.finishWindow, "ending" at once); purely visual ones change nothing there.
+      // Story cutscenes end through the engine ("ending" at once, see useAdventure.runAdventureAfter); purely visual ones change nothing there.
       else { const out = engine.finishCutscene(next, after.cutscene); next = afterEffects(read(out.save, out.lines, rnd), out.after, rnd); }
     }
     if (after.travel) next = engine.enterPlace(next, after.travel).save;
