@@ -75,9 +75,9 @@
 .adv-pedestal { width:6%; }
 .adv-entity .entity-name { display:block; opacity:0; transition:opacity .2s; }
 .adv-entity.nearby-entity .entity-name,.adv-entity.quest-entity .entity-name { opacity:1; }
-.world-entity.adv-look-frozen svg { filter:saturate(.55) brightness(1.08) drop-shadow(0 0 3px #d6f0ff); }
+.world-entity.adv-look-frozen svg:not(svg svg) { filter:saturate(.55) brightness(1.08) drop-shadow(0 0 3px #d6f0ff); }
 .world-entity.adv-look-frozen::after { content:"❄"; position:absolute; top:-6%; right:-12%; color:#e9f7ff; font-size:12px; text-shadow:0 0 4px #7fb6d8; }
-.world-entity.adv-look-ghost svg { opacity:.7; filter:hue-rotate(220deg) saturate(.6) drop-shadow(0 0 6px #c9b6ff); }
+.world-entity.adv-look-ghost svg:not(svg svg) { opacity:.7; filter:hue-rotate(220deg) saturate(.6) drop-shadow(0 0 6px #c9b6ff); }
 .adv-locked-exit>span { background:#3a3050!important; color:#c9b6ff!important; border-color:#8c7fb4!important; }
 .adv-locked-exit small { opacity:.85; }
 .adv-shadow-veil { position:absolute; inset:0; z-index:95; pointer-events:none; background:radial-gradient(ellipse at 50% 55%,transparent 38%,#140d2a 100%); mix-blend-mode:multiply; transition:opacity 1.5s ease; }
@@ -348,7 +348,7 @@
 .world-entity.adv-look-limp .character-solo.is-walking .solo-body { animation:solo-limp .62s ease-in-out infinite; }
 @keyframes solo-limp { 0%,100% { transform:translateY(0) rotate(0); } 30% { transform:translateY(-3%) rotate(-4deg); } 60% { transform:translateY(0) rotate(2deg); } }
 .world-entity.adv-look-limp::after { content:"✚"; position:absolute; top:-4%; right:-14%; color:#ffb3b3; font-size:11px; text-shadow:0 0 3px #5a1f2a; }
-.world-entity.adv-look-glow svg { filter:drop-shadow(0 0 6px #ffe2a0) drop-shadow(0 0 14px #c9b6ffaa) brightness(1.08); animation:adv-glow 2.6s ease-in-out infinite; }
+.world-entity.adv-look-glow svg:not(svg svg) { filter:drop-shadow(0 0 6px #ffe2a0) drop-shadow(0 0 14px #c9b6ffaa) brightness(1.08); animation:adv-glow 2.6s ease-in-out infinite; }
 @keyframes adv-glow { 0%,100% { filter:drop-shadow(0 0 4px #ffe2a0) drop-shadow(0 0 10px #c9b6ff88) brightness(1.04); } 50% { filter:drop-shadow(0 0 9px #ffe2a0) drop-shadow(0 0 20px #c9b6ffcc) brightness(1.14); } }
 
 /* Memories slipping away in Veyra: the album and the fragments turn grey until the names are back. */
@@ -386,7 +386,7 @@
 .adv-stream-rows>div:not(.is-next) button { opacity:.72; }
 .adv-stream-rows>div.is-next button { opacity:1; outline:1px dashed #ffe2a066; outline-offset:2px; }
 
-[data-adv-effects="reduced"] .adv-storm-pane i,[data-adv-effects="reduced"] .character-solo .solo-body,[data-adv-effects="reduced"] .world-entity.adv-look-glow svg { animation:none!important; }
+[data-adv-effects="reduced"] .adv-storm-pane i,[data-adv-effects="reduced"] .character-solo .solo-body,[data-adv-effects="reduced"] .world-entity.adv-look-glow svg:not(svg svg) { animation:none!important; }
 @media (prefers-reduced-motion:reduce) { .adv-storm-pane i,.character-solo .solo-body,.world-entity.adv-look-glow svg,.adv-storm-flash { animation:none!important; } .adv-storm-flash { display:none; } }
 @media (max-height:500px) { .adv-bells button { min-width:60px; min-height:64px; } .adv-bells button i { width:26px; height:28px; } .adv-stream-rows button { height:32px; } }
 /* The lullaby of the time foxes: a gold song sheet, centred like a verse. */

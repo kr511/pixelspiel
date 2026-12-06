@@ -271,8 +271,10 @@ export function Game() {
   const nearbyEntity = sceneEntities.filter(e => !e.ambient).map(e => ({ e, d: Math.hypot(e.x - player.x, e.y - player.y), companion: e.id === "anuk" && save.completed.includes("dog") && save.chapter !== "dog" || e.id === follower?.id })).filter(v => v.d < .115 && !(v.companion && nearbyExit) && (!nearbyExit || v.d < Math.hypot(nearbyExit.x-player.x, nearbyExit.y-player.y))).sort((a,b) => Number(a.companion)-Number(b.companion) || a.d-b.d)[0]?.e;
   const spots = REST_SPOTS.filter(spot => spot.place === save.place && (!event || event.scene !== "encounter"));
   const nearbySpot = spots.filter(spot => Math.hypot(spot.approach.x-player.x,spot.approach.y-player.y) < .115 && !Object.values(actors).some(actor => actor.restId?.startsWith(`${spot.id}:`))).sort((a,b) => Math.hypot(a.approach.x-player.x,a.approach.y-player.y)-Math.hypot(b.approach.x-player.x,b.approach.y-player.y))[0];
-  // In the adventure, what the story asks for wins over sitting down (Yuki asleep on the bed); a seat wins over the companion at Felice's heels.
-  const storyFirst = adventure && nearbyEntity && advGoal.target === nearbyEntity.id;
+  // In the adventure, every hotspot in reach wins over sitting down (the drawer beside the desk chair, Yuki asleep
+  // on the bed): sitting is only flavour there. A seat still wins over the companion at Felice's heels – unless the
+  // story is waiting for him (Yuki wants an answer, the hourglass on his collar).
+  const storyFirst = adventure && nearbyEntity && (nearbyEntity.id !== follower?.id || advGoal.target === nearbyEntity.id);
   const restTarget = nearbySpot && !storyFirst && (!nearbyEntity || nearbyEntity.id === follower?.id || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyEntity.x-player.x,nearbyEntity.y-player.y)) && (!nearbyExit || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyExit.x-player.x,nearbyExit.y-player.y)) ? nearbySpot : undefined;
   const sequenceNearby = event?.scene === "sequence" && sequenceBeat && Math.hypot(player.x-sequenceBeat.target.x, player.y-sequenceBeat.target.y) < .13;
   const target = restTarget ?? nearbyEntity ?? nearbyExit;
