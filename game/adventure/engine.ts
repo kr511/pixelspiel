@@ -95,7 +95,7 @@ export function createAdventureEngine(story: AdventureStory) {
     const conclusion = story.conclusions.find(entry => entry.from.includes(a) && entry.from.includes(b));
     if (!conclusion) return { save, ok: false, lines: [felice("Diese beiden Hinweise ergeben zusammen noch kein Bild.")] };
     if (save.conclusions.includes(conclusion.id)) return { save, ok: true, lines: [felice(`Das habe ich schon herausgefunden: ${conclusion.title}.`)] };
-    return { save: { ...save, conclusions: [...save.conclusions, conclusion.id] }, ok: true, lines: [narrate(`Schlussfolgerung: ${conclusion.title}`), felice(conclusion.text, "thoughtful")] };
+    return { save: { ...save, conclusions: [...save.conclusions, conclusion.id] }, ok: true, lines: [narrate(`Schlussfolgerung: ${conclusion.title}.`), felice(conclusion.text, "thoughtful")] };
   }
 
   /* -------------------------------------------------------------- Rätsel */

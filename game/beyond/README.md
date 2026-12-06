@@ -21,6 +21,7 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
 | `../../scripts/beyond-assets.py` | Wandelt die BEYOND-Bilder in `public/beyond/` um |
 | `../../tests/beyond.test.mjs`, `stories.test.mjs` | Beide Enden, 300 Zufallsläufe, Abbruch nach jedem Schritt, Speicherstand, Startmenü, Begleiter |
 | `../../scripts/beyond-snapshots.mjs` | Spielstände für den Browser-Test (Glocken, Bach, Ende B) |
+| `../../scripts/beyond-playthrough.mjs`, `beyond-playthrough.py` | Kompletter Durchlauf nur über die Oberfläche (laufen, E, Tasche, Akte, Rätsel, Dialoge) bis zum Abspann, mit Video, Screenshot pro Schritt und Protokoll aller Texte. Start: Dev-Server, dann `python scripts/beyond-playthrough.py --base-url http://127.0.0.1:5173/ --output <Ordner>` |
 
 ## Lücken, die erfunden wurden
 

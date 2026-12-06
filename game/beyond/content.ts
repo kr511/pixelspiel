@@ -819,7 +819,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     interact: save => solved(save, "j-pilze") ? open(save, "j-bach", narrate("Der Bach steht still. Die Brücke darüber dreht sich in einer Zeitschleife: Wer sie betritt, läuft auf der Stelle.")) : say(save, felice("Die Brücke dreht sich in einer Zeitschleife. Und im Dunkeln sehe ich keine Trittsteine.")) }),
   H({ id: "j-piko-gate", place: "elyndra-forest", x: .68, y: .36, name: "Piko", kind: "person", art: "piko", visible: save => inChapter(save, "elyndra") && solved(save, "j-bach") && !hasFlag(save, "gate-open"),
     interact: save => hasFlag(save, "bell-given") ? say(save, piko("Das Tor. Piko hat es noch nie offen gesehen.", "thoughtful")) : go(addEvidence(addFlag(save, "bell-given"), "ev-wiegenlied"), { letter: "wiegenlied" },
-      narrate("Am Tempeltor holt Piko euch ein. Er stellt den Rucksack ab, kramt lange – und nimmt das goldene Glöckchen heraus."),
+      narrate("Am Tempeltor wartet Piko schon – über seine Abkürzung. Er stellt den Rucksack ab, kramt lange – und nimmt das goldene Glöckchen heraus."),
       yuki("Das war Mamas. Ich hab es dir für eine Tüte Sternbonbons gegeben. Ich war fünf. Ich hab mich jeden Tag dafür …", "sad"),
       piko("Piko weiß. Piko hat jeden Tag reingeschaut, ob es noch glänzt.", "love"),
       narrate("Er legt es Yuki um."), piko("Piko verkauft keine Dinge, die jemandem gehören. Piko hat nur … aufgepasst.", "love"),
@@ -1009,8 +1009,8 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
   const shared = spoke(save, "w-share") && trust(save) === 3;
   if (shared) return {
     save: addFlag(save, "ending-b"), ok: true, after: { film: "ende-b", travel: "elyndra-portal", glitch: true },
+    // The choice itself is Felice's sentence („w-share“ / „w-wait“); it is not said a second time here.
     lines: [
-      felice("Du musst das nicht allein tragen. Wir alle haben Erinnerungen.", "love"),
       yuki("Aber dann verlierst du sie!", "surprised"),
       felice("Nein. Wenn ich dir von meinem Lieblingstag erzähle, hab ich ihn danach nicht weniger. Dann haben wir ihn zu zweit.", "love"),
       narrate("Henrik verstummt. Fast hundert Jahre hat er Erinnerungen weggeschlossen, um sie zu schützen – und nie probiert, sie zu teilen."),
@@ -1027,7 +1027,6 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
   return {
     save: addFlag(save, "ending-a"), ok: true, after: { film: "ende-a", travel: "elyndra-portal", glitch: true },
     lines: [
-      felice("Yuki – warte!", "sad"),
       yuki("Weißt du noch? Pfote. Eindeutig Pfote.", "love"),
       narrate("Er legt seine Pfote in deine Hand. Dann tritt er in den Anker. Sein Licht ist hell und warm und riecht nach Butterkeksen, behauptest du später."),
       narrate("Der Sprung schließt sich. Lumi erwacht und fängt das kleine Licht auf, das von Yuki übrig ist – und gibt es dem Anker als Herz."),
