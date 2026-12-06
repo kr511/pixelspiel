@@ -36,8 +36,11 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
    **Die Uhrzeiten sind erfunden** (halb vier, halb acht, halb sieben). Das letzte Rätsel (`j-anker`) braucht
    sie als Stunden III, VII und VI. Wer die Zeiten ändert, ändert auch die Lösung von `j-anker`, den Text des
    Hinweises dort und `BEYOND_ANSWERS` in `tests/beyond-answers.mjs`.
-2. **Lumi und die erstarrten Füchse** haben keine eigenen Bilder (`STORY.md` §14). Sie sind Yukis Bild mit
-   Effekt: Leuchten für Lumi, Frost für die Füchse (`SOLO_FIGURES` in `graphics.ts`, CSS `adv-look-*`).
+2. **Lumi und die erstarrten Füchse** haben seit dem 06.12.2026 eigene Bilder (`figures/lumi.webp`,
+   `figures/fox.webp`, mit ChatGPT im Stil von Yukis Bild erzeugt). In `STORY.md` erscheint Lumi nur als
+   „Licht und Stimme“, hier ist sie eine leuchtende Füchsin. Die drei Fuchs-Stellen im Wald teilen sich ein
+   Bild. Erstarrt oder erwacht zeigt CSS (`adv-look-frozen`, `adv-look-glow`). Henrik nutzt weiter das Bild
+   des Chronisten.
 3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv des früheren
    Abenteuers (`/rooms/archive-v1.svg`).
 4. **Die Vertrauensentscheidungen** stellt Yuki als Begleiter. Solange eine offen ist, fragt er danach, wenn

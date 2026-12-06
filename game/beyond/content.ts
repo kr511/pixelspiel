@@ -6,7 +6,8 @@
 // - Die drei Zeitfragmente [PERSÖNLICH] sind Momente, die das Pixelspiel bereits als echt führt
 //   (19.11.2025 in Radegast, der gemeinsame Schulweg, Weihnachten am 25.12.2025). Die Uhrzeiten sind nachgestellt.
 // - Die drei Vertrauensentscheidungen und die Wahl am Ende stellt Yuki, solange sie offen sind (story.choicesRequired).
-// - Lumi und die erstarrten Füchse sind Yukis Bild mit Licht bzw. Frost; das Archiv unter dem Brunnen leiht sich das Erinnerungsarchiv.
+// - Lumi ist eine leuchtende Füchsin (eigenes Bild); die erstarrten Füchse teilen sich ein bereiftes Fuchsbild.
+// - Das Archiv unter dem Brunnen leiht sich das Erinnerungsarchiv.
 import type { Place } from "../story.ts";
 import {
   addEvidence, addFlag, addFragment, applyReward, consumeItem, everHad, giveItem, hasEvidence, hasFlag, hasItem, line, markSolved, narrate, saidFlag, solved,
