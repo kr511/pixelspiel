@@ -24,7 +24,8 @@ export const SEASONS = ["Frühling", "Sommer", "Herbst", "Winter"] as const;
 export type Season = typeof SEASONS[number];
 export type DaySave = { version: 1; date: string; minute: number; day: number; season: Season };
 export type DayNotice = { date: string; minute: number };
-export type RestSpot = { id: string; place: Place; name: string; kind: "bench" | "bed" | "chair"; approach: Point; position: Point; companion?: Point; furniture?: Point };
+/** `facing: "back"`: the seat faces a table or mirror, so the sitter is seen from behind (WorldArt → CharacterArt). */
+export type RestSpot = { id: string; place: Place; name: string; kind: "bench" | "bed" | "chair"; approach: Point; position: Point; companion?: Point; furniture?: Point; facing?: "back" };
 
 export function initialDay(now = new Date()): DaySave {
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -121,10 +122,10 @@ export function nightShade(place: Place, season: Season, daylight: number) {
 export const REST_SPOTS: RestSpot[] = [
   { id: "playground-bench", place: "playground", name: "Unsere Parkbank", kind: "bench", approach: { x: .43, y: .585 }, position: { x: .405, y: .515 }, companion: { x: .47, y: .515 } },
   { id: "market-bench", place: "christmasmarket", name: "Bank unter den Lichtern", kind: "bench", approach: { x: .78, y: .77 }, position: { x: .75, y: .715 }, companion: { x: .81, y: .715 } },
-  { id: "elias-desk", place: "eliasroom", name: "Stuhl am Computer", kind: "chair", approach: { x: .30, y: .465 }, position: { x: .30, y: .405 }, companion: { x: .37, y: .405 } },
+  { id: "elias-desk", place: "eliasroom", name: "Stuhl am Computer", kind: "chair", approach: { x: .30, y: .465 }, position: { x: .30, y: .405 }, companion: { x: .37, y: .405 }, facing: "back" },
   { id: "elias-bed-edge", place: "eliasroom", name: "Elias’ Bettkante", kind: "chair", approach: { x: .735, y: .545 }, position: { x: .70, y: .48 }, companion: { x: .78, y: .48 } },
   { id: "elias-bed", place: "eliasroom", name: "Elias’ Bett", kind: "bed", approach: { x: .62, y: .58 }, position: { x: .755, y: .335 }, companion: { x: .70, y: .335 } },
-  { id: "felice-desk", place: "bedroom", name: "Stuhl am Schreibtisch", kind: "chair", approach: { x: .60, y: .395 }, position: { x: .625, y: .315 }, companion: { x: .705, y: .325 } },
+  { id: "felice-desk", place: "bedroom", name: "Hocker am Schminktisch", kind: "chair", approach: { x: .60, y: .395 }, position: { x: .625, y: .315 }, companion: { x: .705, y: .325 }, facing: "back" },
   { id: "felice-bed-edge", place: "bedroom", name: "Bettkante", kind: "chair", approach: { x: .48, y: .475 }, position: { x: .45, y: .40 }, companion: { x: .51, y: .40 } },
   { id: "home-sofa", place: "home", name: "Sofa im Wohnzimmer", kind: "chair", approach: { x: .36, y: .48 }, position: { x: .275, y: .412 }, companion: { x: .345, y: .412 } },
   { id: "kitchen-chairs", place: "kitchen", name: "Stuhl am Küchentisch", kind: "chair", approach: { x: .7, y: .64 }, position: { x: .654, y: .582 }, companion: { x: .783, y: .582 } },

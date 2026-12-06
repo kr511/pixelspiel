@@ -21,6 +21,12 @@ main.pixel-game :is(.room-player.pose-standing,.world-entity.entity-person.pose-
 main.pixel-game :is(.room-player.walking,.world-entity.actor-walking) .character-art { transition:transform .07s linear; }
 main.pixel-game :is(.room-player.walking,.world-entity.actor-walking) .character-art[data-frame="0"] { transform:translateY(-1.6%); }
 @media (prefers-reduced-motion:reduce) { main.pixel-game :is(.room-player.walking,.world-entity.actor-walking) .character-art[data-frame="0"] { transform:none; } }
+/* Felices Wohnung (Zimmer, Wohnzimmer, Küche): Figuren im Maßstab von Tür und Bett (1,6-fach: Felice etwa vier Fünftel der Türhöhe).
+   Nur das Bild wächst, von den Füßen aus; Laufwege, Kollisionen, Reichweiten und Schriftgrößen bleiben. Liegen im Bett ist ausgenommen. */
+main.pixel-game:is([data-scene="bedroom"],[data-scene="home"],[data-scene="kitchen"]) { --figure-scale:1.6; }
+main.pixel-game :is(.room-player,.world-entity.entity-person):not(.pose-lying) > .character-art { scale:var(--figure-scale,1); transform-origin:50% 100%; }
+main.pixel-game :is(.room-player.pose-standing,.world-entity.entity-person.pose-standing)::before { scale:var(--figure-scale,1); transform-origin:50% 100%; }
+main.pixel-game .room-player.pose-standing > .room-player-label { bottom:calc(95% * var(--figure-scale,1)); }
 /* Linke Spalte: Uhr und Felices Gedanke stapeln sich, statt sich zu überlappen. */
 main.pixel-game .hud-left { position:absolute; z-index:5; left:20px; top:100px; width:205px; display:flex; flex-direction:column; align-items:flex-start; gap:12px; max-height:calc(100dvh - 120px); pointer-events:none; }
 main.pixel-game .hud-left > :is(.day-clock,.felice-thought) { position:relative; inset:auto; transform:none; margin:0; width:190px; min-width:0; flex:0 0 auto; }

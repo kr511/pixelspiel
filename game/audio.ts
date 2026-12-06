@@ -1,4 +1,5 @@
 import type { Place } from "./story";
+import { STEP_SOUNDS, type Floor } from "./floors.ts";
 
 export const AUDIO_KEY = "felice-elias.audio.v1";
 export type AudioPolicy = { started: boolean; paused: boolean; hidden: boolean; landscape: boolean; transitioning: boolean };
@@ -8,7 +9,8 @@ export function parseMuted(raw: string | null) {
   catch { return false; }
 }
 
-type Effect = "step" | "interact" | "shot" | "complete";
+type Effect = "step" | "interact" | "shot" | "complete" | "wind" | "thunder";
+const OUTSIDE: Place[] = ["garden","bus","school","radegast","zoerbig","schoolway","goelzau"];
 type StoragePort = Pick<Storage, "getItem" | "setItem">;
 
 export class WorldAudio {
@@ -91,23 +93,27 @@ export class WorldAudio {
     const filter = this.context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = outside ? 900 : 250;
     source.connect(filter); filter.connect(this.master); source.onended = () => filter.disconnect(); source.start(); this.ambience = source;
   }
-  play(effect: Effect, now = performance.now()) {
+  /** `floor` picks the step sound (floors.ts); without it steps sound like boards indoors and pavement outside. */
+  play(effect: Effect, now = performance.now(), floor?: Floor) {
     const ctx = this.context, master = this.master;
     if (!ctx || !master || !this.enabled || this.muted || ctx.state !== "running") return;
     if (effect === "step" && now - this.lastStep < 290) return;
     if (effect === "step") this.lastStep = now;
     try {
+      if (effect === "step") { this.step(ctx, master, floor ?? (OUTSIDE.includes(this.place) ? "pavement" : "wood")); return; }
+      if (effect === "wind") { this.wind(ctx, master); return; }
+      if (effect === "thunder") { this.thunder(ctx, master); return; }
       const length = effect === "complete" ? .35 : effect === "shot" ? .14 : .09;
       const envelope = ctx.createGain(); envelope.connect(master);
       envelope.gain.setValueAtTime(effect === "shot" ? .35 : .12, ctx.currentTime);
       envelope.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + length);
       let source: AudioScheduledSourceNode;
-      if (effect === "step" || effect === "shot") {
+      if (effect === "shot") {
         const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*length), ctx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i=0;i<data.length;i++) data[i] = (Math.random()*2-1)*Math.exp(-i/data.length*8);
         const noise = ctx.createBufferSource(); noise.buffer = buffer;
-        const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = effect === "shot" ? 1800 : ["garden","bus","school","radegast","zoerbig","schoolway","goelzau"].includes(this.place) ? 900 : 450;
+        const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 1800;
         noise.connect(filter); filter.connect(envelope); source = noise;
         noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
       } else {
@@ -115,6 +121,84 @@ export class WorldAudio {
         tone.onended = () => { this.effects.delete(tone); envelope.disconnect(); };
       }
       this.effects.add(source); source.start(); source.stop(ctx.currentTime+length);
+    } catch { /* Graceful fallback to silent gameplay. */ }
+  }
+  /** One footstep: filtered noise shaped by the floor's recipe, plus a knock or grains where the floor has them. */
+  private step(ctx: AudioContext, master: GainNode, floor: Floor) {
+    const recipe = STEP_SOUNDS[floor], start = ctx.currentTime, length = recipe.length;
+    const envelope = ctx.createGain(); envelope.connect(master);
+    if (recipe.attack) { envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(recipe.gain, start + recipe.attack); }
+    else envelope.gain.setValueAtTime(recipe.gain, start);
+    envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0), grains = recipe.grains ?? 0;
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / data.length * (grains ? 3 : 8)) * (grains ? .35 : 1);
+    // Crunch: short sharp clicks scattered over the step (gravel, sand, snow).
+    for (let grain = 0; grain < grains; grain++) {
+      const at = Math.floor(Math.random() * data.length), width = 1 + Math.floor(Math.random() * 12);
+      for (let k = 0; k < width && at + k < data.length; k++) data[at + k] += (Math.random() * 2 - 1) * (1 - k / width);
+    }
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter(); filter.type = recipe.filter; filter.Q.value = recipe.q;
+    // A little variation, so no two steps are identical.
+    filter.frequency.value = recipe.frequency * (.92 + Math.random() * .16);
+    noise.connect(filter); filter.connect(envelope);
+    noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
+    this.effects.add(noise); noise.start(start); noise.stop(start + length);
+    if (recipe.knock) {
+      const knock = ctx.createOscillator(), gain = ctx.createGain();
+      knock.type = "sine"; knock.frequency.setValueAtTime(recipe.knock.from, start); knock.frequency.exponentialRampToValueAtTime(recipe.knock.to, start + length * .8);
+      gain.gain.setValueAtTime(recipe.knock.gain, start); gain.gain.exponentialRampToValueAtTime(.001, start + length * .8);
+      knock.connect(gain); gain.connect(master);
+      knock.onended = () => { this.effects.delete(knock); gain.disconnect(); };
+      this.effects.add(knock); knock.start(start); knock.stop(start + length);
+    }
+  }
+  /** A gust through an open window: noise swelling through a sweeping band filter. */
+  private wind(ctx: AudioContext, master: GainNode) {
+    const start = ctx.currentTime, length = 1.6;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(380, start); filter.frequency.exponentialRampToValueAtTime(1700, start + .45); filter.frequency.exponentialRampToValueAtTime(520, start + length);
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(.32, start + .18); envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+    noise.connect(filter); filter.connect(envelope); envelope.connect(master);
+    noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
+    this.effects.add(noise); noise.start(start); noise.stop(start + length);
+  }
+  /** Distant thunder: low noise that rolls in and dies away slowly. */
+  private thunder(ctx: AudioContext, master: GainNode) {
+    const start = ctx.currentTime, length = 2.8;
+    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let smooth = 0;
+    for (let i = 0; i < data.length; i++) { smooth = (smooth + (Math.random() * 2 - 1) * .12) / 1.12; data[i] = smooth * (1 + .6 * Math.sin(i / data.length * 19)); }
+    const noise = ctx.createBufferSource(); noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 240;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(.9, start + .25); envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+    noise.connect(filter); filter.connect(envelope); envelope.connect(master);
+    noise.onended = () => { this.effects.delete(noise); filter.disconnect(); envelope.disconnect(); };
+    this.effects.add(noise); noise.start(start); noise.stop(start + length);
+  }
+  /** A bell tone (the well in Veyra plays its melody with these). */
+  tone(frequency: number) {
+    const ctx = this.context, master = this.master;
+    if (!ctx || !master || !this.enabled || this.muted || ctx.state !== "running") return;
+    try {
+      const start = ctx.currentTime, length = .9;
+      const envelope = ctx.createGain(); envelope.connect(master);
+      envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(.22, start + .01); envelope.gain.exponentialRampToValueAtTime(.001, start + length);
+      for (const [ratio, level] of [[1, 1], [2.76, .35], [5.4, .12]]) {
+        const tone = ctx.createOscillator(), gain = ctx.createGain();
+        tone.type = "sine"; tone.frequency.value = frequency * ratio; gain.gain.value = level;
+        tone.connect(gain); gain.connect(envelope);
+        tone.onended = () => { this.effects.delete(tone); gain.disconnect(); };
+        this.effects.add(tone); tone.start(start); tone.stop(start + length);
+      }
     } catch { /* Graceful fallback to silent gameplay. */ }
   }
   stop() { this.enabled = false; this.sync(); }

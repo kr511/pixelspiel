@@ -1,4 +1,4 @@
-/* Felice × Elias – Die verlorenen Erinnerungen. Uses the existing green/gold pixel UI, with a violet accent for the Shadow. */
+/* Abenteuer-Modus („Jenseits der Zeit“). Uses the existing green/gold pixel UI, with a violet accent for time rifts and night. */
 :root { --adv-violet:#6d5aa3; --adv-violet-light:#c9b6ff; --adv-night:#1d1630; --adv-gold:#d9bd81; --adv-paper:#f4e7cc; }
 
 /* ---------- Start screen modes ---------- */
@@ -10,6 +10,10 @@
 .pixel-game .start-card .start-modes button.is-primary,.pixel-game .start-card .start-modes button.is-primary strong,.pixel-game .start-card .start-modes button.is-primary small { color:#3a2118; }
 .pixel-game .start-card .start-modes button.is-secondary { background:#3c4a43; color:#f4e7cc; box-shadow:0 4px 0 #1b2622; }
 .pixel-game .start-card .start-modes button.is-secondary:hover { background:#4a5b52; }
+/* One section per story (and the chronicle): a small heading above its entries. On short screens the sections sit side by side. */
+.start-mode-section { display:grid; gap:8px; align-content:start; min-width:0; }
+.start-modes>.start-loading { grid-column:1/-1; }
+.pixel-game .start-card .start-mode-group { margin:2px 0 -2px; font-size:11px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; text-align:left; color:#8a6a32; }
 
 .start-confirm { display:grid; gap:8px; padding:10px 12px; border:1px solid #d9bd81; background:#2a2140; color:#f4e7cc; border-radius:4px; text-align:left; }
 .pixel-game .start-card .start-confirm p,.pixel-game .start-card .start-notice { text-transform:none; letter-spacing:normal; font-weight:400; }
@@ -28,6 +32,8 @@
 /* Start and pause screens scroll on short landscape phones instead of cutting off buttons. */
 .pixel-game .start-screen { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; }
 .pixel-game .start-card { margin:auto 0; }
+/* With three stories the card can be taller than the screen: it scrolls inside, and its frame stays within the screen's padding (24px; 8px below 521px, see clean-ui.css). */
+@media (min-height:521px) { main.pixel-game .start-screen .start-card { max-height:calc(100dvh - 48px); } }
 @media (max-height:600px) {
   .pixel-game .start-screen { place-items:start center; padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left)); }
   .pixel-game .start-card { width:min(100%,660px); padding:14px 18px 14px; }
@@ -57,7 +63,6 @@
 .adv-hud-buttons button:hover,.adv-hud-buttons button:focus-visible { background:#45396a; outline:2px solid var(--adv-gold); outline-offset:1px; }
 .adv-hud-buttons kbd { font-size:9px; padding:0 3px; border:1px solid #8c7fb4; }
 .adv-hud-buttons b { position:absolute; top:-6px; right:-5px; min-width:17px; height:17px; border-radius:9px; background:#d9bd81; color:#2a2338; font-size:10px; display:grid; place-items:center; }
-.adv-thought.felice-thought { top:auto; bottom:110px; }
 
 /* ---------- World ---------- */
 .adv-entity { width:3.6%; }
@@ -75,15 +80,10 @@
 .world-entity.adv-look-ghost svg { opacity:.7; filter:hue-rotate(220deg) saturate(.6) drop-shadow(0 0 6px #c9b6ff); }
 .adv-locked-exit>span { background:#3a3050!important; color:#c9b6ff!important; border-color:#8c7fb4!important; }
 .adv-locked-exit small { opacity:.85; }
-.adv-rift-exit>span { background:#f3e1b0!important; color:#3b2a5a!important; box-shadow:0 0 18px #ffe2a0,0 0 30px #c9b6ff; animation:adv-pulse 2s ease-in-out infinite; }
 .adv-shadow-veil { position:absolute; inset:0; z-index:95; pointer-events:none; background:radial-gradient(ellipse at 50% 55%,transparent 38%,#140d2a 100%); mix-blend-mode:multiply; transition:opacity 1.5s ease; }
-.adv-barrier { position:absolute; left:10%; right:10%; height:5%; z-index:60; transform:translateY(-50%); border-top:2px solid #c9b6ff; border-bottom:2px solid #8c7fb4; background:repeating-linear-gradient(90deg,#6d5aa355 0 6px,#2a1f45aa 6px 12px); box-shadow:0 0 18px #8c7fb4,inset 0 0 12px #c9b6ff; animation:adv-barrier 2.6s ease-in-out infinite; pointer-events:none; }
-.adv-barrier i { position:absolute; top:-120%; width:2px; height:340%; background:linear-gradient(#c9b6ff00,#c9b6ffcc,#c9b6ff00); }
-.adv-barrier i:nth-child(1) { left:22%; } .adv-barrier i:nth-child(2) { left:50%; } .adv-barrier i:nth-child(3) { left:78%; }
 @keyframes adv-pulse { 0%,100% { filter:drop-shadow(0 0 2px #ffe2a0aa); transform:translateY(0); } 50% { filter:drop-shadow(0 0 8px #ffe2a0); transform:translateY(-6%); } }
 @keyframes adv-flicker { 0%,100% { opacity:.65; } 50% { opacity:.85; } }
 @keyframes adv-sway { 0%,100% { transform:translateX(0) scaleY(1); } 50% { transform:translateX(3%) scaleY(1.03); } }
-@keyframes adv-barrier { 0%,100% { opacity:.85; } 50% { opacity:1; } }
 
 /* Sparse glitch: one short burst on story beats, never during puzzles; hints stay readable underneath. */
 .adv-glitch { position:fixed; inset:0; z-index:40; pointer-events:none; animation:adv-glitch .8s steps(4,end) forwards; background:linear-gradient(transparent 0 46%,#c9b6ff22 46% 48%,transparent 48% 100%); mix-blend-mode:screen; }
@@ -212,13 +212,8 @@
 .adv-combine-banner button { margin-left:auto; min-height:34px; border:1px solid #c9b6ff; background:transparent; color:var(--adv-paper); cursor:pointer; padding:0 10px; }
 .adv-bag .adv-feedback { margin:6px 22px; }
 
-/* ---------- Message & credits ---------- */
-.adv-message,.adv-credits { border:0; padding:0; background:transparent; max-width:none; max-height:none; }
-.adv-message::backdrop { background:#0d0a1acc; }
-.adv-phone { width:min(360px,calc(100vw - 32px)); padding:18px; border:6px solid #303a3d; border-radius:26px; background:#1e2a2c; display:grid; gap:10px; color:#f4e7cc; box-shadow:0 18px 60px #000a; }
-.adv-phone header { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:8px; border-bottom:1px solid #46575a; } .adv-phone header span { font-weight:700; font-size:16px; } .adv-phone header small { font-size:11px; color:#a9c5aa; }
-.adv-bubble { margin:0; justify-self:start; max-width:88%; padding:9px 12px; border-radius:14px 14px 14px 3px; background:#a9c5aa; color:#1f2c22; font-size:14.5px; line-height:1.4; animation:adv-bubble .5s ease both; }
-.adv-bubble:nth-of-type(2) { animation-delay:.6s; } .adv-bubble:nth-of-type(3) { animation-delay:1.2s; }
+/* ---------- Credits ---------- */
+.adv-credits { border:0; padding:0; background:transparent; max-width:none; max-height:none; }
 @keyframes adv-bubble { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
 .adv-credits { inset:0; width:100vw; height:100dvh; margin:0; overflow:hidden; }
 .adv-credits::backdrop { background:#0d0a1a; }
@@ -254,30 +249,6 @@
 .adv-reward em { font-style:normal; font-size:12px; color:#c9f0a8; }
 @keyframes adv-reward { 0% { opacity:0; transform:translate(-50%,-50%) scale(.6); } 12% { opacity:1; transform:translate(-50%,-50%) scale(1.06); } 18%,72% { opacity:1; transform:translate(-50%,-50%) scale(1); } 100% { opacity:0; left:120px; top:150px; transform:translate(-50%,-50%) scale(.25); } }
 
-/* Elias' messages: signal bars and answer buttons. */
-.adv-signal { display:inline-flex; align-items:flex-end; gap:2px; margin-left:6px; vertical-align:-1px; }
-.adv-signal b { width:3px; background:#46575a; } .adv-signal b:nth-child(1) { height:4px; } .adv-signal b:nth-child(2) { height:7px; } .adv-signal b:nth-child(3) { height:10px; } .adv-signal b:nth-child(4) { height:13px; }
-.adv-signal b.is-on { background:#a9e0aa; }
-.adv-bubble.is-glitchy { animation:adv-bubble .5s ease both,adv-flicker 1.6s steps(2,end) .6s 3; }
-.adv-bubble.is-mine { justify-self:end; border-radius:14px 14px 3px 14px; background:#ffe2a0; color:#3a2118; }
-.adv-replies { display:grid; gap:8px; margin-top:4px; }
-.adv-replies button { min-height:46px; width:100%; margin:0; }
-.adv-replies .memory-secondary { background:#2a3a3c; color:#f4e7cc; border:1px solid #a9c5aa; }
-.adv-message[open] { margin:auto; inset:0; }
-.adv-message[data-signal="4"] .adv-phone { box-shadow:0 0 30px #ffd27c66,0 18px 60px #000a; }
-
-/* Escape room training */
-.adv-targets-game .adv-target-row { display:flex; justify-content:center; gap:clamp(14px,5vw,40px); margin:10px 22px; }
-.adv-target { width:clamp(74px,14vw,110px); aspect-ratio:1; border-radius:50%; border:4px solid #5a4b88; background:radial-gradient(circle,#3a2f58 0 30%,#2a2140 31% 60%,#3a2f58 61%); color:#8c7fb4; font-size:clamp(26px,5vw,40px); cursor:pointer; transition:transform .12s,box-shadow .12s; }
-.adv-target.is-lit { border-color:#fff3cf; color:#3a2118; background:radial-gradient(circle,#ffe2a0 0 30%,#e9d6b2 31% 60%,#ffe2a0 61%); box-shadow:0 0 26px #ffd27c; transform:scale(1.08); }
-.adv-modal .adv-target:focus-visible { outline:2px dashed #8c7fb4; outline-offset:4px; }
-.adv-targets-game .adv-prompt:focus { outline:none; }
-.adv-target.is-hit { animation:adv-hit .32s ease; } .adv-target.is-miss { animation:adv-miss .3s ease; }
-@keyframes adv-hit { 50% { transform:scale(1.2); box-shadow:0 0 40px #c9f0a8; } }
-@keyframes adv-miss { 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
-.adv-target-score { display:flex; justify-content:center; flex-wrap:wrap; gap:8px 18px; margin:6px 22px; font-size:15px; }
-.adv-target-score strong { color:#ffe2a0; font-size:18px; }
-.adv-target-foot { justify-content:space-between; margin:8px 22px 16px; } .adv-target-foot small { color:#cfc5ad; }
 
 /* Ending: „Deine Worte“ */
 .adv-words-card { position:relative; width:min(560px,calc(100vw - 32px)); margin:auto; margin-top:max(16px,6dvh); max-height:calc(100dvh - 32px); overflow:auto; padding:22px 28px; background:#251f38; color:#f4e7cc; border:3px solid #c9b6ff; box-shadow:0 0 40px #6d5aa388,0 20px 80px #000c; text-align:center; }
@@ -295,11 +266,11 @@
 [data-adv-text="large"] .adv-hud p { font-size:14.5px; }
 [data-adv-text="large"] .adv-modal,[data-adv-text="large"] .adv-modal button { font-size:1.08em; }
 [data-adv-effects="reduced"] .adv-shadow-veil { transition:none; }
-[data-adv-effects="reduced"] .adv-entity .adv-prop,[data-adv-effects="reduced"] .adv-shadow-figure,[data-adv-effects="reduced"] .adv-barrier,[data-adv-effects="reduced"] .adv-rift-exit>span { animation:none!important; }
+[data-adv-effects="reduced"] .adv-entity .adv-prop,[data-adv-effects="reduced"] .adv-shadow-figure { animation:none!important; }
 [data-adv-effects="reduced"] .adv-reward { animation:adv-fade 3.3s ease forwards; transform:translate(-50%,-50%); }
 @media (prefers-reduced-motion:reduce) {
   .fx-sprite { animation:none; } .adv-reward { animation:adv-fade 3.3s ease forwards; transform:translate(-50%,-50%); }
-  .adv-entity .adv-prop,.adv-shadow-figure,.adv-barrier,.adv-rift-exit>span,.adv-bubble { animation:none!important; }
+  .adv-entity .adv-prop,.adv-shadow-figure { animation:none!important; }
   .adv-glitch { animation:adv-fade .6s ease forwards; } .adv-glitch i { display:none; }
 }
 
@@ -309,7 +280,6 @@
   .adv-hud { top:64px; left:10px; width:150px; padding:8px 9px; }
   .adv-hud strong { font-size:14px; } .adv-hud p { font-size:11px; max-height:5.2em; overflow:auto; }
   .adv-hud-buttons button { min-height:34px; font-size:10px; } .adv-hud-buttons kbd { display:none; }
-  .adv-thought.felice-thought { bottom:auto; top:min(300px,calc(100dvh - 120px)); }
   .adv-modal-head h1 { font-size:19px; } .adv-prompt { font-size:13.5px; }
   .adv-wheel output { width:44px; height:50px; font-size:26px; } .adv-wheel button { width:44px; }
 }
@@ -334,3 +304,92 @@
   .adv-truth button { min-height:40px; padding:6px 10px; font-size:13px; }
   .adv-tab-body { padding:10px 14px; } .adv-tabs { padding:6px 14px 0; }
 }
+
+/* ---------------------------------------------------------------- Briefe
+   Der Brief zum Lesen: Papier mit Pixelschrift statt Dialogzeilen. */
+.adv-letter-reader { border:0; padding:0; background:transparent; max-width:none; max-height:none; margin:auto; inset:0; overflow:visible; }
+.adv-letter-reader::backdrop { background:#0d0a1ad9; }
+.adv-letter-reader[open] { display:grid; justify-items:center; gap:18px; box-sizing:border-box; width:min(556px,calc(100vw - 16px)); max-height:calc(100dvh - 8px); overflow:auto; padding:14px 18px 22px; }
+.adv-paper { position:relative; width:100%; padding:26px 30px 22px; background:#efe3c4; color:#2a2036; text-align:left; image-rendering:pixelated;
+  box-shadow:0 0 0 4px #efe3c4,0 0 0 8px #3a2a1a,8px 8px 0 8px #00000055;
+  background-image:repeating-linear-gradient(0deg,transparent 0 23px,#c9b48a55 23px 24px); animation:adv-paper-in .45s steps(5,end) both; }
+.adv-paper.is-back { background-color:#e6d8b4; animation-name:adv-paper-turn; }
+.adv-paper-label { display:block; margin-bottom:10px; font:12px/1.2 "Pixelify Sans",monospace; letter-spacing:.08em; text-transform:uppercase; color:#7a6544; }
+.adv-paper-text p { margin:0 0 8px; font-family:"Pixelify Sans",monospace; font-size:21px; line-height:1.25; }
+.adv-paper-signature { text-align:right; margin-top:12px!important; }
+.adv-letter-actions { display:grid; gap:8px; width:100%; padding:12px; background:#f6eedf; border:3px solid #2a2036; box-shadow:4px 4px 0 #00000066; }
+.adv-letter-prompt { margin:0 0 2px; font:italic 600 16px/1.35 var(--font-body,system-ui); color:#3a2a1a; }
+.adv-letter-actions button { width:100%; }
+@keyframes adv-paper-in { from { opacity:0; transform:translateY(16px) rotate(-1.5deg); } to { opacity:1; transform:none; } }
+@keyframes adv-paper-turn { 0% { transform:scaleX(0); } 100% { transform:scaleX(1); } }
+@media (max-height:500px) {
+  .adv-letter-reader[open] { grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:center; width:min(796px,calc(100vw - 16px)); }
+  .adv-paper { padding:16px 18px 14px; } .adv-paper-text p { font-size:17px; }
+}
+.adv-letter-reader.is-reduced .adv-paper { animation:none; }
+@media (prefers-reduced-motion:reduce) { .adv-paper { animation:none; } }
+/* ---------------------------------------------------------------- Jenseits der Zeit
+   Gewitter am Fenster, Yuki als Begleiter (humpelnd, solange die Pfote verletzt ist), leuchtende und
+   verblassende Figuren, die Brunnenglocken, der stille Bach, Henriks Handschrift und das graue Album. */
+.adv-dark { position:absolute; inset:0; z-index:94; pointer-events:none; background:#0c0a24; mix-blend-mode:multiply; transition:opacity 1.2s ease; }
+[data-adv-effects="reduced"] .adv-dark { transition:none; }
+.adv-storm { position:absolute; inset:0; z-index:96; pointer-events:none; }
+.adv-storm-pane { position:absolute; overflow:hidden; background:linear-gradient(#0b1530aa,#1a2a5299); box-shadow:inset 0 0 6px #9fc4ff55; }
+.adv-storm-pane i { position:absolute; inset:-100% 0 0; background:repeating-linear-gradient(100deg,transparent 0 5px,#cfe3ff88 5px 6px,transparent 6px 13px); animation:adv-rain .55s linear infinite; }
+.adv-storm-pane i:nth-child(2) { opacity:.55; animation-duration:.8s; background-size:9px 100%; }
+@keyframes adv-rain { from { transform:translateY(0); } to { transform:translateY(50%); } }
+.adv-storm-flash { position:absolute; inset:0; background:radial-gradient(ellipse at 22% 62%,#e9f2ff 0,#b9d2ff99 30%,#b9d2ff22 70%); mix-blend-mode:screen; opacity:0; animation:adv-flash 1.1s ease-out forwards; }
+@keyframes adv-flash { 0% { opacity:0; } 6% { opacity:.85; } 14% { opacity:.15; } 22% { opacity:.65; } 100% { opacity:0; } }
+
+/* Painted figures: one picture each; walking is a small hop instead of sprite frames. */
+.character-solo .solo-body { transform-box:fill-box; transform-origin:50% 100%; }
+.character-solo.is-walking .solo-body { animation:solo-hop .34s steps(2,end) infinite; }
+@keyframes solo-hop { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4%); } }
+.world-entity.adv-look-limp .character-solo.is-walking .solo-body { animation:solo-limp .62s ease-in-out infinite; }
+@keyframes solo-limp { 0%,100% { transform:translateY(0) rotate(0); } 30% { transform:translateY(-3%) rotate(-4deg); } 60% { transform:translateY(0) rotate(2deg); } }
+.world-entity.adv-look-limp::after { content:"✚"; position:absolute; top:-4%; right:-14%; color:#ffb3b3; font-size:11px; text-shadow:0 0 3px #5a1f2a; }
+.world-entity.adv-look-glow svg { filter:drop-shadow(0 0 6px #ffe2a0) drop-shadow(0 0 14px #c9b6ffaa) brightness(1.08); animation:adv-glow 2.6s ease-in-out infinite; }
+@keyframes adv-glow { 0%,100% { filter:drop-shadow(0 0 4px #ffe2a0) drop-shadow(0 0 10px #c9b6ff88) brightness(1.04); } 50% { filter:drop-shadow(0 0 9px #ffe2a0) drop-shadow(0 0 20px #c9b6ffcc) brightness(1.14); } }
+
+/* Memories slipping away in Veyra: the album and the fragments turn grey until the names are back. */
+.adv-album.is-faded li.is-unlocked { filter:grayscale(1) contrast(.8); opacity:.62; transition:filter 1.2s,opacity 1.2s; }
+.adv-album.is-faded>p { color:#cbbde9; }
+.adv-fragments.is-faded .is-found { color:#8b7fae; text-shadow:none; filter:grayscale(1); }
+
+/* Henrik's book: an old hand, slanted, in brown ink. */
+.adv-paper-text.is-henrik { transform:rotate(-1deg); transform-origin:0 0; padding:4px 6px 0 10px; }
+.adv-paper-text.is-henrik p { font:italic 17px/1.45 Georgia,"Times New Roman",serif; color:#4a2e14; letter-spacing:.01em; }
+
+/* Brunnen-Melodie: bells to listen to and play back. */
+.adv-melody { display:grid; gap:12px; justify-items:center; }
+.adv-melody-status { margin:0; font-size:14px; color:#cbbde9; min-height:1.3em; }
+.adv-bells { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+.adv-bells button { display:grid; justify-items:center; gap:6px; min-width:74px; min-height:84px; padding:8px 10px; border:3px solid color-mix(in srgb,var(--bell) 70%,#1d1630); background:#2a2140; color:#f4e7cc; font-size:13px; cursor:pointer; transition:transform .12s,box-shadow .12s,background .12s; }
+.adv-bells button i { width:34px; height:36px; background:var(--bell); clip-path:polygon(30% 0,70% 0,78% 18%,82% 62%,100% 86%,100% 100%,0 100%,0 86%,18% 62%,22% 18%); box-shadow:inset -6px 0 0 #0003; }
+.adv-bells button.is-lit { background:color-mix(in srgb,var(--bell) 40%,#2a2140); box-shadow:0 0 22px var(--bell); transform:translateY(-3px) rotate(-6deg); }
+.adv-bells button:disabled { opacity:.6; cursor:default; }
+
+/* Der stille Bach: rows of stones between the banks; the hourglass switches the time. */
+.adv-stream { display:grid; gap:6px; justify-items:center; padding:8px; border-radius:4px; background:linear-gradient(#1f3b52,#16304a); transition:background .5s; }
+.adv-stream.is-future { background:linear-gradient(#2d2652,#1d1838); }
+.adv-stream.is-splash { animation:adv-miss .3s ease 2; }
+@keyframes adv-miss { 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+.adv-stream-bank { margin:0; padding:3px 12px; font-size:12px; letter-spacing:.06em; color:#e8f1d8; background:#3d5a2e; border:2px solid #6f8f4e; }
+.adv-stream-rows { display:grid; gap:6px; }
+.adv-stream-rows>div { display:flex; gap:6px; justify-content:center; }
+.adv-stream-rows button { width:clamp(46px,8vw,64px); height:clamp(38px,6vw,48px); border:2px solid #9fc4ff44; background:repeating-linear-gradient(170deg,#2e5f86 0 6px,#2a5578 6px 12px); color:#cfe3ff; font-size:18px; cursor:pointer; }
+.adv-stream-rows button.has-stone { background:radial-gradient(ellipse at 45% 40%,#b8b2a6,#7d776d 70%); border-color:#3d3a34; color:#ffe2a0; border-radius:40% 45% 38% 50%; }
+.adv-stream.is-future .adv-stream-rows button.has-stone { background:radial-gradient(ellipse at 45% 40%,#d9d2ff,#8c7fb4 70%); border-color:#4b3f75; }
+.adv-stream-rows button.has-stone.is-both { box-shadow:inset 0 0 0 2px #ffe2a088; }
+.adv-stream-rows button.is-here { box-shadow:0 0 14px #ffe2a0; }
+.adv-stream-rows>div.is-behind button,.adv-stream-rows button:disabled { cursor:default; }
+.adv-stream-rows>div:not(.is-next) button { opacity:.72; }
+.adv-stream-rows>div.is-next button { opacity:1; outline:1px dashed #ffe2a066; outline-offset:2px; }
+
+[data-adv-effects="reduced"] .adv-storm-pane i,[data-adv-effects="reduced"] .character-solo .solo-body,[data-adv-effects="reduced"] .world-entity.adv-look-glow svg { animation:none!important; }
+@media (prefers-reduced-motion:reduce) { .adv-storm-pane i,.character-solo .solo-body,.world-entity.adv-look-glow svg,.adv-storm-flash { animation:none!important; } .adv-storm-flash { display:none; } }
+@media (max-height:500px) { .adv-bells button { min-width:60px; min-height:64px; } .adv-bells button i { width:26px; height:28px; } .adv-stream-rows button { height:32px; } }
+/* The lullaby of the time foxes: a gold song sheet, centred like a verse. */
+.adv-paper-text.is-song { text-align:center; padding-top:4px; }
+.adv-paper-text.is-song p { font:italic 18px/1.5 Georgia,"Times New Roman",serif; color:#5a3a12; }
+.adv-paper-text.is-song p:nth-last-child(-n+2) { color:#8a5a14; }

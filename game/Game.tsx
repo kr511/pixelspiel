@@ -53,13 +53,18 @@ import { audioAllowed, worldAudio } from "./audio";
 import { ACTION_MINUTES, DAY_KEY, REST_SPOTS, SCHOOL_END, SCHOOL_START, WAKE_MINUTE, activityAt, travelMinutes, clockText, longDate, parseDay, seasonalLight, nightShade, type DaySave, type RestSpot } from "./day";
 import { CHAPTERS, ENTITIES, PLACES, SPAWNS, STORY_KEY, EMPTY_STORY, advanceStory, beginChapter, canWalk, storyCanWalk, currentStep, parseStory, routeTo, type ChapterId, type Entity, type Exit, type Place, type Point, type StorySave } from "./story";
 import { BusRide } from "./BusRide";
-import { felice as advFelice, formatPlayTime, hasFlag as advHasFlag, narrate as advNarrate } from "./adventure/core";
-import { hotspotById, ambience as advAmbience, chapterDef as advChapter, enterPlace as advEnterPlace, exitGate, finishAdventure, hotspotsAt, interact as advInteractAt, objective as advObjective, openPuzzleRecord, revealHint, thought as advThought, applyItem as advUseItem, walkBlocked } from "./adventure/engine";
-import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, AdventureProp, EliasMessage, HintPanel, LOCAL_SAVE_NOTE, RewardBurst, ShadowGlitch, savedTime } from "./adventure/AdventureUI";
+import { felice as advFelice, formatPlayTime, narrate as advNarrate } from "./adventure/core";
+import type { AdventureEngine } from "./adventure/engine";
+import { BEYOND } from "./beyond/engine";
+import { AdventureEngineContext } from "./adventure/engine-context";
+import { STORIES, peekStory, storyModes, storyNotices, type StoryStatus } from "./adventure/stories";
+import { advanceCompanion, placeCompanion, recordStep, type Companion } from "./adventure/companion";
+import { StormLayer } from "./adventure/StormLayer";
+import { AdventureBag, AdventureCredits, AdventureHud, AdventureJournal, AdventureProp, HintPanel, LOCAL_SAVE_NOTE, RewardBurst, ShadowGlitch, savedTime } from "./adventure/AdventureUI";
 import { PuzzlePanel } from "./adventure/PuzzlePanel";
-import { TargetChallenge } from "./adventure/TargetChallenge";
 import { FxSprite } from "./adventure/fx";
-import { ADVENTURE_INTRO, ADV_RIDE_THOUGHTS, ADV_RIDE_MS, eliasMessageFor, spokenWords } from "./adventure/content";
+import { LetterReader } from "./adventure/LetterScenes";
+import { floorAt } from "./floors";
 import "./adventure/adventure.css";
 import { useAdventure, useAdventureAutosave } from "./adventure/useAdventure";
 
@@ -118,7 +123,7 @@ export function Game() {
   const [replay, setReplay] = useState<{ session: StorySession; state: EventProgress } | null>(null);
   const replayRef = useRef(replay);
   const [legacyView, setLegacyView] = useState<{ save: StorySave; player: Point; direction: Direction } | null>(null);
-  // "Die verlorenen Erinnerungen": the puzzle adventure has its own save key and never touches the chronicle's saves.
+  // „Jenseits der Zeit“: the puzzle adventure has its own save key and never touches the chronicle's saves.
   const [mode, setModeState] = useState<GameMode>("adventure");
   const modeRef = useRef<GameMode>("adventure");
   function setMode(value: GameMode) { modeRef.current = value; setModeState(value); }
@@ -130,12 +135,22 @@ export function Game() {
   const [rest, setRest] = useState<Rest | null>(null);
   const restRef = useRef<Rest | null>(null);
   const {
-    advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
-    advRide, advMinigame, setAdvMinigame, advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
-    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, glitch,
-    persistAdventure, advTravel, runAdventure, answerElias, finishTargets, finishAdventureRide,
+    engine: advEngine, engineRef: advEngineRef, selectStory, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
+    advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
+    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch,
+    persistAdventure, advTravel, runAdventure, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
-  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement });
+  } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, BEYOND);
+  // The rules of the running story. Choosing another story in the start menu swaps the engine;
+  // callbacks that live outside React (animation frames) read advEngineRef instead.
+  const {
+    hotspotById, ambience: advAmbience, chapterDef: advChapter, enterPlace: advEnterPlace, exitGate, finishAdventure, hotspotsAt, interact: advInteractAt,
+    objective: advObjective, openPuzzleRecord, revealHint, thought: advThought, applyItem: advUseItem, walkBlocked, spokenWords,
+  } = advEngine;
+  // The story's companion (Yuki) walks behind Felice. His position lives only in the world, never in the save.
+  const [companion, setCompanion] = useState<Companion | null>(null);
+  const companionRef = useRef<Companion | null>(null);
+  const followerRef = useRef<{ id: string; limp: boolean } | null>(null);
   const session = adventure ? null : replay?.session ?? timeline.active;
   const event = session ? eventById(session.id) : undefined;
   const eventState = replay?.state ?? (session ? timeline.progress[session.id] ?? emptyEvent() : null);
@@ -226,7 +241,7 @@ export function Game() {
   const memoryError = useMemories(s => s.storageError);
   const transitioning = phase === "entering" || phase === "leaving";
   const inWorld = phase === "room";
-  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advRide || advMinigame);
+  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter);
   const overlay = intro || Boolean(busRide) || Boolean(calendarFlip) || inventoryOpen || saveOpen || creditsOpen || advOverlay;
   const active = started && !paused && !needsLandscape && inWorld && !journal && !dialogue && !phone && !photoMoment && !cinema && !finale && !overlay;
   const chapter = CHAPTERS.find(c => c.id === save.chapter);
@@ -238,19 +253,27 @@ export function Game() {
   const guide = step && step.place !== save.place ? routeTo(save.place, step.place) : undefined;
   const dogFollows = save.place === "garden" && save.completed.includes("dog") && save.chapter !== "dog";
   // Legacy drafts keep their own cast; otherwise Elias follows the story phase.
-  // In the adventure Elias is missing; only the adventure's own hotspots (and the trapped Elias in the archive) appear.
+  // In the adventure only the story's own hotspots appear (the chronicle's people stay in the chronicle).
   const eliasHere = !adventure && (Boolean(save.chapter) || followingElias || visitingElias === save.place || eliasPresent(save.place, id => Boolean(timeline.progress[id]?.completedAt)));
   const anukHere = !adventure && (Boolean(save.chapter) || anukPresent(id => Boolean(timeline.progress[id]?.completedAt)));
-  const advEntities: Entity[] = adventure ? hotspotsAt(adv, save.place).map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.art, text: "" })) : [];
+  const advSpots = adventure ? hotspotsAt(adv, save.place) : [];
+  const follower = advSpots.find(spot => spot.follows);
+  const followerLimp = Boolean(follower && follower.look?.(adv) === "limp");
+  // Until the first frame in a new place moves him, the companion stands where he will appear: beside Felice.
+  const companionShown = follower ? companion?.place === save.place ? companion : placeCompanion(save.place, player, (x, y) => storyCanWalk(save.place, x, y)) : null;
+  const advEntities: Entity[] = advSpots.map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.art, text: "" }));
   const dismissedPupils = adventure || event || save.chapter || !isSchoolDay(day.date) ? [] : [...schoolDismissalPupils(save.place, day.minute, schoolDismissalElapsed(dismissal, day.date, day.minute)), ...schoolMorningArrivals(save.place, day.minute, schoolMorningElapsed(dismissal, day.date, day.minute))];
-  const sceneActors: Actors = { ...actors, ...Object.fromEntries(dismissedPupils.map(pupil => [pupil.entity.id, pupil.actor])) };
+  const sceneActors: Actors = { ...actors, ...Object.fromEntries(dismissedPupils.map(pupil => [pupil.entity.id, pupil.actor])), ...(follower && companionShown ? { [follower.id]: active ? companionShown.actor : { ...companionShown.actor, moving: false } } : {}) };
+  useLayoutEffect(() => { followerRef.current = follower ? { id: follower.id, limp: followerLimp } : null; });
   const sourceEntities = adventure ? advEntities : (event ? [] : [...routineEntities(save.place, save.chapter ? 840 : day.minute, inhabitants(save.place,visitingElias),followingElias || visitingElias === save.place,!!save.chapter, day.date), ...dismissedPupils.map(pupil => pupil.entity)]).filter(entity => (entity.art !== "elias" || eliasHere || entity.id === SCHOOL_ELIAS_ID) && (entity.kind !== "dog" || anukHere)).map(entity => ({ ...entity, name: displayName(entity, names) }));
   const sceneEntities = sourceEntities.filter(e => !rest?.elias || e.art !== "elias").map(e => cinema && !cinema.sequence && e.art === "elias" ? {...e,...castPoint(undefined,player,cinema,save.place)} : e.id === "anuk" && dogFollows ? { ...e, ...dog } : sceneActors[e.id] ? { ...e, ...sceneActors[e.id].position } : e);
   const nearbyExit = exits.filter(e => Math.hypot(e.x-player.x, e.y-player.y) < .105).sort((a,b) => Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
-  const nearbyEntity = sceneEntities.filter(e => !e.ambient).map(e => ({ e, d: Math.hypot(e.x - player.x, e.y - player.y), companion: e.id === "anuk" && save.completed.includes("dog") && save.chapter !== "dog" })).filter(v => v.d < .115 && !(v.companion && nearbyExit) && (!nearbyExit || v.d < Math.hypot(nearbyExit.x-player.x, nearbyExit.y-player.y))).sort((a,b) => Number(a.companion)-Number(b.companion) || a.d-b.d)[0]?.e;
+  const nearbyEntity = sceneEntities.filter(e => !e.ambient).map(e => ({ e, d: Math.hypot(e.x - player.x, e.y - player.y), companion: e.id === "anuk" && save.completed.includes("dog") && save.chapter !== "dog" || e.id === follower?.id })).filter(v => v.d < .115 && !(v.companion && nearbyExit) && (!nearbyExit || v.d < Math.hypot(nearbyExit.x-player.x, nearbyExit.y-player.y))).sort((a,b) => Number(a.companion)-Number(b.companion) || a.d-b.d)[0]?.e;
   const spots = REST_SPOTS.filter(spot => spot.place === save.place && (!event || event.scene !== "encounter"));
   const nearbySpot = spots.filter(spot => Math.hypot(spot.approach.x-player.x,spot.approach.y-player.y) < .115 && !Object.values(actors).some(actor => actor.restId?.startsWith(`${spot.id}:`))).sort((a,b) => Math.hypot(a.approach.x-player.x,a.approach.y-player.y)-Math.hypot(b.approach.x-player.x,b.approach.y-player.y))[0];
-  const restTarget = nearbySpot && (!nearbyEntity || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyEntity.x-player.x,nearbyEntity.y-player.y)) && (!nearbyExit || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyExit.x-player.x,nearbyExit.y-player.y)) ? nearbySpot : undefined;
+  // In the adventure, what the story asks for wins over sitting down (Yuki asleep on the bed); a seat wins over the companion at Felice's heels.
+  const storyFirst = adventure && nearbyEntity && advGoal.target === nearbyEntity.id;
+  const restTarget = nearbySpot && !storyFirst && (!nearbyEntity || nearbyEntity.id === follower?.id || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyEntity.x-player.x,nearbyEntity.y-player.y)) && (!nearbyExit || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyExit.x-player.x,nearbyExit.y-player.y)) ? nearbySpot : undefined;
   const sequenceNearby = event?.scene === "sequence" && sequenceBeat && Math.hypot(player.x-sequenceBeat.target.x, player.y-sequenceBeat.target.y) < .13;
   const target = restTarget ?? nearbyEntity ?? nearbyExit;
   const targetName = restTarget?.name ?? nearbyEntity?.name ?? nearbyExit?.label;
@@ -291,6 +314,8 @@ export function Game() {
   const restPose: Pose = cinema && ["sit","kiss"].includes(cinema.kind) ? "sitting" : rest?.motion.actor.pose ?? "standing";
   const bedOccupied = rest?.spot.kind === "bed" && rest.motion.phase === "resting";
   const settled = rest?.motion.phase === "resting";
+  // At the vanity or a desk Felice sits with her back to the viewer, facing the mirror or screen.
+  const playerFacing = restPose === "sitting" && rest?.spot.facing === "back" ? "back" : direction;
 
   function changeRest(next: Rest | null) { restRef.current = next; setRest(next); }
 
@@ -425,6 +450,17 @@ export function Game() {
         dogRef.current = next; setDog(next);
       }
     }
+    // The story's companion follows Felice's footsteps, also while she sits down or stands still.
+    if (modeRef.current === "adventure") {
+      const follow = followerRef.current, place = advRef.current.place, felice = playerRef.current;
+      let current = companionRef.current;
+      if (!follow) current = null;
+      else {
+        if (!current || current.place !== place) current = placeCompanion(place, felice, (x, y) => storyCanWalk(place, x, y));
+        current = advanceCompanion(recordStep(current, felice), felice, seconds, follow.limp ? .7 : 1);
+      }
+      if (current !== companionRef.current) { companionRef.current = current; setCompanion(current); }
+    }
     const currentRest = restRef.current;
     if (currentRest) {
       const motion = advanceRest(save.place, "felice", currentRest.motion, seconds);
@@ -469,10 +505,10 @@ export function Game() {
       const previous = Math.floor(walkDistance.current / .054);
       walkDistance.current += distance;
       setWalkFrame(walkingFrame(walkDistance.current));
-      if (Math.floor(walkDistance.current / .054) !== previous) worldAudio.play("step");
+      if (Math.floor(walkDistance.current / .054) !== previous) worldAudio.play("step", undefined, floorAt(save.place, x, y, sceneSeason === "Winter"));
       playerRef.current = {x,y}; setPlayer({x,y});
     }
-  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere]);
+  }, [save.place, dogFollows, visitingElias, event, eventState, changeEventState, followingElias, save.chapter, triggerHere, walkBlocked, sceneSeason]);
 
   const interact = useCallback(() => {
     if (!active) return;
@@ -559,7 +595,7 @@ export function Game() {
       if (firstSchoolBus) { setBusRide(nearbyExit); return; }
       setSave({ ...save, place: nearbyExit.to }); position(nearbyExit.spawn); spendTime(travelMinutes(save.place, nearbyExit.to), nearbyExit.to);
     }
-  }, [active, nearbyEntity, nearbyExit, rest, restTarget, step, eliasHere, save, setSave, spendTime, event, eventState, encounterNearby, sequenceBeat, sequenceNearby, followingElias, eliasPoint, triggerNear, triggerHere, upcoming, advTravel]);
+  }, [active, nearbyEntity, nearbyExit, rest, restTarget, step, eliasHere, save, setSave, spendTime, event, eventState, encounterNearby, sequenceBeat, sequenceNearby, followingElias, eliasPoint, triggerNear, triggerHere, upcoming, advTravel, advInteractAt, exitGate]);
 
   function finishDialogue(choice?: string) {
     if (!dialogue) return;
@@ -872,32 +908,39 @@ export function Game() {
     return () => window.clearTimeout(timer);
   }, [thought]);
 
-  /* ------------------------------------------------ Abenteuer: Die verlorenen Erinnerungen (Logik in adventure/useAdventure.ts) */
+  /* ------------------------------------------------ Abenteuer: Jenseits der Zeit (Logik in adventure/useAdventure.ts) */
   const advNearby = adventure ? sceneEntities.map(entity => ({ entity, distance: Math.hypot(entity.x - player.x, entity.y - player.y) })).filter(entry => entry.distance < .14).sort((a, b) => a.distance - b.distance)[0]?.entity : undefined;
   function applyAdventureItem(item: string) { setAdvBag(false); runAdventure(advUseItem(advRef.current, item, advNearby?.id)); }
   const chroniclePlayer = useRef<Point | null>(null);
   function resetTransient() {
-    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvMinigame(false); setAdvReward(null); setAdvFx(null);
+    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvReward(null); setAdvFx(null);
     setJournal(false); setPhone(false); setInventoryOpen(false); changeRest(null); setCinema(null); setFollowingElias(false); setVisitingElias(null); setStoryToast(null); setNotices([]);
     if (replayRef.current) { replayRef.current = null; setReplay(null); }
+    companionRef.current = null; setCompanion(null);
     clearMovement();
   }
-  const advInProgress = !adv.completedAt && (adv.flags.length > 0 || adv.evidence.length > 0);
   /**
-   * Starts or continues the adventure. A damaged save is only ever replaced here, after the player
-   * chose "Neues Spiel" or "Letzten Checkpoint fortsetzen"; the damaged text is kept under its own key.
+   * Starts or continues a story (default: the one running). Choosing another story loads its own save first.
+   * A damaged save is only ever replaced here, after the player chose "Neues Spiel" or "Letzten Checkpoint
+   * fortsetzen"; the damaged text is kept under its own key.
    */
-  function startAdventure(fresh: boolean) {
+  function startAdventure(fresh: boolean, engine: AdventureEngine = advEngineRef.current) {
     if (modeRef.current === "chronicle" && started) chroniclePlayer.current = playerRef.current;
     resetTransient(); setMode("adventure");
-    if (advDamaged) acceptDamagedSave();
+    selectStory(engine);
+    if (!advReadable.current) acceptDamagedSave();
+    const story = advEngineRef.current;
     const current = fresh ? beginFreshAdventure() : advRef.current;
     if (!fresh) persistAdventure(current, { checkpoint: true });
     position(current.position ?? SPAWNS[current.place]); setDirection("front");
     setStarted(true);
-    if (!advHasFlag(current, "letter-read")) setAdvScript({ lines: ADVENTURE_INTRO, index: 0 });
-    else if (!current.completedAt) { const goal = advObjective(current); setAdvScript({ lines: [advNarrate(`Willkommen zurück! ${advChapter(current).subtitle}${current.playSeconds >= 60 ? ` · bisher ${formatPlayTime(current.playSeconds)} gespielt` : ""}.`), advFelice(`Wo war ich? Ach ja: ${goal.text}`, "thoughtful")], index: 0 }); }
+    // Until the opening has happened (intro and the letter blowing in), starting or continuing plays it again.
+    if (!story.introDone(current)) setAdvScript({ lines: story.story.intro, index: 0, after: story.story.introAfter });
+    else if (!current.completedAt) { const goal = story.objective(current); setAdvScript({ lines: [advNarrate(`Willkommen zurück! ${story.chapterDef(current).subtitle}${current.playSeconds >= 60 ? ` · bisher ${formatPlayTime(current.playSeconds)} gespielt` : ""}.`), advFelice(`Wo war ich? Ach ja: ${goal.text}`, "thoughtful")], index: 0 }); }
   }
+  // The start menu: every story with its own save. The running one is read live, the others from their slots.
+  const storyStatuses: StoryStatus[] = started ? [] : STORIES.map(engine => engine === advEngine ? { engine, save: adv, damaged: advDamaged, recovered: advInitial.recovered, savedAt: advSavedAt } : peekStory(engine));
+  const startNotices = [...storyNotices(storyStatuses), ...(advError ? [advError] : [])];
   function saveAdventureNow() {
     if (modeRef.current !== "adventure") return;
     if (!advReadable.current) { setAdvSaveMessage("Speichern ist erst nach deiner Wahl im Startmenü möglich."); return; }
@@ -921,11 +964,13 @@ export function Game() {
     else { chroniclePlayer.current = playerRef.current; if (legacyView) restoreDraft(); }
     resetTransient(); setIntro(false); setStarted(false); useInput.getState().setPaused(false);
   }
+  /** After the credits: the story's last place and its closing lines (story.afterCredits). */
   function finishAdventureCredits() {
     setAdvCutscene(null);
-    const outcome = advEnterPlace(finishAdventure(advRef.current), "bedroom");
-    persistAdventure({ ...outcome.save, position: { x: .47, y: .72 } }, { checkpoint: true }); changeRest(null); position({ x: .47, y: .72 }); setDirection("back");
-    setAdvScript({ lines: [advNarrate("Felices Zimmer. Draußen wird es hell. Elias ist da – und eure Erinnerungen leuchten wieder."), advNarrate("Abenteuer abgeschlossen! Im Tagebuch findest du alle Erinnerungen. Über das Pausenmenü (oben rechts) kannst du die Chronik „Unser Jahr“ spielen oder das Abenteuer neu beginnen.")], index: 0 });
+    const { place, position: spot, lines } = advEngine.story.afterCredits;
+    const outcome = advEnterPlace(finishAdventure(advRef.current), place);
+    persistAdventure({ ...outcome.save, position: spot }, { checkpoint: true }); changeRest(null); position(spot); setDirection("back");
+    setAdvScript({ lines: lines(advRef.current), index: 0 });
   }
   useAdventureAutosave({ advReadable, advRef, playAcc, persistAdventure }, { playerRef, restRef }, started && adventure, !paused && !needsLandscape);
 
@@ -988,7 +1033,7 @@ export function Game() {
   const arrow = questTarget ? offscreenGuide(questTarget, camera) : null;
   const advExitLocked = Boolean(adventure && !restTarget && !nearbyEntity && nearbyExit && !exitGate(adv, save.place, nearbyExit.to).open);
 
-  return <main className="game-shell pixel-game version-five version-six version-061 version-065 version-07 version-075 version-08 version-09 version-095 ui-tagebuch" data-name-mode={names.visibility} data-scene={inWorld ? save.place : "shooting"} data-chapter={event?.id ?? save.chapter ?? "free"} data-replay={Boolean(replay)} data-atmosphere-active={active} data-minute={day.minute} data-date={day.date} data-day={storyDayNumber(day.date)} data-season={sceneSeason} data-mode={mode} data-adv-chapter={adventure ? advGoal.chapter : undefined} data-adv-text={adventure ? adv.settings.textSize : undefined} data-adv-effects={adventure ? adv.settings.effects : undefined}>
+  return <AdventureEngineContext.Provider value={advEngine}><main className="game-shell pixel-game version-five version-six version-061 version-065 version-07 version-075 version-08 version-09 version-095 ui-tagebuch" data-name-mode={names.visibility} data-scene={inWorld ? save.place : "shooting"} data-chapter={event?.id ?? save.chapter ?? "free"} data-replay={Boolean(replay)} data-atmosphere-active={active} data-minute={day.minute} data-date={day.date} data-day={storyDayNumber(day.date)} data-season={sceneSeason} data-mode={mode} data-adv-chapter={adventure ? advGoal.chapter : undefined} data-adv-text={adventure ? adv.settings.textSize : undefined} data-adv-effects={adventure ? adv.settings.effects : undefined}>
     <div className="scene-ambience" aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(sceneBackground(save.place, sceneSeason))})` }}/>
     <link rel="preload" as="image" href={assetUrl("/rooms/felice-bedroom-v10.webp")}/>
     <link rel="preload" as="image" href={assetUrl("/characters/rest-poses-v065.webp")}/>
@@ -1001,18 +1046,19 @@ export function Game() {
         {event?.scene === "sequence" && <SequenceCast event={event} beat={sequenceBeat} player={player} effect={cinema} place={save.place} conversing={Boolean(dialogue)}/> }
         {sequenceBeat && <div className="story-target" data-testid="story-target" data-x={sequenceBeat.target.x} data-y={sequenceBeat.target.y} style={labelStyle(sequenceBeat.target)}><span>✦</span><small>{sequenceBeat.label}</small></div>}
         {save.place === "radegast" && <span className="town-place-label" style={labelStyle({ x: .19, y: .17 })}>{event ? "Radegast · Am Treffpunkt" : "Felices Wohnung"}</span>}
-        {adventure && save.place === "archive" && !advHasFlag(adv, "barrier-down") && <div className="adv-barrier" data-testid="adv-barrier" aria-label="Eine Barriere aus Schatten" style={{ top: "44%" }}><i/><i/><i/></div>}
         {spots.map(spot => <div key={spot.id} className={`rest-spot rest-${spot.kind}${restTarget?.id === spot.id ? " nearby-rest" : ""}`} style={{...labelStyle(spot.furniture ?? spot.approach), zIndex: Math.round((spot.furniture ?? spot.position).y*100)+8}} aria-label={spot.name}>
           {spot.furniture && <BenchArt winter={winter && save.place === "garden"}/>}
           {restTarget?.id === spot.id && !rest && <span className="entity-name">{spot.name}</span>}
         </div>)}
         {triggerHere && <div className={`story-trigger${triggerNear ? " near" : ""}`} data-testid="story-trigger" data-mode={triggerHere.mode} style={labelStyle(triggerHere.point)} aria-label={triggerHere.label}><span aria-hidden="true">✦</span></div>}
-        {exits.filter(exit => !exit.markerHidden).map(exit => { const locked = adventure && !exitGate(adv, save.place, exit.to).open; const guided = (adventure ? advGuide : guide ?? storyGuide ?? routineGuide)?.to === exit.to && !locked; return <div key={exit.to} className={`world-exit ${guided ? "quest-exit" : ""} ${nearbyExit?.to === exit.to ? "nearby-exit" : ""}${locked ? " adv-locked-exit" : ""}${exit.to === "archive" ? " adv-rift-exit" : ""}`} data-locked={locked || undefined} style={labelStyle(exit)}><span>{locked ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg> : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span><small>{exit.label}{locked ? " · gesperrt" : ""}{guided && !adventure && <em> · {travelMinutes(save.place, exit.to)} Min.</em>}</small></div>; })}
+        {exits.filter(exit => !exit.markerHidden).map(exit => { const locked = adventure && !exitGate(adv, save.place, exit.to).open; const guided = (adventure ? advGuide : guide ?? storyGuide ?? routineGuide)?.to === exit.to && !locked; return <div key={exit.to} className={`world-exit ${guided ? "quest-exit" : ""} ${nearbyExit?.to === exit.to ? "nearby-exit" : ""}${locked ? " adv-locked-exit" : ""}`} data-locked={locked || undefined} style={labelStyle(exit)}><span>{locked ? <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z" fill="none" stroke="currentColor" strokeWidth="2"/></svg> : <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" strokeWidth="2"/></svg>}</span><small>{exit.label}{locked ? " · gesperrt" : ""}{guided && !adventure && <em> · {travelMinutes(save.place, exit.to)} Min.</em>}</small></div>; })}
         {sceneEntities.map(entity => <WorldEntity key={entity.id} entity={entity} actor={dialogue && sceneActors[entity.id] ? {...sceneActors[entity.id],moving:false} : sceneActors[entity.id]} quest={adventure ? advGoal.target === entity.id : step?.place === save.place && step.target === entity.id || routineSpot?.id === entity.id} nearby={active && nearbyEntity?.id === entity.id} look={adventure ? hotspotById(entity.id)?.look?.(adv) : undefined}/>)}
+        {adventure && advAmb.dark ? <div className="adv-dark" data-testid="adv-dark" aria-hidden="true" style={{ opacity: advAmb.dark }}/> : null}
         {adventure && advAmb.shadow > 0 && <div className="adv-shadow-veil" aria-hidden="true" style={{ opacity: advAmb.shadow }}/>}
+        {adventure && advAmb.weather === "storm" && <StormLayer running={started && !paused && !needsLandscape && inWorld} reduced={adv.settings.effects === "reduced"}/>}
         {save.place === "bedroom" && memoryProgress["goelzau-shooting"] && <span className="room-trophy" style={labelStyle({x:.855,y:.49})} aria-label="Erinnerungsmedaille" data-testid="shooting-medal">✦</span>}
-        <div className={`room-player facing-${direction} pose-${restPose}${bedOccupied ? " in-bed" : ""}${walking && active ? " walking" : ""}`} data-testid="felice-player" data-pose={restPose} data-rest-id={rest?.spot.id} data-rest-phase={rest?.motion.phase ?? "none"} data-x={player.x.toFixed(3)} data-y={player.y.toFixed(3)} data-direction={direction} style={{...labelStyle(player),zIndex:bedOccupied ? 80 : Math.round(player.y*100)+9}}>
-          {<CharacterArt id="felice" direction={direction} walking={walking && active || cinema?.kind === "walk"} frame={cinema?.kind === "walk" ? Math.floor(cinema.elapsed/180)%3 : walkFrame} pose={restPose}/>}{!event && <span className="room-player-label">Felice</span>}
+        <div className={`room-player facing-${playerFacing} pose-${restPose}${bedOccupied ? " in-bed" : ""}${walking && active ? " walking" : ""}`} data-testid="felice-player" data-pose={restPose} data-rest-id={rest?.spot.id} data-rest-phase={rest?.motion.phase ?? "none"} data-x={player.x.toFixed(3)} data-y={player.y.toFixed(3)} data-direction={direction} style={{...labelStyle(player),zIndex:bedOccupied ? 80 : Math.round(player.y*100)+9}}>
+          {<CharacterArt id="felice" direction={playerFacing} walking={walking && active || cinema?.kind === "walk"} frame={cinema?.kind === "walk" ? Math.floor(cinema.elapsed/180)%3 : walkFrame} pose={restPose}/>}{!event && <span className="room-player-label">Felice</span>}
           {event?.scene === "encounter" && (eventState?.cursor ?? 0) >= 3 && <span className="pixel-chocolate felice-chocolate" aria-label="Felice behält die Schokolade"/>}
         </div>
         {/* Felice's thought floats above her as a handwritten bubble instead of a card in the corner. */}
@@ -1029,24 +1075,13 @@ export function Game() {
     </div>
     {(phase === "memory" || phase === "leaving") && <ShootingMemory blocked={paused || needsLandscape || transitioning} onComplete={completeShooting} onLeave={useMemories.getState().leave}/>}
     <GameUI started={started} loading={preload.ready ? null : preload.progress} onStart={startChronicle} controls={adventure ? ["WASD / Pfeile · Laufen", "E · Untersuchen", "I · Tasche", "J · Tagebuch", "K · Akte", "H · Hinweis", "Esc · Menü"].join("\u00a0\u00a0 ") : undefined} modes={[
-      // Replacing an existing adventure always asks once; the chronicle's saves are never touched.
-      ...(advDamaged ? [
-        ...(advInitial.recovered ? [{ id: "adventure-continue", label: "Letzten Checkpoint fortsetzen", detail: `${advChapter(advInitial.recovered).subtitle} · Spielzeit ${formatPlayTime(advInitial.recovered.playSeconds)}`, primary: true, onSelect: () => startAdventure(false) }] : []),
-        { id: "adventure-new", label: "Neues Spiel", detail: "Die verlorenen Erinnerungen · von vorn beginnen", primary: !advInitial.recovered, confirm: "Ein neues Abenteuer beginnen? Der beschädigte Spielstand wird beiseitegelegt. Die Chronik „Unser Jahr“ bleibt unberührt.", onSelect: () => startAdventure(true) },
-      ] : advInProgress ? [
-        { id: "adventure-continue", label: "Spiel fortsetzen", detail: `${advChapter(adv).subtitle} · ${PLACES[adv.place].name}${advSavedAt ? ` · gespeichert ${new Date(advSavedAt).toLocaleDateString("de-DE")} ${savedTime(advSavedAt)}` : ""} · ${formatPlayTime(adv.playSeconds)}`, primary: true, onSelect: () => startAdventure(false) },
-        { id: "adventure-new", label: "Neues Spiel", detail: "Die verlorenen Erinnerungen · von vorn beginnen", confirm: `Wirklich neu beginnen? Dein Spielstand (${advChapter(adv).subtitle}) wird ersetzt. Die Chronik „Unser Jahr“ bleibt unberührt.`, onSelect: () => startAdventure(true) },
-      ] : adv.completedAt ? [
-        { id: "adventure-epilog", label: "Zurück zu Elias", detail: `Die verlorenen Erinnerungen · abgeschlossen ♥ · ${formatPlayTime(adv.playSeconds)}`, primary: true, onSelect: () => startAdventure(false) },
-        { id: "adventure-new", label: "Neues Spiel", detail: "Das Abenteuer noch einmal von vorn erleben", confirm: "Noch einmal von vorn? Dein abgeschlossenes Abenteuer wird durch ein neues ersetzt.", onSelect: () => startAdventure(true) },
-      ] : [
-        { id: "adventure-new", label: "Neues Spiel", detail: "Die verlorenen Erinnerungen · Rette Elias · ca. 30 Minuten", primary: true, onSelect: () => startAdventure(true) },
-      ]),
-      { id: "chronicle", label: "Unser Jahr (Chronik)", detail: timeline.progress["beginning-2025-11-01"]?.completedAt ? `Weiter am ${longDate(day.date)} · ${PLACES[save.place].name}` : "Das bisherige Spiel: euer gemeinsames Jahr in acht Kapiteln", onSelect: startChronicle },
+      // One group per story, each with its own save; replacing a save always asks once. The chronicle's saves are never touched.
+      ...storyStatuses.flatMap(status => storyModes(status).map(({ fresh, ...entry }) => ({ ...entry, onSelect: () => startAdventure(fresh, status.engine) }))),
+      { id: "chronicle", group: "Unser Jahr", label: "Unser Jahr (Chronik)", detail: timeline.progress["beginning-2025-11-01"]?.completedAt ? `Weiter am ${longDate(day.date)} · ${PLACES[save.place].name}` : "Das bisherige Spiel: euer gemeinsames Jahr in acht Kapiteln", onSelect: startChronicle },
     ]}
       saveNote={LOCAL_SAVE_NOTE}
       saveStatus={adventure ? advError ?? advSaveMessage ?? (advSavedAt ? `Automatisch gespeichert · zuletzt ${savedTime(advSavedAt)} Uhr · Spielzeit ${formatPlayTime(adv.playSeconds)}` : undefined) : undefined}
-      startNotice={advDamaged ? `Der Abenteuer-Spielstand auf diesem Gerät ist beschädigt und kann nicht geladen werden. ${advInitial.recovered ? `Der letzte Checkpoint (${advChapter(advInitial.recovered).subtitle}) ist noch lesbar.` : "Es gibt keinen lesbaren Checkpoint."} Der beschädigte Stand wird nicht gelöscht, sondern beiseitegelegt.` : advError}
+      startNotice={startNotices.length ? startNotices.join(" ") : null}
       roomActive={inWorld && !needsLandscape && !journal && !dialogue && !phone && !photoMoment && !cinema && !finale && !overlay && arrivalShot === null} transitioning={transitioning} place={inWorld ? adventure ? `${advChapter(adv).subtitle} · ${PLACES[save.place].name}` : event?.scene === "encounter" ? "Radegast · Am Treffpunkt" : PLACES[save.place].name : "Erinnerung · Gölzau"} completed={adventure ? 0 : completed} menu={!inWorld ? [] : adventure ? [
       // Saving works from every pause, even in the middle of a dialogue or puzzle.
       { label: "Spiel speichern", keepOpen: true, primary: true, onSelect: saveAdventureNow },
@@ -1065,7 +1100,6 @@ export function Game() {
       <nav className="hud-doors adv-hud-doors" aria-label="Spielmenüs">
         <button className="menu-button" aria-label="Menü öffnen" onClick={() => { clearMovement(); useInput.getState().setPaused(true); }}><PixelIcon name="menu"/><span>Menü</span><kbd>Esc</kbd></button>
       </nav>
-      {active && thought && <aside className="felice-thought adv-thought" role="status" data-testid="felice-thought" key={thought.key}><span className="thought-dots" aria-hidden="true"><i/><i/><i/></span><p><small>Felice denkt</small>{thought.text}</p></aside>}
       {active && rest && <div className="memory-interaction rest-actions"><span>{!settled ? rest.motion.phase === "leaving" ? "Du stehst auf" : "Du gehst zum Ruheplatz" : rest.spot.kind === "bed" ? "Du liegst im Bett" : "Du sitzt einen Moment"}</span><button data-testid="world-interact" disabled={rest.motion.phase === "leaving"} onClick={interact}><kbd>E</kbd>Aufstehen</button></div>}
       {active && !rest && target && <div className="memory-interaction"><span>{targetName}{advExitLocked ? " · gesperrt" : ""}</span><button data-testid="world-interact" onClick={interact}><kbd>E</kbd>{restTarget ? restTarget.kind === "bed" ? "Hinlegen" : "Hinsetzen" : nearbyEntity ? nearbyEntity.kind === "person" ? "Ansprechen" : "Untersuchen" : advExitLocked ? "Ansehen" : "Weitergehen"}</button></div>}
     </>}
@@ -1128,17 +1162,15 @@ export function Game() {
     </dialog>}
     {dialogue && <DialogueBox speaker={dialogue.speaker} key={`${dialogue.speaker}:${dialogue.text}:${dialogue.choices?.join("|")}`} art={dialogue.art ?? speakerGraphic(dialogue.speaker) ?? undefined} text={dialogue.text} emotion={dialogue.emotion} choices={dialogue.choices} paused={paused} blocked={paused || needsLandscape} onAdvance={finishDialogue} onCancel={()=>{setDialogue(null);clearMovement();}} onPause={()=>{useInput.getState().setPaused(!paused);clearMovement();}} ending={dialogue.ending} note={dialogue.action === "calendar" ? "Kalender" : dialogue.action === "sequence" || dialogue.action === "encounter" ? originalNote(event?.id, dialogue.text) : undefined}/>}
 
-    {adventure && advScript && advScript.lines[advScript.index] && (() => { const current = advScript.lines[advScript.index]; return <DialogueBox key={`adv:${advScript.index}:${current.speaker}:${current.text}`} speaker={current.speaker} art={current.art ?? speakerGraphic(current.speaker) ?? undefined} text={current.text} emotion={current.emotion} choices={current.choices?.map(choice => choice.label)} paused={paused} blocked={paused || needsLandscape} onAdvance={advanceAdventureScript} onCancel={skipAdventureScript} onPause={() => { useInput.getState().setPaused(!paused); clearMovement(); }} note={current.speaker === "Der Schatten" ? "DER SCHATTEN" : "DIE VERLORENEN ERINNERUNGEN"}/>; })()}
+    {adventure && advScript && advScript.lines[advScript.index] && (() => { const current = advScript.lines[advScript.index]; return <DialogueBox key={`adv:${advScript.index}:${current.speaker}:${current.text}`} speaker={current.speaker} art={current.art ?? speakerGraphic(current.speaker) ?? undefined} text={current.text} emotion={current.emotion} choices={current.choices?.map(choice => choice.label)} paused={paused} blocked={paused || needsLandscape} onAdvance={advanceAdventureScript} onCancel={skipAdventureScript} onPause={() => { useInput.getState().setPaused(!paused); clearMovement(); }} note={current.speaker === "Der Schatten" ? "DER SCHATTEN" : advEngine.story.title.toUpperCase()}/>; })()}
     {adventure && advPuzzle && <PuzzlePanel key={advPuzzle} save={adv} id={advPuzzle} blocked={paused || needsLandscape} onSubmit={answer => submitAdventurePuzzle(advPuzzle, answer)} onHint={() => persistAdventure(revealHint(advRef.current, advPuzzle))} onSkip={() => skipAdventurePuzzle(advPuzzle)} onClose={() => { setAdvPuzzle(null); clearMovement(); }}/>}
     {adventure && advJournal && <AdventureJournal save={adv} tab={advJournal} onClose={() => { setAdvJournal(null); clearMovement(); }} onCombineEvidence={combineAdventureEvidence} onSettings={settings => persistAdventure({ ...advRef.current, settings })} onRestart={() => startAdventure(true)} onSave={saveAdventureNow} saveInfo={{ savedAt: advSavedAt, error: advError, message: advSaveMessage }}/>}
     {adventure && advBag && <AdventureBag save={adv} nearby={advNearby ? { id: advNearby.id, name: advNearby.name } : null} onClose={() => { setAdvBag(false); clearMovement(); }} onUse={applyAdventureItem} onCombine={combineAdventureItems}/>}
     {adventure && advHint && <HintPanel save={adv} place={save.place} onHint={id => persistAdventure(revealHint(advRef.current, id))} onSkip={skipAdventurePuzzle} onOpen={id => { setAdvHint(false); persistAdventure(openPuzzleRecord(advRef.current, id)); setAdvPuzzle(id); }} onClose={() => { setAdvHint(false); clearMovement(); }}/>}
-    {adventure && advCutscene === "elias-message" && <EliasMessage message={eliasMessageFor(adv)} onReply={answerElias}/>}
-    {adventure && advCutscene === "credits" && <AdventureCredits playSeconds={adv.playSeconds} words={spokenWords(adv)} reduced={adv.settings.effects === "reduced"} onDone={finishAdventureCredits}/>}
-    {adventure && advMinigame && <TargetChallenge blocked={paused || needsLandscape} onDone={finishTargets}/>}
+    {adventure && advLetter && advEngine.story.letters?.[advLetter] && <LetterReader key={advLetter} letter={advEngine.story.letters[advLetter]} reduced={adv.settings.effects === "reduced"} onDone={finishLetter}/>}
+    {adventure && advCutscene === "credits" && <AdventureCredits playSeconds={adv.playSeconds} ending={advEngine.endingOf(adv)} words={spokenWords(adv)} reduced={adv.settings.effects === "reduced"} onDone={finishAdventureCredits}/>}
     {adventure && advReward && started && <RewardBurst key={`reward-${advReward.key}`} title={advReward.title} symbol={advReward.symbol} main={advReward.main} fragment={advReward.fragment} reduced={adv.settings.effects === "reduced"}/>}
     {adventure && advFx && started && <div key={`fx-${advFx.key}`} className={`adv-fx-center adv-fx-${advFx.name}`} aria-hidden="true"><FxSprite name={advFx.name} scale={3} reduced={adv.settings.effects === "reduced"}/></div>}
-    {adventure && advRide && started && <BusRide paused={paused || needsLandscape} caption="Radegast → Zörbig · Der Schattenbus" thoughts={ADV_RIDE_THOUGHTS} duration={ADV_RIDE_MS} onDone={finishAdventureRide}/>}
     {adventure && glitch > 0 && <ShadowGlitch key={`glitch-${glitch}`} reduced={adv.settings.effects === "reduced"}/>}
     {adventure && advError && started && <div className="day-save-warning" role="status">{advError}</div>}
     {(saveError || memoryError) && started && <div className="memory-save-warning" role="status">{saveError ?? memoryError}<button onClick={() => {
@@ -1155,7 +1187,7 @@ export function Game() {
     {inventoryOpen && <InventoryPanel ids={timeline.inventory} onClose={() => { setInventoryOpen(false); clearMovement(); }} onOpenMemory={() => { setInventoryOpen(false); setJournal(true); }}/>}
     <MemoryTransition/>
     {needsLandscape && <div className="rotate-screen" role="status"><div className="rotate-phone">↻</div><strong>Handy bitte quer halten</strong><span>Im Querformat ist genug Platz für eure Welt und den Joystick.</span></div>}
-  </main>;
+  </main></AdventureEngineContext.Provider>;
 }
 
 /** Scenes mark quoted real messages as originals; everything else in a scene is written for the game. */

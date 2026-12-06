@@ -140,6 +140,10 @@ Vorgehen wie gehabt: altes Bild als Vorlage für Grundriss, Türen und Wege, Sti
 
 ## 8. Neuer Modus: „Jenseits der Zeit“ (aus BEYOND)
 
+> **Stand 04.12.2026:** Alle vier Kapitel sind gebaut und spielbar, mit beiden Enden, eigenem Eintrag im Startmenü und eigenem Spielstand. Engine und Inhalt sind getrennt (8.5), Yuki läuft als Begleiter mit, Gewitter und Dunkelheit liegen als Ebenen über dem Zimmer. Was dafür erfunden wurde und wo es steht: `game/beyond/README.md`. Die Tabelle in 8.2 zeigt den Stand vor dem Umbau.
+>
+> **Stand 05.12.2026:** „Jenseits der Zeit“ **ersetzt** „Die verlorenen Erinnerungen“ (Frage 7). *Neues Spiel* im Startmenü startet es, daneben steht nur noch die Chronik „Unser Jahr“. Das alte Abenteuer (Inhalt, Cutscenes, Zielscheiben-Training, Erinnerungsarchiv als Ort, Routentest) ist aus dem Spiel genommen und liegt in der Git-Historie. Alte Spielstände unter `felice-elias.adventure.*` bleiben im Browser liegen und werden nicht mehr geladen. Wo dieser Plan unten noch beide Abenteuer nebeneinander beschreibt, ist das überholt.
+
 ### 8.1 Grundsatz: die Story rein, die Technik nicht
 
 BEYOND ist ein eigenes Projekt (Vite, TypeScript, Canvas 2D, vorher Three.js) mit eigenem Dialog-, Speicher-, Inventar- und Hinweissystem. Das Pixelspiel hat all das schon, im Browser durchgetestet, auf Desktop und Handy. Übernommen werden deshalb **Geschichte, Figuren, Orte, Rätsel, Entscheidungen und Enden**, gebaut auf der bestehenden Abenteuer-Technik. Zwei Engines nebeneinander wären doppelte Fehlerquellen.
@@ -163,7 +167,7 @@ Was BEYOND dem Pixelspiel voraushat und mitkommt: der Begleiter Yuki, Vertrauen 
 
 ### 8.3 Wie es ins Pixelspiel passt
 
-- **Eigener Modus im Startmenü** neben „Neues Spiel“ (Abenteuer) und „Unser Jahr“: **„Jenseits der Zeit“**. Eigener Spielstand `felice-elias.beyond.v1`, berührt die anderen nicht. Solange nur Kapitel 1 da ist, endet es mit BEYONDs Abschlusskarte und „Fortsetzung folgt“.
+- **Eigener Modus im Startmenü** neben „Neues Spiel“ (Abenteuer) und „Unser Jahr“: **„Jenseits der Zeit“**. Eigener Spielstand `felice-elias.beyond.v1`, berührt die anderen nicht. *(Gebaut: Startmenü-Gruppe „Jenseits der Zeit“ mit „Geschichte beginnen“ / „Weiterspielen“, `game/adventure/stories.ts`. Seit 05.12.2026 ist es das einzige Abenteuer, mit „Neues Spiel“ / „Spiel fortsetzen“.)*
 - **Kapitel 1 passt fast direkt:** BEYOND spielt es in Felices Zimmer aus dem Pixelspiel, erst direkt auf `felice-bedroom-v10.webp`, inzwischen auf einem Blender-Nachbau, der aus der Spielkamera genauso aussieht. Felice war dort erst der Pixelspiel-Atlas, inzwischen eine Blender-Figur. Im Pixelspiel nehmen wir wieder das Original: das gemalte Zimmer und Felices Atlas. Die Story-Punkte werden auf das Zimmer gesetzt (Koordinaten 0 bis 1 statt Bildpixel). Weil der Nachbau 1:1 auf dem Bild liegt, lassen sich die Positionen umrechnen. Neu als Ebenen über dem Bild, wie in BEYOND auch: Stehlampe, Wasserglas, Pfotenspuren, Wandzeichen, Sternkreis, Spiegelportal, Regen am Fenster.
 - **Zwei Geschichten, die in Felices Zimmer beginnen und einen dunklen Gegenspieler haben** (Schatten und Chronist). Damit sich das nicht wie eine Kopie anfühlt, braucht es eine klare Antwort: Hängen sie zusammen (zum Beispiel: „Jenseits der Zeit“ spielt nach der Rettung von Elias, der Chronist ist der, der den Schatten geschickt hat) oder stehen sie für sich? **[Frage 7]**
 - **Elias kommt in den BEYOND-Notizen nicht vor.** Das ganze Pixelspiel heißt „Felice × Elias“. Ein Modus ganz ohne ihn fällt aus dem Rahmen, es sei denn, das ist Absicht (zum Beispiel, weil die Geschichte dein Geschenk an sie ist und du der Erzähler bist). **[Frage 7]**
@@ -221,7 +225,7 @@ Die Engine wird **nicht kopiert**. Zwei Kopien laufen nach drei Wochen auseinand
 | --- | --- | --- |
 | 1 | Namen vereinheitlichen (5.1) und Texttest | Frage 2 |
 | 2 | `ui.css`, `version-*` auflösen, Abenteuer-HUD im Papier-Look (5.2, 5.3), dabei `Game.tsx` gezielt aufteilen (9.1) | nichts |
-| 3 | Abenteuer-Engine von Inhalten trennen, Zufallslauf-Tests (8.5) | nichts |
+| 3 | Abenteuer-Engine von Inhalten trennen, Zufallslauf-Tests (8.5). **Umgesetzt** am 03.12.2026, siehe [`adventure/README.md`](adventure/README.md) | nichts |
 | 4 | „Jenseits der Zeit“ Kapitel 1: Begleiter, Gewitter, Zimmer-Ebenen, Story-Punkte, Rätsel 1 und 2 (8.3, 8.4) | Frage 6, 7, 8 |
 | 5 | Archiv-Bild (7, Prio 1) | Frage 3 |
 | 6 | Chronik-Texte ab Januar, Klassenfahrt, Objekttexte, dünne Orte (6) | Frage 1, 4, 5 |
@@ -251,7 +255,11 @@ Wenn die Zeit knapp wird, in dieser Reihenfolge streichen: Spätfolgen von Antwo
 4. **Dünne Orte:** Okay, dass keine Orte zusammengelegt werden? Gibt es echte Details für Radegast, den Schulweg, Gölzau und das Hotelzimmer der Jungs (was liegt da, was hängt da)?
 5. **Halle:** Was macht Felice in Halle (Schule, Ausbildung)? Gibt es einen Ort dort für ein Bild?
 6. **BEYOND-Quellen:** Ich komme an den BEYOND-Code nicht ran. Er liegt nicht auf GitHub, und auf deinem PC (DESKTOP-N73KND0) steht der Ordner „projekte“ zwar in der Remote-Control-Liste, wird für Cloud-Sitzungen aber nicht freigegeben. Unter Windows hilft oft ein Update der Claude-App. Drei Wege: (a) BEYOND in ein **privates** GitHub-Repo schieben, dann hole ich es mir hier rein (am besten), (b) `src/` plus die fertigen Bilder aus `public/beyond/` als ZIP hochladen, (c) Remote Control für „projekte“ zum Laufen bringen.
+   **Antwort (03.12.2026):** Weg (a). BEYOND liegt im **privaten** Repo `kr511/beyond` (Branch `main`), ohne `figuren/` und ohne die Kenney-Rohpakete. Die Porträts `public/portraits/yuki.jpg` und `elara.jpg` sind dort enthalten, gehören aber nach Frage 8 nicht in dieses öffentliche Repo.
 7. **Zusammenhang und Elias:** Hängen „Die verlorenen Erinnerungen“ und „Jenseits der Zeit“ zusammen, oder stehen sie für sich? Und kommt Elias in „Jenseits der Zeit“ vor, oder ist er bewusst nicht dabei?
+   **Antwort (03.12.2026):** Wird später entschieden, spätestens bevor Kapitel 2 geschrieben wird.
+   **Entscheidung (05.12.2026):** „Jenseits der Zeit“ ersetzt „Die verlorenen Erinnerungen“; es gibt keinen Zusammenhang, das alte Abenteuer ist aus dem Spiel genommen. Elias kommt in „Jenseits der Zeit“ so, wie es gebaut ist, nur als Erinnerung in den Zeitfragmenten vor; dazu gab es keine eigene Entscheidung.
 8. **Rechte:** Woher stammen die Referenzbilder in `figuren/yoki/` und `figuren/uhrmacher/`, und woher `intro.mp3`? Solange das offen ist, bleiben die Porträts draußen. `intro.mp3` ist schon öffentlich.
-9. **Eigene Fotos und Sprachnachrichten:** Das Abenteuer kann pro Erinnerungsfragment ein Foto und eine Sprachnachricht zeigen (`MEMENTOS` in `adventure/content.ts`), die Liste ist leer. Gibt es welche, die rein dürfen? Wichtig: Das Repo ist **öffentlich**, und `public/adventure-memories/` steht anders als `public/chat/` nicht in `.gitignore`. Alles, was dort landet, wäre also für jeden sichtbar. Vorschlag: Ordner in `.gitignore` aufnehmen, Fotos nur lokal, online bleiben die Einträge leer wie beim Chat.
+   **Antwort (03.12.2026) zu den Referenzbildern:** Sie und die Porträts daraus kommen nicht in dieses öffentliche Repo. Porträts von Yuki und Elara entstehen aus den Blender-Figuren. Zu `intro.mp3` ist noch nichts geklärt.
+9. **Eigene Fotos und Sprachnachrichten:** Das Abenteuer kann pro Erinnerungsfragment ein Foto und eine Sprachnachricht zeigen (`mementos` der Geschichte, seit 05.12.2026 in `game/beyond/content.ts`), die Liste ist leer. Gibt es welche, die rein dürfen? Wichtig: Das Repo ist **öffentlich**, und `public/adventure-memories/` steht anders als `public/chat/` nicht in `.gitignore`. Alles, was dort landet, wäre also für jeden sichtbar. Vorschlag: Ordner in `.gitignore` aufnehmen, Fotos nur lokal, online bleiben die Einträge leer wie beim Chat.
 10. **Erinnerungsstücke** (offen seit 18.10.): welche echten, mit Datum und kurzer Beschreibung?

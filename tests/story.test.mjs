@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHAPTERS, ENTITIES, PLACES, SPAWNS, EMPTY_STORY, advanceStory, beginChapter, canWalk, currentStep, parseStory, routeTo } from "../game/story.ts";
+import { BEYOND_PLACES, CHAPTERS, ENTITIES, PLACES, SPAWNS, EMPTY_STORY, advanceStory, beginChapter, canWalk, currentStep, parseStory, routeTo } from "../game/story.ts";
 
 test("Alle Kapitel sind vollständig spielbar, speicherbar und wiederholbar", () => {
   let save = { ...EMPTY_STORY };
@@ -34,9 +34,13 @@ test("Inventar wird aufgenommen und abgegeben; falscher Ort zählt nicht", () =>
 
 test("Alle Orte sind in beide Richtungen verbunden und alle Spawns begehbar", () => {
   // Der Schulweg ist nur noch Bühne der Szene vom 25.11.; der Markt führt direkt zum Pausenhof.
-  const storyOnly = ["schoolway"];
+  // Die Welten von „Jenseits der Zeit“ sind eigene Inseln: Dorthin führt nur die Geschichte (Portal, Riss), kein Ausgang.
+  const storyOnly = ["schoolway", ...BEYOND_PLACES];
+  const worlds = [["auralis", "auralis-workshop", "auralis-bridge"], ["veyra", "veyra-market", "veyra-archive"], ["elyndra-forest", "elyndra-temple"]];
+  for (const world of worlds) for (const from of world) for (const to of world) if (from !== to) assert.ok(routeTo(from, to), `${from} → ${to}`);
   for (const from of Object.keys(PLACES)) {
     assert.ok(canWalk(from,SPAWNS[from].x,SPAWNS[from].y),from);
+    if (storyOnly.includes(from)) { for (const exit of PLACES[from].exits) assert.ok(BEYOND_PLACES.includes(exit.to) === BEYOND_PLACES.includes(from), `${from} → ${exit.to}: bleibt in seiner Welt`); }
     if (storyOnly.includes(from)) continue;
     for (const to of Object.keys(PLACES)) if (from !== to && !storyOnly.includes(to)) assert.ok(routeTo(from,to),`${from} → ${to}`);
     for (const exit of PLACES[from].exits) {

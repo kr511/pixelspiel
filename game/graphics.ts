@@ -12,8 +12,16 @@ export function foregroundPath(layer: ForegroundLayer, source: string, winterSou
   return source === winterSource ? layer.winterPath ?? layer.path : layer.path;
 }
 export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
-  // Adventure finale: hand-drawn pixel SVG in the style of the other story scenes.
-  archive: { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
+  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen ist ein handgezeichnetes Pixel-SVG.
+  auralis: { background: "/beyond/rooms/auralis-island.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
+  "auralis-workshop": { background: "/beyond/rooms/auralis-workshop.webp", outdoors: false, light: "#ffc98a", foreground: [] },
+  "auralis-bridge": { background: "/beyond/rooms/auralis-bridge.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
+  veyra: { background: "/beyond/rooms/veyra-village.webp", outdoors: false, light: "#ffcf96", foreground: [rect(42, 30, 58, 50, 53)] },
+  "veyra-market": { background: "/beyond/rooms/veyra-market.webp", outdoors: false, light: "#ffcf96", foreground: [] },
+  "veyra-archive": { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
+  "elyndra-forest": { background: "/beyond/rooms/elyndra-forest.webp", outdoors: false, light: "#b9d6ff", foreground: [] },
+  "elyndra-temple": { background: "/beyond/rooms/elyndra-temple.webp", outdoors: false, light: "#ffd9a0", foreground: [rect(42, 28, 58, 55, 55)] },
+  "elyndra-portal": { background: "/beyond/rooms/elyndra-portal.webp", outdoors: false, light: "#ffd9a0", foreground: [] },
   playground: { background: "/rooms/story-playground-pixel-v10.webp", fallback: "/rooms/story-playground-v09.svg", winter: "/rooms/story-playground-winter-v09.svg", outdoors: true, light: "#e4e8ca", foreground: [] },
   // The winter playground and market pixel paintings are not delivered yet; the
   // SVG scenes the game already fell back to are referenced directly.
@@ -114,6 +122,9 @@ export const CHARACTER_GRAPHICS = {
   "pupil-fifteen": { ...npc(2,0), width: 7.2, variant: 2 }, "pupil-sixteen": { ...npc(1,1), width: 7.5, variant: 2 },
   "pupil-seventeen": { ...npc(0,1), width: 6.9, variant: 2 }, "pupil-eighteen": { ...npc(2,1), width: 7.0, variant: 2 },
   alexander: npc(3,0), magdalena: npc(0,1), hans: npc(3,1), fritz: npc(1,0),
+  // „Jenseits der Zeit“: die Menschen von Veyra, umgefärbte vorhandene Figuren (Tobi ist ein Kind, siehe BODY_HEIGHT_CM).
+  "veyra-lia": { ...npc(2,0), variant: 1 }, "veyra-tobi": { ...npc(0,1), variant: 2, width: 6.2 }, "veyra-jonas": { ...npc(3,0), variant: 1 },
+  "veyra-anselm": npc(3,1), "veyra-haendlerin": { ...npc(1,1), variant: 2 },
   dog: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0, width: 9, anchor: { x: .5, y: .94 }, portrait: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0 } },
 } satisfies Record<string, CharacterGraphic>;
 export type CharacterId = keyof typeof CHARACTER_GRAPHICS;
@@ -163,8 +174,26 @@ export const REST_GRAPHICS = {
 };
 /** Real body heights; everyone else is drawn at the 170 cm reference. Felice and Elias share
  *  the player's 9.5 % box (see .room-player), so only this factor sets their difference. */
-export const BODY_HEIGHT_CM: Partial<Record<string, number>> = { felice: 155, elias: 185 };
-export const bodyScale = (id: string) => (BODY_HEIGHT_CM[id] ?? 170) / 170;
+export const BODY_HEIGHT_CM: Partial<Record<string, number>> = { felice: 155, elias: 185, "veyra-tobi": 118, "veyra-anselm": 162 };
+/**
+ * Single painted figures of „Jenseits der Zeit“ (public/beyond/figures/, cut to their outline by scripts/beyond-assets.py).
+ * They have no walk cycle; moving ones bob in CSS and are mirrored when they walk right. `portrait` is the face for dialogues.
+ * Lumi, Henrik and the frozen foxes reuse a figure; how they look different is CSS (glow, frost, no shadow face).
+ */
+export type SoloFigure = { sheet: string; size: readonly [number, number]; heightCm: number; portrait: SpriteRect };
+const yukiFigure = { sheet: "/beyond/figures/yuki.webp", size: [406, 520] as const, portrait: [96, 8, 248, 248] as const };
+const chronistFigure = { sheet: "/beyond/figures/chronist.webp", size: [278, 520] as const, portrait: [64, 0, 150, 150] as const };
+export const SOLO_FIGURES: Record<string, SoloFigure> = {
+  yuki: { ...yukiFigure, heightCm: 62 },
+  fox: { ...yukiFigure, heightCm: 54 },
+  lumi: { ...yukiFigure, heightCm: 118 },
+  elara: { sheet: "/beyond/figures/elara.webp", size: [194, 520], heightCm: 158, portrait: [30, 2, 136, 136] },
+  brumo: { sheet: "/beyond/figures/brumo.webp", size: [363, 520], heightCm: 255, portrait: [78, 14, 196, 196] },
+  piko: { sheet: "/beyond/figures/piko.webp", size: [348, 520], heightCm: 96, portrait: [64, 88, 200, 200] },
+  chronist: { ...chronistFigure, heightCm: 182 },
+  henrik: { ...chronistFigure, heightCm: 182 },
+};
+export const bodyScale = (id: string) => (BODY_HEIGHT_CM[id] ?? SOLO_FIGURES[id]?.heightCm ?? 170) / 170;
 export function characterGraphic(id: string): CharacterGraphic { return CHARACTER_GRAPHICS[id as CharacterId] ?? CHARACTER_GRAPHICS.friend; }
 export function speakerGraphic(speaker: string): CharacterId | null {
   const speakers: Record<string, CharacterId> = { Felice: "felice", Elias: "elias", Anuk: "dog", "Felices Mutter": "mother", "Felices Stiefvater": "stepfather", "Felices Halbschwester": "halfsister", "Freund der Halbschwester": "partner-one", "Tochter des Stiefvaters": "stepsister", "Ihr Freund": "partner-two", Freunde: "friend", "Am Schießstand": "host", "Trainer Hans": "hans", Hans: "hans", "Trainer Fritz": "fritz", Fritz: "fritz" };
