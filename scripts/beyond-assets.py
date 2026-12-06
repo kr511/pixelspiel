@@ -2,7 +2,8 @@
 
 Quelle: das private Repo kr511/beyond (Ordner public/beyond/). Die Orte und Figuren sind dort
 mit der ChatGPT-Bildgenerierung entstanden (siehe docs/beyond/ASSETS.md). Die Referenzbilder aus
-figuren/ werden NICHT übernommen.
+figuren/ werden NICHT übernommen. Lumi und der erstarrte Fuchs (char-lumi.png, char-fox.png) kamen
+am 06.12.2026 dazu, ebenfalls mit ChatGPT erzeugt, mit Yukis Bild als Stilvorlage.
 
     python scripts/beyond-assets.py ../spiel
 
@@ -18,7 +19,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOMS = ["auralis-island", "auralis-workshop", "auralis-bridge", "veyra-village", "veyra-market", "elyndra-forest", "elyndra-temple", "elyndra-portal"]
-FIGURES = ["yuki", "elara", "brumo", "piko", "chronist"]
+FIGURES = ["yuki", "elara", "brumo", "piko", "chronist", "lumi", "fox"]
 
 
 def main():

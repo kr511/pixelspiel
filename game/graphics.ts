@@ -178,15 +178,14 @@ export const BODY_HEIGHT_CM: Partial<Record<string, number>> = { felice: 155, el
 /**
  * Single painted figures of „Jenseits der Zeit“ (public/beyond/figures/, cut to their outline by scripts/beyond-assets.py).
  * They have no walk cycle; moving ones bob in CSS and are mirrored when they walk right. `portrait` is the face for dialogues.
- * Lumi, Henrik and the frozen foxes reuse a figure; how they look different is CSS (glow, frost, no shadow face).
+ * Henrik reuses the Chronist figure. The frozen foxes share one painted (already frosted) fox; their state is CSS (frost, glow).
  */
 export type SoloFigure = { sheet: string; size: readonly [number, number]; heightCm: number; portrait: SpriteRect };
-const yukiFigure = { sheet: "/beyond/figures/yuki.webp", size: [406, 520] as const, portrait: [96, 8, 248, 248] as const };
 const chronistFigure = { sheet: "/beyond/figures/chronist.webp", size: [278, 520] as const, portrait: [64, 0, 150, 150] as const };
 export const SOLO_FIGURES: Record<string, SoloFigure> = {
-  yuki: { ...yukiFigure, heightCm: 62 },
-  fox: { ...yukiFigure, heightCm: 54 },
-  lumi: { ...yukiFigure, heightCm: 118 },
+  yuki: { sheet: "/beyond/figures/yuki.webp", size: [406, 520], heightCm: 62, portrait: [96, 8, 248, 248] },
+  fox: { sheet: "/beyond/figures/fox.webp", size: [398, 520], heightCm: 54, portrait: [150, 45, 215, 215] },
+  lumi: { sheet: "/beyond/figures/lumi.webp", size: [344, 520], heightCm: 118, portrait: [125, 4, 170, 170] },
   elara: { sheet: "/beyond/figures/elara.webp", size: [194, 520], heightCm: 158, portrait: [30, 2, 136, 136] },
   brumo: { sheet: "/beyond/figures/brumo.webp", size: [363, 520], heightCm: 255, portrait: [78, 14, 196, 196] },
   piko: { sheet: "/beyond/figures/piko.webp", size: [348, 520], heightCm: 96, portrait: [64, 88, 200, 200] },

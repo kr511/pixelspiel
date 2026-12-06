@@ -75,7 +75,7 @@
 .adv-pedestal { width:6%; }
 .adv-entity .entity-name { display:block; opacity:0; transition:opacity .2s; }
 .adv-entity.nearby-entity .entity-name,.adv-entity.quest-entity .entity-name { opacity:1; }
-.world-entity.adv-look-frozen svg { filter:saturate(.25) brightness(1.15) hue-rotate(170deg) drop-shadow(0 0 3px #d6f0ff); }
+.world-entity.adv-look-frozen svg { filter:saturate(.55) brightness(1.08) drop-shadow(0 0 3px #d6f0ff); }
 .world-entity.adv-look-frozen::after { content:"❄"; position:absolute; top:-6%; right:-12%; color:#e9f7ff; font-size:12px; text-shadow:0 0 4px #7fb6d8; }
 .world-entity.adv-look-ghost svg { opacity:.7; filter:hue-rotate(220deg) saturate(.6) drop-shadow(0 0 6px #c9b6ff); }
 .adv-locked-exit>span { background:#3a3050!important; color:#c9b6ff!important; border-color:#8c7fb4!important; }
