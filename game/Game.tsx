@@ -25,6 +25,7 @@ import { readProgress } from "./memories/progress";
 import { isSchoolDay, schoolOver, GRADUATION_DAY } from "./school-calendar";
 import { BEDTIME, canSleep, memoryPendingToday, originalTime, routinePlace, sceneMark, TIMELINE_KEY, STORY_END, STORY_START, STORY_EVENTS, STORY_CHAPTERS, INTRO_FLAG, storySeason, advanceTimelineClock, beginEvent, canTrigger, completeEvent, daysBetween, emptyEvent, storyDayNumber, eventById, eventStatus, historicalDate, initialTimeline, jumpToNext, nextEvent, nextStepInfo, parseTimeline, sleepToStoryDay, storyHint, storyTrigger, waitingMinutes, type EventProgress, type StoryEvent, type StorySession, type TimelineSave } from "./timeline";
 import { IntroCinematic } from "./IntroCinematic";
+import { Film } from "./adventure/Film";
 import { CalendarFlip } from "./CalendarFlip";
 import { InventoryContent, InventoryPanel } from "./InventoryPanel";
 import { PauseMenu } from "./PauseMenu";
@@ -137,7 +138,7 @@ export function Game() {
   const {
     engine: advEngine, engineRef: advEngineRef, selectStory, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
-    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch,
+    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, advFilm, setAdvFilm, finishFilm, glitch,
     persistAdventure, advTravel, runAdventure, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
   } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, BEYOND);
@@ -241,7 +242,7 @@ export function Game() {
   const memoryError = useMemories(s => s.storageError);
   const transitioning = phase === "entering" || phase === "leaving";
   const inWorld = phase === "room";
-  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter);
+  const advOverlay = Boolean(advScript || advPuzzle || advJournal || advBag || advHint || advCutscene || advLetter || advFilm);
   const overlay = intro || Boolean(busRide) || Boolean(calendarFlip) || inventoryOpen || saveOpen || creditsOpen || advOverlay;
   const active = started && !paused && !needsLandscape && inWorld && !journal && !dialogue && !phone && !photoMoment && !cinema && !finale && !overlay;
   const chapter = CHAPTERS.find(c => c.id === save.chapter);
@@ -913,7 +914,7 @@ export function Game() {
   function applyAdventureItem(item: string) { setAdvBag(false); runAdventure(advUseItem(advRef.current, item, advNearby?.id)); }
   const chroniclePlayer = useRef<Point | null>(null);
   function resetTransient() {
-    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvReward(null); setAdvFx(null);
+    setDialogue(null); setAdvScript(null); setAdvPuzzle(null); setAdvJournal(null); setAdvBag(false); setAdvHint(false); setAdvCutscene(null); setAdvLetter(null); setAdvFilm(null); setAdvReward(null); setAdvFx(null);
     setJournal(false); setPhone(false); setInventoryOpen(false); changeRest(null); setCinema(null); setFollowingElias(false); setVisitingElias(null); setStoryToast(null); setNotices([]);
     if (replayRef.current) { replayRef.current = null; setReplay(null); }
     companionRef.current = null; setCompanion(null);
@@ -935,7 +936,10 @@ export function Game() {
     position(current.position ?? SPAWNS[current.place]); setDirection("front");
     setStarted(true);
     // Until the opening has happened (intro and the letter blowing in), starting or continuing plays it again.
-    if (!story.introDone(current)) setAdvScript({ lines: story.story.intro, index: 0, after: story.story.introAfter });
+    if (!story.introDone(current)) {
+      const opening = { lines: story.story.intro, index: 0, after: story.story.introAfter };
+      if (story.story.introFilm && story.story.films?.[story.story.introFilm]) setAdvFilm({ id: story.story.introFilm, script: opening }); else setAdvScript(opening);
+    }
     else if (!current.completedAt) { const goal = story.objective(current); setAdvScript({ lines: [advNarrate(`Willkommen zurück! ${story.chapterDef(current).subtitle}${current.playSeconds >= 60 ? ` · bisher ${formatPlayTime(current.playSeconds)} gespielt` : ""}.`), advFelice(`Wo war ich? Ach ja: ${goal.text}`, "thoughtful")], index: 0 }); }
   }
   // The start menu: every story with its own save. The running one is read live, the others from their slots.
@@ -1168,6 +1172,7 @@ export function Game() {
     {adventure && advBag && <AdventureBag save={adv} nearby={advNearby ? { id: advNearby.id, name: advNearby.name } : null} onClose={() => { setAdvBag(false); clearMovement(); }} onUse={applyAdventureItem} onCombine={combineAdventureItems}/>}
     {adventure && advHint && <HintPanel save={adv} place={save.place} onHint={id => persistAdventure(revealHint(advRef.current, id))} onSkip={skipAdventurePuzzle} onOpen={id => { setAdvHint(false); persistAdventure(openPuzzleRecord(advRef.current, id)); setAdvPuzzle(id); }} onClose={() => { setAdvHint(false); clearMovement(); }}/>}
     {adventure && advLetter && advEngine.story.letters?.[advLetter] && <LetterReader key={advLetter} letter={advEngine.story.letters[advLetter]} reduced={adv.settings.effects === "reduced"} onDone={finishLetter}/>}
+    {adventure && advFilm && advEngine.story.films?.[advFilm.id] && <Film key={advFilm.id} film={advEngine.story.films[advFilm.id]} paused={paused || needsLandscape} reduced={adv.settings.effects === "reduced"} onDone={finishFilm}/>}
     {adventure && advCutscene === "credits" && <AdventureCredits playSeconds={adv.playSeconds} ending={advEngine.endingOf(adv)} words={spokenWords(adv)} reduced={adv.settings.effects === "reduced"} onDone={finishAdventureCredits}/>}
     {adventure && advReward && started && <RewardBurst key={`reward-${advReward.key}`} title={advReward.title} symbol={advReward.symbol} main={advReward.main} fragment={advReward.fragment} reduced={adv.settings.effects === "reduced"}/>}
     {adventure && advFx && started && <div key={`fx-${advFx.key}`} className={`adv-fx-center adv-fx-${advFx.name}`} aria-hidden="true"><FxSprite name={advFx.name} scale={3} reduced={adv.settings.effects === "reduced"}/></div>}

@@ -12,6 +12,7 @@ import {
   addEvidence, addFlag, addFragment, applyReward, consumeItem, everHad, giveItem, hasEvidence, hasFlag, hasItem, line, markSolved, narrate, saidFlag, solved,
   type AdventureSave, type After, type Line, type Outcome,
 } from "../adventure/core.ts";
+import { BEYOND_FILMS } from "./films.ts";
 import type { AdventureStory, Ambience, ChapterDef, ConclusionDef, EvidenceDef, ExitGate, FragmentDef, Hotspot, LetterDef, MainPuzzle, PuzzleDef, SideQuest, StoryEnding, Task, WordDef } from "../adventure/story-def.ts";
 
 /* ------------------------------------------------------------- Sprecher */
@@ -506,7 +507,7 @@ function yukiTalk(save: AdventureSave): Outcome {
       elara("Die Risse nehmen sich, was sie kriegen. Halt gut fest, was dir wichtig ist, Kind.", "thoughtful"));
   }
   // Decision 3/3: after the truth in the archive. Then up the stairs into the celebrating town.
-  if (hasFlag(save, "k3-truth") && !decided(save, 2)) return go(save, { travel: "veyra" },
+  if (hasFlag(save, "k3-truth") && !decided(save, 2)) return go(save, { film: "lichter", travel: "veyra" },
     yuki("Felice. Geh nach Hause. Du hast gehört, was er gesagt hat. Ein Buch mit deinem Namen. Ich will nicht, dass du vergessen wirst. Nicht wegen mir.", "sad", { choices: [
       said("w-stay", [yuki("Du bist so stur.", "sad"), felice("Von wem hab ich das wohl.", "happy")]),
       said("w-way", [yuki("Und wenn es keinen gibt?", "sad"), felice("Dann suchen wir länger.", "neutral")]),
@@ -638,7 +639,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     } }),
   H({ id: "j-mirror", place: "bedroom", x: .63, y: .41, display: { x: .63, y: .13 }, name: "Das Portal im Spiegel", kind: "item", art: "adv:portal", visible: save => decided(save, 0) && (!hasFlag(save, "k1-done") || !hasFlag(save, "arrived-auralis")),
     look: () => "glow",
-    interact: save => go(addFlag(save, "k1-done"), { travel: "auralis", glitch: true },
+    interact: save => go(addFlag(save, "k1-done"), { film: "spiegel", travel: "auralis", glitch: true },
       yuki("Bereit?"),
       felice("Nein. Überhaupt nicht.", "surprised", { choices: [said("w-go", [yuki("Das ist die richtige Antwort. Bleib dicht bei mir.", "happy")]), said("w-paw", [yuki("Pfote. Eindeutig Pfote. … Okay. Ich halt dich fest.", "love")])] }),
       narrate("Du trittst in den Spiegel. Er ist kühl wie Wasser – und dann fällst du.")) }),
@@ -719,14 +720,13 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     accepts: { sanduhr: save => say(giveItem(save, "splitter-warten"), narrate("Der Sand fließt zurück. Die Laterne brennt wieder – und darunter liegt ein Splitter."), narrate("Darin: Brumo allein auf der Brücke, Schnee auf den Schultern. Jahr um Jahr.")) } }),
   H({ id: "j-elara-bridge", place: "auralis-bridge", x: .28, y: .50, name: "Elara", kind: "person", art: "elara", visible: save => inChapter(save, "auralis") && hasFlag(save, "brumo-awake"),
     interact(save) {
-      if (!hasFlag(save, "reunion")) return say(addFlag(save, "reunion"),
+      if (!hasFlag(save, "reunion")) return go(addFlag(save, "reunion"), { film: "wiedersehen" },
         narrate("Elara ist mitgekommen. Sie bleibt stehen. Brumo sieht sie an – und erkennt sie nicht. Eine alte Frau."),
         elara("Brumo. Du hast immer gesagt, ich trage die Zeit im Haar.", "sad"),
         narrate("Pause. Brumos Hand senkt sich, ganz langsam, bis sie vor Elara liegt. Wie früher."),
         brumo("… Du bist … zurückgekommen.", "love"), elara("Ich habe nie aufgehört, zurückzukommen. Ich war nur sehr, sehr langsam.", "love"),
         narrate("Du siehst Yuki an. Yuki sieht weg."),
-        elara("Ich war siebzehn. Auf meiner Seite der Brücke lief die Zeit schneller. Für ihn vergingen Tage, für mich ein ganzes Leben.", "sad"),
-        brumo("Die Steine … ich kann sie holen. Aber nur … in der richtigen Reihenfolge."));
+        elara("Ich war siebzehn. Auf meiner Seite der Brücke lief die Zeit schneller. Für ihn vergingen Tage, für mich ein ganzes Leben.", "sad"));
       if (hasFlag(save, "k2-night")) return say(save, elara("Brumo trägt euch, wenn ihr bereit seid. Er hat sehr lange geübt, geduldig zu sein.", "love"));
       return say(save, elara(hasFlag(save, "bridge-built") ? "Bleibt heute Nacht auf der Brücke. Von hier sieht man das Sternbild des Fuchses." : "Die Worte auf den Steinen – ich habe sie als Mädchen in den Pfeiler geritzt.", "thoughtful"));
     } }),
@@ -960,14 +960,12 @@ function arrive(moved: AdventureSave, place: Place): Outcome {
     narrate("Zwischen den Wurzeln: Zeitfüchse, mitten in der Bewegung erstarrt."),
     yuki("Das … das ist der Baum, unter dem wir gewohnt haben.", "sad"),
     piko("Piko geht vor zum Tempel. Piko kennt eine Abkürzung. Piko kennt immer eine Abkürzung.", "thoughtful"));
-  if (place === "elyndra-temple" && hasFlag(next, "gate-open")) first("arrived-temple",
-    narrate("Eine runde Halle, der Boden ein riesiges steinernes Zifferblatt. In der Mitte schwebt der Zeitanker: ein Kristall, groß wie ein Haus, mit einem schwarzen Sprung quer hindurch."),
-    narrate("Davor, im Licht erstarrt, eine große Füchsin mit Rautenzeichen auf der Stirn. Lumi."),
-    narrate("Yuki läuft zu ihr. Bleibt kurz vor ihr stehen. Drückt die Stirn an ihre."),
-    yuki("Ich bin wieder da, Mama. Ich bin nicht mehr weggelaufen.", "love"),
-    narrate("Der Chronist tritt aus dem Schatten. Ohne Maske. Ein alter Mann mit sehr jungen Augen."),
-    henrik("Henrik. So hieß ich, bevor ich aufgeschrieben habe statt zu leben."),
-    narrate("Hinter ihm erscheinen – durch kleine Risse – Elara und Brumo. Piko ist auch schon da. Alle sind da."));
+  // Der Tempel: Lumi, der Anker und Henrik ohne Maske erzählt die Szene „lumi“ (films.ts).
+  let film: string | undefined;
+  if (place === "elyndra-temple" && hasFlag(next, "gate-open") && !hasFlag(next, "arrived-temple")) {
+    first("arrived-temple", narrate("Das Tor schwingt hinter euch zu. Drinnen ist es ganz still."), yuki("Felice … Ich glaube, sie ist hier.", "sad"));
+    film = "lumi";
+  }
   if (place === "elyndra-portal" && endingChosen(next)) first("arrived-portal",
     ...(hasFlag(next, "ending-b")
       ? [henrik("Ist das Fenster in deinem Zimmer noch offen?", "love"), felice("Immer.", "love")]
@@ -976,7 +974,7 @@ function arrive(moved: AdventureSave, place: Place): Outcome {
     ...(hasFlag(next, "ending-b")
       ? [narrate("Dein Zimmer, Morgen. Der Wecker zeigt 07:30 – die Zeit läuft wieder ganz normal. Der Spiegel schimmert ganz leicht, wie ein Fenster, das nur angelehnt ist."), narrate("Auf dem Bett, eingerollt in deine Decke, schläft ein kleiner, dunkelblauer Fuchs mit einem goldenen Glöckchen. Daneben eine leere Kekspackung.")]
       : [narrate("Dein Zimmer. Der Wecker springt von 02:17 auf 02:18. Es regnet nicht mehr."), narrate("Auf dem Teppich liegt ein Pflaster mit kleinen Füchsen drauf. Draußen vor dem Fenster ist es sehr still.")]));
-  return { save: next, lines };
+  return { save: next, lines, ...(film ? { after: { film } } : {}) };
 }
 
 function exitGate(save: AdventureSave, from: Place, to: Place): ExitGate {
@@ -1010,7 +1008,7 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
   if (name !== "ending" || endingChosen(save)) return { save, lines: [] };
   const shared = spoke(save, "w-share") && trust(save) === 3;
   if (shared) return {
-    save: addFlag(save, "ending-b"), ok: true, after: { travel: "elyndra-portal", glitch: true },
+    save: addFlag(save, "ending-b"), ok: true, after: { film: "ende-b", travel: "elyndra-portal", glitch: true },
     lines: [
       felice("Du musst das nicht allein tragen. Wir alle haben Erinnerungen.", "love"),
       yuki("Aber dann verlierst du sie!", "surprised"),
@@ -1027,7 +1025,7 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
     ],
   };
   return {
-    save: addFlag(save, "ending-a"), ok: true, after: { travel: "elyndra-portal", glitch: true },
+    save: addFlag(save, "ending-a"), ok: true, after: { film: "ende-a", travel: "elyndra-portal", glitch: true },
     lines: [
       felice("Yuki – warte!", "sad"),
       yuki("Weißt du noch? Pfote. Eindeutig Pfote.", "love"),
@@ -1068,13 +1066,15 @@ export const JENSEITS_DER_ZEIT: AdventureStory = {
   epilogue: "epilog",
   chapterOf: beyondChapter,
   intro: [
-    narrate("02:17 Uhr. Regen trommelt gegen das Fenster. Dein Zimmer ist dunkel."),
+    narrate("Dein Zimmer ist dunkel. Regen trommelt gegen das Fenster."),
     narrate("Ein Kratzen. Leise. Dann noch einmal."),
     felice("…", "thoughtful"),
     felice("Was war das? Das kam nicht vom Regen."),
     felice("Okay. Kein Grund zur Panik. Erst mal Licht.", "neutral"),
     CONTROLS,
   ],
+  introFilm: "nacht",
+  films: BEYOND_FILMS,
   letters: BEYOND_LETTERS,
   mainQuest: { title: "Bring Yuki nach Hause", text: "Ein verletzter Zeitfuchs ist durch dein Fenster gefallen. Bring ihn durch Auralis und Veyra zurück nach Elyndra – und hol unterwegs drei Zeitfragmente zurück, die die Risse dir genommen haben." },
   fragments: BEYOND_FRAGMENTS,
