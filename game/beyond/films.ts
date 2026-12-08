@@ -118,7 +118,7 @@ const WIEDERSEHEN: FilmDef = {
     { shot: 0, from: 5000, to: 20500, path: [{ x: .28, y: .52 }, { x: .35, y: .47 }], art: "elara", height: .1, look: "ghost" },
     { shot: 0, from: 11500, to: 20500, path: [{ x: .35, y: .43 }, { x: .39, y: .375 }], mark: "spark", height: .018 },
     { shot: 1, from: 19500, to: 36000, path: still(.41, .45), art: "brumo", height: .13 },
-    { shot: 1, from: 19500, to: 31000, path: [{ x: .44, y: .45 }, { x: .56, y: .36 }, { x: .7, y: .24 }], art: "elara", height: .1, look: "ghost", scale: [1, .7] },
+    { shot: 1, from: 19500, to: 31000, path: [{ x: .44, y: .46 }, { x: .53, y: .41 }, { x: .6, y: .37 }], art: "elara", height: .1, look: "ghost", scale: [1, .75] },
     { shot: 2, from: 35000, to: 50500, path: still(.41, .45), art: "brumo", height: .13, look: "frozen" },
     { shot: 3, from: 49500, to: 64000, path: still(.41, .45), art: "brumo", height: .13 },
     { shot: 3, from: 49500, to: 64000, path: [{ x: .3, y: .5 }, { x: .35, y: .47 }], art: "elara", height: .1, direction: "right", flip: true },
