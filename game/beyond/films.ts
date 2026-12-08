@@ -13,6 +13,8 @@
 import type { FilmDef, FilmSprite } from "../adventure/film.ts";
 
 const BEDROOM = "/rooms/felice-bedroom-v10.webp";
+/** Dasselbe Zimmer, Felice liegt eingekuschelt im Bett (mit ChatGPT ins Bild gemalt, Rest unverändert). */
+const ASLEEP = "/rooms/felice-bedroom-asleep.webp";
 const ISLAND = "/beyond/rooms/auralis-island.webp";
 const BRIDGE = "/beyond/rooms/auralis-bridge.webp";
 const VILLAGE = "/beyond/rooms/veyra-village.webp";
@@ -31,19 +33,21 @@ const NACHT: FilmDef = {
   duration: 50000,
   titles: [{ from: 600, to: 5600, small: "Eine Geschichte für Felice", text: "Jenseits der Zeit" }],
   shots: [
-    { image: BEDROOM, from: 5000, to: 34500, grade: "storm", cam: [{ x: .5, y: .5, zoom: 1 }, { x: .38, y: .55, zoom: 1.4 }, { x: .3, y: .6, zoom: 1.9 }, { x: .3, y: .6, zoom: 1.9 }, { x: .35, y: .52, zoom: 1.7 }, { x: .4, y: .42, zoom: 2.1 }], shake: [[17400, 18300]] },
-    { image: BEDROOM, from: 33500, to: 42500, grade: "night", cam: [{ x: .3, y: .47, zoom: 2.6 }, { x: .3, y: .48, zoom: 3 }] },
-    { image: BEDROOM, from: 41500, to: 50000, grade: "night", cam: [{ x: .4, y: .3, zoom: 1.9 }, { x: .45, y: .45, zoom: 1.2 }] },
+    { image: ASLEEP, from: 5000, to: 34500, grade: "storm", cam: [
+      { x: .5, y: .5, zoom: 1 }, { x: .42, y: .4, zoom: 1.3 }, { x: .38, y: .23, zoom: 1.9 }, { x: .37, y: .22, zoom: 2.1 },
+      { x: .28, y: .58, zoom: 1.9 }, { x: .3, y: .6, zoom: 1.9 }, { x: .3, y: .6, zoom: 1.9 }, { x: .33, y: .56, zoom: 1.8 },
+      { x: .35, y: .52, zoom: 1.7 }, { x: .38, y: .46, zoom: 1.9 }, { x: .4, y: .42, zoom: 2.1 }, { x: .4, y: .42, zoom: 2.1 },
+    ], shake: [[17400, 18300]] },
+    { image: ASLEEP, from: 33500, to: 42500, grade: "night", cam: [{ x: .3, y: .47, zoom: 2.6 }, { x: .3, y: .48, zoom: 3 }] },
+    { image: ASLEEP, from: 41500, to: 50000, grade: "night", cam: [{ x: .37, y: .22, zoom: 2 }, { x: .4, y: .3, zoom: 1.6 }, { x: .45, y: .45, zoom: 1.2 }] },
   ],
   sprites: [
     { shot: 0, from: 5000, to: 34500, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
     { shot: 1, from: 33500, to: 42500, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
     { shot: 2, from: 41500, to: 50000, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
-    { shot: 0, from: 5000, to: 34500, path: still(.385, .36), art: "felice", pose: "lying", height: .2 },
     { shot: 0, from: 15800, to: 17600, path: [{ x: .225, y: .5 }, { x: .232, y: .6 }, { x: .238, y: .69 }], mark: "orb", height: .035, fade: 200 },
     ...PAWS,
     { shot: 0, from: 27500, to: 34500, path: still(.43, .395), mark: "eyes", height: .022 },
-    { shot: 2, from: 41500, to: 50000, path: still(.385, .36), art: "felice", pose: "lying", height: .2 },
   ],
   effects: [
     { kind: "lightning", from: 9000, to: 10400 },

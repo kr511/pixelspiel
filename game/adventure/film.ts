@@ -92,3 +92,12 @@ export function filmProblems(id: string, film: FilmDef): string[] {
   for (const sound of film.sounds ?? []) if (sound.at < 0 || sound.at > film.duration) say("Ton außerhalb des Films");
   return problems;
 }
+
+/** Brightness of one lightning stroke over its window (0 → 1): a strike, a flicker, a second weaker strike, a fade. */
+const STROKE = [[0, 0], [.04, 1], [.09, .2], [.13, .9], [.2, .08], [.3, .65], [.38, .18], [.5, .3], [1, 0]] as const;
+export function strokeAt(local: number) {
+  if (local <= 0 || local >= 1) return 0;
+  const next = STROKE.findIndex(([at]) => at >= local);
+  const [a, va] = STROKE[next - 1], [b, vb] = STROKE[next];
+  return va + (vb - va) * (local - a) / (b - a);
+}

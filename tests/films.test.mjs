@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { filmProblems, cameraAt, within } from "../game/adventure/film.ts";
+import { filmProblems, cameraAt, strokeAt, within } from "../game/adventure/film.ts";
 import { BEYOND_FILMS } from "../game/beyond/films.ts";
 import { JENSEITS_DER_ZEIT } from "../game/beyond/content.ts";
 import { SOLO_FIGURES, CHARACTER_GRAPHICS } from "../game/graphics.ts";
@@ -37,4 +37,12 @@ test("Filme: Kamera und Überblendung rechnen richtig", () => {
   assert.equal(cameraAt(shot, 2000).zoom, 2);
   assert.equal(within(2000, 1000, 3000, 500), 1);
   assert.equal(within(900, 1000, 3000, 500), 0);
+});
+
+test("Filme: ein Blitz zuckt zweimal und klingt ab", () => {
+  assert.equal(strokeAt(0), 0);
+  assert.equal(strokeAt(1), 0);
+  assert.equal(strokeAt(.04), 1);
+  assert.ok(strokeAt(.09) < .3 && strokeAt(.13) > .8, "Flackern nach dem ersten Schlag");
+  assert.ok(strokeAt(.9) < .1);
 });

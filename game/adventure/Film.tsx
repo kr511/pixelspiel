@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import { assetUrl } from "../assets";
 import { worldAudio } from "../audio";
 import { CharacterArt } from "../WorldArt";
-import { along, cameraAt, shotOpacity, span, within, type FilmDef, type FilmSprite } from "./film";
+import { along, cameraAt, shotOpacity, span, strokeAt, within, type FilmDef, type FilmSprite } from "./film";
 import "./film.css";
 
 const FIGURE_BOX = 100 / 140; // CharacterArt draws into a 100 × 140 box, feet on the bottom edge.
@@ -26,8 +26,23 @@ function Sprite({ sprite, t, reduced }: { sprite: FilmSprite; t: number; reduced
     opacity, transform: `translate(-50%, ${figure ? "-100%" : "-50%"}) scale(${sprite.flip ? -scale : scale}, ${scale})`,
   };
   return <div className={`adv-film-sprite${figure ? " is-figure" : ` mark-${sprite.mark}`}${sprite.look ? ` look-${sprite.look}` : ""}${reduced ? " is-reduced" : ""}`} style={style}>
-    {figure ? <CharacterArt id={sprite.art!} pose={sprite.pose} direction={sprite.direction}/> : sprite.mark === "eyes" || sprite.mark === "rain" ? <><i/><i/></> : <i/>}
+    {figure ? <CharacterArt id={sprite.art!} pose={sprite.pose} direction={sprite.direction}/> : sprite.mark === "rain" ? <Window/> : sprite.mark === "eyes" ? <><i/><i/></> : <i/>}
   </div>;
+}
+
+// A rainy window pane: glass with streaks and running drops, a cross frame and a reflection. During a
+// lightning stroke (--flash on the film) the glass lights up, the bolt shows behind it and a cold beam
+// falls from the window into the room, with the frame's shadow in it.
+const DROPS = [[18, 0, 3.1], [62, 1.2, 4.3], [35, 2.1, 3.7], [80, .4, 5.2], [48, 3.3, 4.8], [25, 4.1, 3.4], [70, 2.7, 4.1]] as const;
+function Window() {
+  return <>
+    <em className="window-spill"/>
+    <span className="window-pane">
+      <svg className="window-bolt" viewBox="0 0 20 100" preserveAspectRatio="none"><path d="M13 -2 L8 24 L14 27 L6 55 L12 58 L4 102 M8 24 L3 38 M12 58 L17 74"/></svg>
+      <i/><i/>
+      {DROPS.map(([x, delay, duration], index) => <b key={index} style={{ left: `${x}%`, animationDelay: `${-delay}s`, animationDuration: `${duration}s` }}/>)}
+    </span>
+  </>;
 }
 
 export function Film({ film, paused, reduced, onDone }: { film: FilmDef; paused: boolean; reduced: boolean; onDone: () => void }) {
@@ -74,21 +89,18 @@ export function Film({ film, paused, reduced, onDone }: { film: FilmDef; paused:
 
   const effect = (kind: string) => Math.max(0, ...(film.effects ?? []).filter(entry => entry.kind === kind).map(entry => within(t, entry.from, entry.to, entry.fade ?? 600) * (entry.strength ?? 1)));
   const lightning = reduced ? 0 : (film.effects ?? []).filter(entry => entry.kind === "lightning").reduce((sum, entry) => {
-    if (t < entry.from || t > entry.to) return sum;
-    const local = (t - entry.from) / Math.max(1, entry.to - entry.from);
-    // Two strokes: a bright one, a short dark gap, a second weaker one.
-    return Math.max(sum, (local < .12 ? local / .12 : local < .2 ? 1 - (local - .12) / .08 * .85 : local < .3 ? .15 + (local - .2) / .1 * .5 : .65 * (1 - (local - .3) / .7)) * (entry.strength ?? 1));
+    return Math.max(sum, strokeAt((t - entry.from) / Math.max(1, entry.to - entry.from)) * (entry.strength ?? 1));
   }, 0);
   const curtain = Math.max(1 - span(t, 0, 700), span(t, film.duration - 900, film.duration));
 
-  return <div className={`adv-film${reduced ? " is-reduced" : ""}`} role="dialog" aria-modal="true" aria-label={film.label} data-testid="adv-film" data-elapsed={Math.round(t)}>
+  return <div className={`adv-film${reduced ? " is-reduced" : ""}`} role="dialog" aria-modal="true" aria-label={film.label} data-testid="adv-film" data-elapsed={Math.round(t)} style={{ "--flash": Math.min(1, lightning) } as CSSProperties}>
     {film.shots.map((shot, index) => {
       const opacity = shotOpacity(shot, t);
       if (opacity <= 0) return null;
       const cam = cameraAt(shot, t);
       const shaking = !reduced && (shot.shake ?? []).some(([from, to]) => t >= from && t <= to);
       const jitter = shaking ? { x: Math.sin(t / 23) * .5, y: Math.cos(t / 31) * .5 } : { x: 0, y: 0 };
-      const style: CSSProperties = { opacity, transform: `scale(${cam.zoom}) translate(${(.5 - cam.x) * 100 + jitter.x}%, ${(.5 - cam.y) * 100 + jitter.y}%)` };
+      const style: CSSProperties = { opacity, filter: lightning > 0 ? `brightness(${1 + lightning * .45}) saturate(${1 - lightning * .3})` : undefined, transform: `scale(${cam.zoom}) translate(${(.5 - cam.x) * 100 + jitter.x}%, ${(.5 - cam.y) * 100 + jitter.y}%)` };
       return <div key={index} className={`adv-film-shot${shot.grade ? ` grade-${shot.grade}` : ""}`} style={style}>
         <img src={assetUrl(shot.image)} alt="" draggable={false}/>
         <div className="adv-film-grade"/>
