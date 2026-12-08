@@ -21,8 +21,8 @@ const TEMPLE = "/beyond/rooms/elyndra-temple.webp";
 const PORTAL = "/beyond/rooms/elyndra-portal.webp";
 
 const still = (x: number, y: number) => [{ x, y }];
-/** Leuchtende Pfotenabdrücke vom Fenster zum Bett, einer nach dem anderen. */
-const PAWS: FilmSprite[] = [[.255, .63], [.285, .585], [.31, .54], [.34, .5], [.37, .46], [.40, .425]].map(([x, y], i) => ({ shot: 0, from: 19500 + i * 900, to: 34000, path: still(x, y), mark: "paw", height: .016, fade: 500 }));
+/** Leuchtende Pfotenabdrücke vom Fenster zum Bett, einer nach dem anderen: unter dem Fenster entlang, am Nachttisch vorbei. */
+const PAWS: FilmSprite[] = [[.26, .645], [.29, .625], [.32, .605], [.35, .575], [.36, .525], [.365, .475], [.385, .43]].map(([x, y], i) => ({ shot: 0, from: 19500 + i * 800, to: 34000, path: still(x, y), mark: "paw", height: .016, fade: 500 }));
 
 /* ------------------------------------------------------------ Anfang */
 
