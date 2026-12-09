@@ -2,14 +2,17 @@
    world. --flash (0 to 1) on an ancestor is the current lightning: the glass lights up, the bolt shows
    and a cold beam falls from the window into the room. */
 .rain-window { position:absolute; overflow:visible; pointer-events:none; }
-.rain-window .window-pane { position:absolute; inset:0; overflow:hidden; background:linear-gradient(170deg,#16244acc,#0b1530d9 55%,#1a2a52cc); box-shadow:inset 0 0 0 .14vmax #2a1a0c,inset .3vmax 0 .5vmax #0008; filter:brightness(calc(1 + var(--flash,0) * .9)) saturate(calc(1 - var(--flash,0) * .3)); }
-.rain-window .window-pane::before { content:""; position:absolute; inset:0; z-index:3; background:linear-gradient(transparent calc(50% - .1vmax),#2a1a0c calc(50% - .1vmax) calc(50% + .1vmax),transparent calc(50% + .1vmax)); }
+/* The glass is not a plain rectangle: the curtain cuts across its top right corner, so the pane is clipped
+   to the painted glass (measured on felice-bedroom-pixel-v12.webp). */
+.rain-window .window-pane { position:absolute; inset:0; overflow:hidden; clip-path:polygon(0 0,28% 0,100% 12.8%,100% 100%,0 100%); background:linear-gradient(170deg,#16244a99,#0b1530b3 55%,#1a2a5299); box-shadow:inset .25vmax 0 .45vmax #0007; filter:brightness(calc(1 + var(--flash,0) * .9)) saturate(calc(1 - var(--flash,0) * .3)); }
+/* The slanted wooden crossbar of the painted window (left 54.8 %, right 61.2 % of the pane height). */
+.rain-window .window-pane::before { content:""; position:absolute; left:-25%; width:150%; top:56.9%; height:2.4%; z-index:3; background:#5a2f14; box-shadow:0 .06vmax 0 #2a1a0c; transform:rotate(25.6deg); }
 .rain-window .window-pane::after { content:""; position:absolute; inset:0; z-index:2; background:linear-gradient(160deg,transparent 30%,#ffffff1f 38%,transparent 46%,transparent 62%,#ffffff12 68%,transparent 74%); }
 .rain-window .window-pane i { position:absolute; border-radius:0; inset:-100% 0 0; background:repeating-linear-gradient(100deg,transparent 0 3px,#cfe3ff88 3px 4px,transparent 4px 9px); animation:adv-rain .6s linear infinite; }
 .rain-window .window-pane i:nth-child(3) { opacity:.5; animation-duration:.9s; background-size:7px 100%; }
 .rain-window .window-pane b { position:absolute; top:-10%; z-index:1; width:.32vmax; height:.42vmax; border-radius:50% 50% 45% 45%; background:radial-gradient(circle at 35% 35%,#fff 0 18%,#bcd6ffcc 30%,#6f8fc866 70%); box-shadow:0 -.9vmax .2vmax -.1vmax #bcd6ff44; animation:film-drop 4s cubic-bezier(.6,0,.9,.7) infinite; }
 .rain-window .window-bolt { position:absolute; inset:0; width:100%; height:100%; opacity:clamp(0,calc((var(--flash,0) - .3) * 2.5),1); fill:none; stroke:#f6f9ff; stroke-width:1.6; stroke-linejoin:bevel; filter:drop-shadow(0 0 .3vmax #cfe0ff) drop-shadow(0 0 .8vmax #9fbfff); vector-effect:non-scaling-stroke; }
-.rain-window .window-spill { position:absolute; left:40%; top:-70%; width:1300%; height:240%; z-index:-1; opacity:var(--flash,0); pointer-events:none;
+.rain-window .window-spill { position:absolute; left:40%; top:-70%; width:1770%; height:255%; z-index:-1; opacity:var(--flash,0); pointer-events:none;
   background:radial-gradient(ellipse 100% 45% at 0% 50%,#dfe9ffaa 0,#a9c4ff55 22%,#8fb0ff22 48%,transparent 72%); }
 @keyframes film-drop { 0% { transform:translateY(0); opacity:0; } 8% { opacity:1; } 30% { transform:translateY(140%); } 42% { transform:translateY(180%); } 70% { transform:translateY(1100%); } 100% { transform:translateY(2600%); opacity:.6; } }
 .rain-window .window-spill, .rain-window .window-pane { will-change:opacity,filter; }

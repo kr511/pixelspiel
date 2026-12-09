@@ -8,7 +8,7 @@ import { strokeAt } from "./film";
 import { RainWindow } from "./RainWindow";
 
 /** The glass of the painted window in Felice's bedroom (image fractions). */
-export const BEDROOM_PANE = { x: .218, y: .555, width: .027, height: .16 } as const;
+export const BEDROOM_PANE = { x: .2193, y: .5582, width: .0199, height: .1499 } as const;
 /** How long one stroke flickers (ms). */
 const STROKE_MS = 1300;
 
