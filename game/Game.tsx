@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { GameUI } from "./GameUI";
 import { usePreload } from "./preload";
@@ -142,6 +142,11 @@ export function Game() {
     persistAdventure, advTravel, runAdventure, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
   } = useAdventure({ playerRef, restRef, setPlayer, setWalking, clearMovement }, BEYOND);
+  // Stable handlers, so the memoized HUD does not render again on every walking frame.
+  const openAdvQuests = useCallback(() => { clearMovement(); setAdvJournal("quests"); }, [setAdvJournal]);
+  const openAdvCase = useCallback(() => { clearMovement(); setAdvJournal("case"); }, [setAdvJournal]);
+  const openAdvBag = useCallback(() => { clearMovement(); setAdvBag(true); }, [setAdvBag]);
+  const openAdvHint = useCallback(() => { clearMovement(); setAdvHint(true); }, [setAdvHint]);
   // The rules of the running story. Choosing another story in the start menu swaps the engine;
   // callbacks that live outside React (animation frames) read advEngineRef instead.
   const {
@@ -1044,7 +1049,7 @@ export function Game() {
     <link rel="preload" as="image" href={assetUrl("/characters/neighbors-poses-v065.webp")}/>
     {Object.keys(WALK_ATLASES).flatMap(sheet => [sheet, ...PUPIL_VARIANTS.map(variant => variantSheet(sheet, variant))]).map(sheet => <link key={sheet} rel="preload" as="image" href={assetUrl(sheet)}/>)}
     <div className={`pixel-viewport world-viewport ${save.place === "bedroom" ? "bedroom-viewport" : ""}`} hidden={!inWorld && phase !== "entering"} role="group" aria-label={PLACES[save.place].name}>
-      <div key={save.place} className="world-scene world-camera" style={{ "--camera-x": `${camera.x*100}%`, "--camera-y": `${camera.y*100}%`, "--world-zoom": camera.zoom } as CSSProperties}>
+      <div key={save.place} className="world-scene world-camera" style={{ transform: `translate(${camera.x*100}%,${camera.y*100}%) scale(${camera.zoom})`, "--world-zoom": camera.zoom } as CSSProperties}>
         {event?.scene === "encounter" ? <RadegastPasture/> : <WorldBackdrop place={save.place} season={sceneSeason}/>}
         {event?.scene === "encounter" && <EncounterElias position={eliasPoint} arriving={eventState?.cursor === 0} cursor={eventState?.cursor ?? 0}/>}
         {event?.scene === "sequence" && <SequenceCast event={event} beat={sequenceBeat} player={player} effect={cinema} place={save.place} conversing={Boolean(dialogue)}/> }
@@ -1100,7 +1105,7 @@ export function Game() {
       { label: "Hauptmenü", onSelect: backToMenu },
     ] : []} pauseCard={adventure} progress={{ chapter: startChapter.number, chapterTitle: startChapter.title, completed: datedCompleted, done: !nextEvent(timeline), resume: timeline.progress["beginning-2025-11-01"]?.completedAt ? `${longDate(day.date)} · ${PLACES[save.place].name}` : null }}/>
     {started && inWorld && !paused && !transitioning && adventure && <>
-      <AdventureHud save={adv} onJournal={() => { clearMovement(); setAdvJournal("quests"); }} onCase={() => { clearMovement(); setAdvJournal("case"); }} onBag={() => { clearMovement(); setAdvBag(true); }} onHint={() => { clearMovement(); setAdvHint(true); }}/>
+      <AdventureHud save={adv} onJournal={openAdvQuests} onCase={openAdvCase} onBag={openAdvBag} onHint={openAdvHint}/>
       <nav className="hud-doors adv-hud-doors" aria-label="Spielmenüs">
         <button className="menu-button" aria-label="Menü öffnen" onClick={() => { clearMovement(); useInput.getState().setPaused(true); }}><PixelIcon name="menu"/><span>Menü</span><kbd>Esc</kbd></button>
       </nav>
@@ -1201,7 +1206,18 @@ function originalNote(eventId: string | undefined, text: string) {
   return time ? `♥ Original · ${time} Uhr` : "✎ nachgestellt";
 }
 
-function WorldEntity({ entity, actor, quest, nearby, look }: { entity: Entity; actor?: Actor; quest: boolean; nearby: boolean; look?: string }) {
+type WorldEntityProps = { entity: Entity; actor?: Actor; quest: boolean; nearby: boolean; look?: string };
+/** Same keys, same values (one level deep): entities and actors are rebuilt every frame, but mostly unchanged. */
+function shallowSame<T extends object>(a: T | undefined, b: T | undefined) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keys = Object.keys(a) as (keyof T)[];
+  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+}
+// Only figures that moved or changed state render again; the others stay as they are while Felice walks.
+const WorldEntity = memo(WorldEntityView, (a: WorldEntityProps, b: WorldEntityProps) =>
+  a.quest === b.quest && a.nearby === b.nearby && a.look === b.look && shallowSame(a.entity, b.entity) && shallowSame(a.actor, b.actor));
+function WorldEntityView({ entity, actor, quest, nearby, look }: WorldEntityProps) {
   const point = entity.display ?? entity;
   const pose = actor?.pose ?? "standing";
   if (entity.art.startsWith("adv:")) return <div className={`world-entity entity-item adv-entity adv-${entity.art.slice(4)} ${quest ? "quest-entity" : ""} ${nearby ? "nearby-entity" : ""}`} data-entity={entity.id} data-look={look} data-x={point.x.toFixed(3)} data-y={point.y.toFixed(3)} style={{ left: `${point.x*100}%`, top: `${point.y*100}%`, zIndex: entity.display ? 110 : Math.round(entity.y*100)+9 }} aria-label={entity.name}>

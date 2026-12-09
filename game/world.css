@@ -1,7 +1,8 @@
 .version-six { --paper:#f4e8d0; --sage:#b6c3a4; --gold:#e9cb8b; }
 .pixel-game.version-six { background:radial-gradient(ellipse at 55% 35%,#3d5047,#1d2e2a 65%,#14231f); }
 .version-six .world-viewport { width:min(calc(100vw - 340px),calc(100dvh - 72px),900px); margin-left:110px; border:3px solid #8b785b; outline:1px solid #d1b98c; isolation:isolate; }
-.world-camera { transform:translate(var(--camera-x),var(--camera-y)) scale(var(--world-zoom)); transform-origin:center;  will-change:transform; }
+/* The camera's transform is set inline (Game.tsx): a custom property changed every frame would restyle the whole world below it. */
+.world-camera { transform-origin:center; will-change:transform; }
 .scene-backdrop,.scene-foreground { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .scene-backdrop { z-index:0; background:#8c9877; }
 .story-pixel-backdrop,.story-pixel-backdrop image { image-rendering:pixelated; }
@@ -12,6 +13,8 @@
 
 .version-six .room-player { width:9.5%; min-width:0; max-width:none; transform:translate(-50%,-100%); filter:drop-shadow(0 2px 2px #2d2b2455); }
 .version-six .world-entity { filter:drop-shadow(0 2px 1px #25352c55); }
+/* Figures that move get their own compositing layer: otherwise every step re-rasters the whole room underneath them. */
+.room-player,.world-entity.actor-walking { will-change:transform; }
 .version-six .entity-item { width:3.4%; }
 .version-six .entity-name { font-size:9px; border-color:#9aaa84; box-shadow:0 2px 5px #15241f44; }
 .version-six .room-player-label { opacity:.85; font-size:8px; bottom:95%; }
