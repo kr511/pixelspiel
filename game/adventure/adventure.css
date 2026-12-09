@@ -335,7 +335,7 @@
 [data-adv-effects="reduced"] .adv-dark { transition:none; }
 .adv-storm { position:absolute; inset:0; z-index:96; pointer-events:none; }
 @keyframes adv-rain { from { transform:translateY(0); } to { transform:translateY(50%); } }
-.adv-storm-flash { position:absolute; inset:0; background:radial-gradient(ellipse at 22% 62%,#e9f2ffdd 0,#b9d2ff88 30%,#b9d2ff2a 70%); mix-blend-mode:screen; }
+.adv-storm-flash { position:absolute; inset:0; background:radial-gradient(ellipse at 23% 63%,#e9f2ff77 0,#b9d2ff40 30%,#b9d2ff12 70%); mix-blend-mode:screen; }
 
 /* Painted figures: one picture each, no sprite frames. Walking is a step rhythm instead: the body sways
    from foot to foot, lifts on each step and settles (squash) when the foot lands. Small figures trot
