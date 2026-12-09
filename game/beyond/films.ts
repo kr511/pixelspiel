@@ -12,9 +12,9 @@
 // Figuren (Brumo) ragen darüber hinaus, kleine (Yuki) sind kleiner.
 import type { FilmDef, FilmSprite } from "../adventure/film.ts";
 
-const BEDROOM = "/rooms/felice-bedroom-v10.webp";
+const BEDROOM = "/rooms/felice-bedroom-pixel-v12.webp";
 /** Dasselbe Zimmer, Felice liegt eingekuschelt im Bett (mit ChatGPT ins Bild gemalt, Rest unverändert). */
-const ASLEEP = "/rooms/felice-bedroom-asleep.webp";
+const ASLEEP = "/rooms/felice-bedroom-asleep-pixel-v12.webp";
 const ISLAND = "/beyond/rooms/auralis-island.webp";
 const BRIDGE = "/beyond/rooms/auralis-bridge.webp";
 const VILLAGE = "/beyond/rooms/veyra-village.webp";

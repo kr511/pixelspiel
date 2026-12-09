@@ -1044,7 +1044,7 @@ export function Game() {
 
   return <AdventureEngineContext.Provider value={advEngine}><main className="game-shell pixel-game version-five version-six version-061 version-065 version-07 version-075 version-08 version-09 version-095 ui-tagebuch" data-name-mode={names.visibility} data-scene={inWorld ? save.place : "shooting"} data-chapter={event?.id ?? save.chapter ?? "free"} data-replay={Boolean(replay)} data-atmosphere-active={active} data-minute={day.minute} data-date={day.date} data-day={storyDayNumber(day.date)} data-season={sceneSeason} data-mode={mode} data-adv-chapter={adventure ? advGoal.chapter : undefined} data-adv-text={adventure ? adv.settings.textSize : undefined} data-adv-effects={adventure ? adv.settings.effects : undefined}>
     <div className="scene-ambience" aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(sceneBackground(save.place, sceneSeason))})` }}/>
-    <link rel="preload" as="image" href={assetUrl("/rooms/felice-bedroom-v10.webp")}/>
+    <link rel="preload" as="image" href={assetUrl("/rooms/felice-bedroom-pixel-v12.webp")}/>
     <link rel="preload" as="image" href={assetUrl("/characters/rest-poses-v065.webp")}/>
     <link rel="preload" as="image" href={assetUrl("/characters/neighbors-poses-v065.webp")}/>
     {Object.keys(WALK_ATLASES).flatMap(sheet => [sheet, ...PUPIL_VARIANTS.map(variant => variantSheet(sheet, variant))]).map(sheet => <link key={sheet} rel="preload" as="image" href={assetUrl(sheet)}/>)}

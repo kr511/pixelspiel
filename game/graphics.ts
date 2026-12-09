@@ -36,7 +36,7 @@ export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
   parliament: { background: "/rooms/trip-parliament-v11.webp", nightLights: { lamps: [{ x: .3, y: .55 }, { x: .95, y: .29 }], windows: [] }, outdoors: true, light: "#e3ecf0", foreground: [] },
   europapark: { background: "/rooms/trip-europapark-v11.webp", nightLights: { lamps: [{ x: .4, y: .51 }, { x: .72, y: .51 }], windows: [] }, outdoors: true, light: "#f1ead0", foreground: [] },
   eliasroom: { background: "/rooms/story-eliasroom-pixel-v10.webp", fallback: "/rooms/story-eliasroom-v09.svg", outdoors: false, light: "#f4c989", foreground: [] },
-  bedroom: { background: "/rooms/felice-bedroom-v10.webp", outdoors: false, light: "#ffbd65", foreground: [rect(24.5,10,52.5,42),rect(52.5,10,74.5,30),rect(24.5,43,35.5,57),rect(69,31,79,57),rect(45.5,79,78,91,91)] },
+  bedroom: { background: "/rooms/felice-bedroom-pixel-v12.webp", outdoors: false, light: "#ffbd65", foreground: [rect(24.5,10,52.5,42),rect(52.5,10,74.5,30),rect(24.5,43,35.5,57),rect(69,31,79,57),rect(45.5,79,78,91,91)] },
   home: { background: "/rooms/home-v06.webp", winter: "/rooms/home-winter-v06.webp", outdoors: false, light: "#ffd49a", foreground: [rect(46,23.5,73,48),{ clip: "polygon(12% 17%,40% 17%,40% 30%,24.7% 30%,24.7% 43%,12% 43%)", depth:43 },rect(84,12,96,46)] },
   kitchen: { background: "/rooms/kitchen-v065.webp", outdoors: false, light: "#ffd49a", foreground: [rect(8.7,9,91.4,28.4),rect(57.6,36,85.4,51.5),rect(61,51.5,70,58.5),rect(74,51.5,82,58.5)] },
   garden: { background: "/rooms/garden-v06.webp", winter: "/rooms/garden-winter-v06.webp", seasons: {

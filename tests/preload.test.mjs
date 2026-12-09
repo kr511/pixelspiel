@@ -7,7 +7,7 @@ const onDisk = (source) => existsSync(new URL(`../public${source}`, import.meta.
 
 test('Der Startplan lädt zuerst die erste Szene und die Hauptfiguren', () => {
   const { critical } = preloadPlan('bedroom', 'Herbst');
-  assert.ok(critical.includes('/rooms/felice-bedroom-v10.webp'));
+  assert.ok(critical.includes('/rooms/felice-bedroom-pixel-v12.webp'));
   assert.ok(critical.includes('/characters/felice-walk-v1.webp'));
   assert.ok(critical.includes('/characters/elias-walk-v06-fixed.webp'));
   assert.ok(critical.length < 12);
