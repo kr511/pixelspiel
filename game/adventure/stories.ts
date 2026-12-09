@@ -44,7 +44,8 @@ const MENU: Record<string, MenuText> = {
   },
 };
 
-const savedLabel = (iso: string | null) => iso ? ` · gespeichert ${new Date(iso).toLocaleDateString("de-DE")} ${new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` : "";
+const SAVED_DATE = new Intl.DateTimeFormat("de-DE"), SAVED_TIME = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+const savedLabel = (iso: string | null) => iso ? ` · gespeichert ${SAVED_DATE.format(new Date(iso))} ${SAVED_TIME.format(new Date(iso))}` : "";
 /** A save counts as begun once anything happened in it. */
 export const storyBegun = (save: AdventureSave) => !save.completedAt && (save.flags.length > 0 || save.evidence.length > 0);
 

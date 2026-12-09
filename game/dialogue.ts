@@ -40,8 +40,9 @@ export function dialogueEmotion(text: string, explicit?: Emotion): Emotion {
 }
 
 /** Split by visible characters, keeping combined emoji and accents intact. */
+let graphemes: Intl.Segmenter | null = null;
 export function dialogueCharacters(text: string): string[] {
-  if (typeof Intl.Segmenter === "function") return Array.from(new Intl.Segmenter("de", { granularity: "grapheme" }).segment(text), entry => entry.segment);
+  if (typeof Intl.Segmenter === "function") return Array.from((graphemes ??= new Intl.Segmenter("de", { granularity: "grapheme" })).segment(text), entry => entry.segment);
   return Array.from(text);
 }
 

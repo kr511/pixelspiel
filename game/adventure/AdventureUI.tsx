@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatPlayTime, type AdventureSave, type AdventureSettings } from "./core";
 import type { StoryEnding } from "./story-def";
 import { FxSprite } from "./fx";
@@ -12,11 +12,14 @@ import { CharacterArt } from "../WorldArt";
 /** Shown wherever saving is explained: saves live only in this browser. */
 export const LOCAL_SAVE_NOTE = "Spielstände werden nur lokal in diesem Browser auf diesem Gerät gespeichert. Wenn du Browserdaten, Cookies oder Websitedaten löschst (oder in einem privaten Fenster spielst), kann der Spielstand verloren gehen.";
 export type SaveInfo = { savedAt: string | null; error: string | null; message?: string | null };
-export const savedTime = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : null;
+// One formatter for all save times: toLocaleTimeString builds a new one per call, and the HUD asks every frame.
+const TIME = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+export const savedTime = (iso: string | null) => iso ? TIME.format(new Date(iso)) : null;
 
 /* ----------------------------------------------------------------- HUD */
 
-export function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save: AdventureSave; onJournal: () => void; onCase: () => void; onBag: () => void; onHint: () => void }) {
+/** Memoized: the save only changes on story steps, while Felice's walking re-renders the game every frame. */
+export const AdventureHud = memo(function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save: AdventureSave; onJournal: () => void; onCase: () => void; onBag: () => void; onHint: () => void }) {
   const engine = useAdventureEngine(), { story } = engine;
   const goal = engine.objective(save), chapter = engine.chapterDef(save);
   const log = engine.questLog(save);
@@ -33,7 +36,7 @@ export function AdventureHud({ save, onJournal, onCase, onBag, onHint }: { save:
       <button onClick={onHint}>Hinweis <kbd>H</kbd></button>
     </nav>
   </aside>;
-}
+});
 
 /* ------------------------------------------------------------- Modals */
 

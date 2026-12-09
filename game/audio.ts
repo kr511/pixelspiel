@@ -24,6 +24,8 @@ export class WorldAudio {
   private listeners = new Set<() => void>();
   private lastStep = -Infinity;
   private effects = new Set<AudioScheduledSourceNode>();
+  /** Noise buffers are filled once per kind and reused: steps, gusts and thunder then cost no fresh samples. */
+  private buffers = new Map<string, AudioBuffer[]>();
   private storage: StoragePort | null = null;
   private factory: () => AudioContext;
   constructor(factory = () => {
@@ -93,6 +95,17 @@ export class WorldAudio {
     const filter = this.context.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = outside ? 900 : 250;
     source.connect(filter); filter.connect(this.master); source.onended = () => filter.disconnect(); source.start(); this.ambience = source;
   }
+  /** One of `variants` buffers for `key`; the first plays fill the pool, later ones pick at random. */
+  private noiseBuffer(ctx: AudioContext, key: string, length: number, variants: number, fill: (data: Float32Array) => void) {
+    const pool = this.buffers.get(key) ?? [];
+    if (pool.length < variants) {
+      const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+      fill(buffer.getChannelData(0));
+      pool.push(buffer); this.buffers.set(key, pool);
+      return buffer;
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
   /** `floor` picks the step sound (floors.ts); without it steps sound like boards indoors and pavement outside. */
   play(effect: Effect, now = performance.now(), floor?: Floor) {
     const ctx = this.context, master = this.master;
@@ -109,9 +122,7 @@ export class WorldAudio {
       envelope.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + length);
       let source: AudioScheduledSourceNode;
       if (effect === "shot") {
-        const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate*length), ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i=0;i<data.length;i++) data[i] = (Math.random()*2-1)*Math.exp(-i/data.length*8);
+        const buffer = this.noiseBuffer(ctx, "shot", length, 4, data => { for (let i=0;i<data.length;i++) data[i] = (Math.random()*2-1)*Math.exp(-i/data.length*8); });
         const noise = ctx.createBufferSource(); noise.buffer = buffer;
         const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 1800;
         noise.connect(filter); filter.connect(envelope); source = noise;
@@ -130,14 +141,16 @@ export class WorldAudio {
     if (recipe.attack) { envelope.gain.setValueAtTime(.0001, start); envelope.gain.linearRampToValueAtTime(recipe.gain, start + recipe.attack); }
     else envelope.gain.setValueAtTime(recipe.gain, start);
     envelope.gain.exponentialRampToValueAtTime(.001, start + length);
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-    const data = buffer.getChannelData(0), grains = recipe.grains ?? 0;
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / data.length * (grains ? 3 : 8)) * (grains ? .35 : 1);
-    // Crunch: short sharp clicks scattered over the step (gravel, sand, snow).
-    for (let grain = 0; grain < grains; grain++) {
-      const at = Math.floor(Math.random() * data.length), width = 1 + Math.floor(Math.random() * 12);
-      for (let k = 0; k < width && at + k < data.length; k++) data[at + k] += (Math.random() * 2 - 1) * (1 - k / width);
-    }
+    const grains = recipe.grains ?? 0;
+    // Eight takes per floor; together with the varied filter below no two steps in a row sound the same.
+    const buffer = this.noiseBuffer(ctx, `step:${floor}`, length, 8, data => {
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / data.length * (grains ? 3 : 8)) * (grains ? .35 : 1);
+      // Crunch: short sharp clicks scattered over the step (gravel, sand, snow).
+      for (let grain = 0; grain < grains; grain++) {
+        const at = Math.floor(Math.random() * data.length), width = 1 + Math.floor(Math.random() * 12);
+        for (let k = 0; k < width && at + k < data.length; k++) data[at + k] += (Math.random() * 2 - 1) * (1 - k / width);
+      }
+    });
     const noise = ctx.createBufferSource(); noise.buffer = buffer;
     const filter = ctx.createBiquadFilter(); filter.type = recipe.filter; filter.Q.value = recipe.q;
     // A little variation, so no two steps are identical.
@@ -157,9 +170,7 @@ export class WorldAudio {
   /** A gust through an open window: noise swelling through a sweeping band filter. */
   private wind(ctx: AudioContext, master: GainNode) {
     const start = ctx.currentTime, length = 1.6;
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const buffer = this.noiseBuffer(ctx, "wind", length, 2, data => { for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; });
     const noise = ctx.createBufferSource(); noise.buffer = buffer;
     const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.Q.value = 1.4;
     filter.frequency.setValueAtTime(380, start); filter.frequency.exponentialRampToValueAtTime(1700, start + .45); filter.frequency.exponentialRampToValueAtTime(520, start + length);
@@ -172,10 +183,10 @@ export class WorldAudio {
   /** Distant thunder: low noise that rolls in and dies away slowly. */
   private thunder(ctx: AudioContext, master: GainNode) {
     const start = ctx.currentTime, length = 2.8;
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let smooth = 0;
-    for (let i = 0; i < data.length; i++) { smooth = (smooth + (Math.random() * 2 - 1) * .12) / 1.12; data[i] = smooth * (1 + .6 * Math.sin(i / data.length * 19)); }
+    const buffer = this.noiseBuffer(ctx, "thunder", length, 3, data => {
+      let smooth = 0;
+      for (let i = 0; i < data.length; i++) { smooth = (smooth + (Math.random() * 2 - 1) * .12) / 1.12; data[i] = smooth * (1 + .6 * Math.sin(i / data.length * 19)); }
+    });
     const noise = ctx.createBufferSource(); noise.buffer = buffer;
     const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 240;
     const envelope = ctx.createGain();
