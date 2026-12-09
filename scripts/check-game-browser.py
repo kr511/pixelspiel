@@ -270,8 +270,8 @@ def main():
             assert page.locator('[data-entity="j-yuki"]').count() == 0, "Yuki is still hiding"
             assert page.locator("main").get_attribute("data-scene") == "bedroom"
             page.screenshot(path=str(args.output / "beyond-night.png"))
-            # Lightning comes on its own within a few seconds and lights up the window.
-            page.locator('[data-testid="adv-storm"][data-flash="on"]').wait_for(state="attached", timeout=9000)
+            # Lightning comes on its own (strikes 9 to 18 s apart, the first may fall during the film) and lights up the window.
+            page.locator('[data-testid="adv-storm"][data-flash="on"]').wait_for(state="attached", timeout=20000)
             page.wait_for_timeout(40)
             page.screenshot(path=str(args.output / "beyond-storm-flash.png"))
             page.keyboard.press("j")
