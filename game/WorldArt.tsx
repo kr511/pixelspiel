@@ -123,8 +123,8 @@ export const WorldNightLights = memo(function WorldNightLights({ place, daylight
   if (!lights) return null;
   return <svg className="world-night-lights" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ opacity: 1 - daylight }} aria-hidden="true">
     <defs><radialGradient id={glow}><stop offset="0" stopColor="#ffcf80" stopOpacity=".65"/><stop offset=".25" stopColor="#ffc270" stopOpacity=".32"/><stop offset="1" stopColor="#ffc270" stopOpacity="0"/></radialGradient></defs>
-    {lights.windows.map((pane, index) => <rect key={`window-${index}`} {...pane} fill="#ffcd83" fillOpacity=".68"/>)}
-    {lights.lamps.map((lamp, index) => <g key={`lamp-${index}`}>
+    {lights.windows.map((pane, index) => <rect key={`window-${index}`} className="night-window" {...pane} fill="#ffcd83" fillOpacity=".68" style={{ animationDelay: `${-((index * 1.37) % 7)}s`, animationDuration: `${6 + (index % 4) * 1.5}s` }}/>)}
+    {lights.lamps.map((lamp, index) => <g key={`lamp-${index}`} className="night-lamp" style={{ animationDelay: `${-((index * .83) % 4)}s` }}>
       <ellipse cx={lamp.x * 100} cy={lamp.y * 100 + 1.5} rx="6" ry="7.5" fill={`url(#${glow})`}/>
       <circle cx={lamp.x * 100} cy={lamp.y * 100} r=".25" fill="#fff1be"/>
     </g>)}

@@ -334,17 +334,22 @@
 .adv-dark { position:absolute; inset:0; z-index:94; pointer-events:none; background:#0c0a24; mix-blend-mode:multiply; transition:opacity 1.2s ease; }
 [data-adv-effects="reduced"] .adv-dark { transition:none; }
 .adv-storm { position:absolute; inset:0; z-index:96; pointer-events:none; }
-.adv-storm-pane { position:absolute; overflow:hidden; background:linear-gradient(#0b1530aa,#1a2a5299); box-shadow:inset 0 0 6px #9fc4ff55; }
-.adv-storm-pane i { position:absolute; inset:-100% 0 0; background:repeating-linear-gradient(100deg,transparent 0 5px,#cfe3ff88 5px 6px,transparent 6px 13px); animation:adv-rain .55s linear infinite; }
-.adv-storm-pane i:nth-child(2) { opacity:.55; animation-duration:.8s; background-size:9px 100%; }
 @keyframes adv-rain { from { transform:translateY(0); } to { transform:translateY(50%); } }
-.adv-storm-flash { position:absolute; inset:0; background:radial-gradient(ellipse at 22% 62%,#e9f2ff 0,#b9d2ff99 30%,#b9d2ff22 70%); mix-blend-mode:screen; opacity:0; animation:adv-flash 1.1s ease-out forwards; }
-@keyframes adv-flash { 0% { opacity:0; } 6% { opacity:.85; } 14% { opacity:.15; } 22% { opacity:.65; } 100% { opacity:0; } }
+.adv-storm-flash { position:absolute; inset:0; background:radial-gradient(ellipse at 22% 62%,#e9f2ffdd 0,#b9d2ff88 30%,#b9d2ff2a 70%); mix-blend-mode:screen; }
 
-/* Painted figures: one picture each; walking is a small hop instead of sprite frames. */
+/* Painted figures: one picture each, no sprite frames. Walking is a step rhythm instead: the body sways
+   from foot to foot, lifts on each step and settles (squash) when the foot lands. Small figures trot
+   quickly, Brumo lumbers. */
 .character-solo .solo-body { transform-box:fill-box; transform-origin:50% 100%; }
-.character-solo.is-walking .solo-body { animation:solo-hop .34s steps(2,end) infinite; }
-@keyframes solo-hop { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4%); } }
+.character-solo.is-walking .solo-body { animation:solo-walk .52s ease-in-out infinite; }
+.character-yuki.is-walking .solo-body,.character-fox.is-walking .solo-body,.character-piko.is-walking .solo-body { animation-duration:.36s; }
+.character-brumo.is-walking .solo-body { animation-duration:.8s; }
+@keyframes solo-walk {
+  0%,100% { transform:translateY(0) rotate(-2.5deg) scale(1.02,.97); }
+  25% { transform:translateY(-3.5%) rotate(0) scale(.99,1.02); }
+  50% { transform:translateY(0) rotate(2.5deg) scale(1.02,.97); }
+  75% { transform:translateY(-3.5%) rotate(0) scale(.99,1.02); }
+}
 .world-entity.adv-look-limp .character-solo.is-walking .solo-body { animation:solo-limp .62s ease-in-out infinite; }
 @keyframes solo-limp { 0%,100% { transform:translateY(0) rotate(0); } 30% { transform:translateY(-3%) rotate(-4deg); } 60% { transform:translateY(0) rotate(2deg); } }
 .world-entity.adv-look-limp::after { content:"✚"; position:absolute; top:-4%; right:-14%; color:#ffb3b3; font-size:11px; text-shadow:0 0 3px #5a1f2a; }
@@ -386,8 +391,8 @@
 .adv-stream-rows>div:not(.is-next) button { opacity:.72; }
 .adv-stream-rows>div.is-next button { opacity:1; outline:1px dashed #ffe2a066; outline-offset:2px; }
 
-[data-adv-effects="reduced"] .adv-storm-pane i,[data-adv-effects="reduced"] .character-solo .solo-body,[data-adv-effects="reduced"] .world-entity.adv-look-glow svg { animation:none!important; }
-@media (prefers-reduced-motion:reduce) { .adv-storm-pane i,.character-solo .solo-body,.world-entity.adv-look-glow svg,.adv-storm-flash { animation:none!important; } .adv-storm-flash { display:none; } }
+[data-adv-effects="reduced"] .character-solo .solo-body,[data-adv-effects="reduced"] .world-entity.adv-look-glow svg { animation:none!important; }
+@media (prefers-reduced-motion:reduce) { .character-solo .solo-body,.world-entity.adv-look-glow svg { animation:none!important; } .adv-storm-flash { display:none; } .adv-storm { --flash:0!important; } }
 @media (max-height:500px) { .adv-bells button { min-width:60px; min-height:64px; } .adv-bells button i { width:26px; height:28px; } .adv-stream-rows button { height:32px; } }
 /* The lullaby of the time foxes: a gold song sheet, centred like a verse. */
 .adv-paper-text.is-song { text-align:center; padding-top:4px; }

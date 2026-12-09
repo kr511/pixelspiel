@@ -270,6 +270,10 @@ def main():
             assert page.locator('[data-entity="j-yuki"]').count() == 0, "Yuki is still hiding"
             assert page.locator("main").get_attribute("data-scene") == "bedroom"
             page.screenshot(path=str(args.output / "beyond-night.png"))
+            # Lightning comes on its own within a few seconds and lights up the window.
+            page.locator('[data-testid="adv-storm"][data-flash="on"]').wait_for(state="attached", timeout=9000)
+            page.wait_for_timeout(40)
+            page.screenshot(path=str(args.output / "beyond-storm-flash.png"))
             page.keyboard.press("j")
             page.get_by_role("heading", name="Felices Tagebuch").wait_for()
             assert "JENSEITS DER ZEIT" in page.locator(".adv-modal-head small").first.inner_text().upper()
