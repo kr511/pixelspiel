@@ -38,7 +38,7 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
 2. **Lumi und die erstarrten Füchse** haben keine eigenen Bilder (`STORY.md` §14). Sie sind Yukis Bild mit
    Effekt: Leuchten für Lumi, Frost für die Füchse (`SOLO_FIGURES` in `graphics.ts`, CSS `adv-look-*`).
 3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv des früheren
-   Abenteuers (`/rooms/archive-v1.svg`).
+   Abenteuers (`/rooms/archive-pixel-v2.webp`, mit Gemini gemalt).
 4. **Die Vertrauensentscheidungen** stellt Yuki als Begleiter. Solange eine offen ist, fragt er danach, wenn
    Felice ihn anspricht, damit keine verloren geht. Mit × lässt sich ein Gespräch nur bis zur nächsten Antwort
    überspringen (`choicesRequired`).
