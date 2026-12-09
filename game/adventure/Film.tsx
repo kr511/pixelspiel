@@ -10,6 +10,7 @@ import { assetUrl } from "../assets";
 import { worldAudio } from "../audio";
 import { CharacterArt } from "../WorldArt";
 import { along, cameraAt, shotOpacity, span, strokeAt, within, type FilmDef, type FilmSprite } from "./film";
+import { RainWindow } from "./RainWindow";
 import "./film.css";
 
 const FIGURE_BOX = 100 / 140; // CharacterArt draws into a 100 × 140 box, feet on the bottom edge.
@@ -25,24 +26,9 @@ function Sprite({ sprite, t, reduced }: { sprite: FilmSprite; t: number; reduced
     width: figure ? `${sprite.height * FIGURE_BOX * 100}%` : `${(sprite.width ?? sprite.height) * 100}%`,
     opacity, transform: `translate(-50%, ${figure ? "-100%" : "-50%"}) scale(${sprite.flip ? -scale : scale}, ${scale})`,
   };
-  return <div className={`adv-film-sprite${figure ? " is-figure" : ` mark-${sprite.mark}`}${sprite.look ? ` look-${sprite.look}` : ""}${reduced ? " is-reduced" : ""}`} style={style}>
-    {figure ? <CharacterArt id={sprite.art!} pose={sprite.pose} direction={sprite.direction}/> : sprite.mark === "rain" ? <Window/> : sprite.mark === "eyes" ? <><i/><i/></> : <i/>}
+  return <div className={`adv-film-sprite${figure ? " is-figure" : ` mark-${sprite.mark}`}${sprite.mark === "rain" ? " rain-window" : ""}${sprite.look ? ` look-${sprite.look}` : ""}${reduced ? " is-reduced" : ""}`} style={style}>
+    {figure ? <CharacterArt id={sprite.art!} pose={sprite.pose} direction={sprite.direction}/> : sprite.mark === "rain" ? <RainWindow/> : sprite.mark === "eyes" ? <><i/><i/></> : <i/>}
   </div>;
-}
-
-// A rainy window pane: glass with streaks and running drops, a cross frame and a reflection. During a
-// lightning stroke (--flash on the film) the glass lights up, the bolt shows behind it and a cold beam
-// falls from the window into the room, with the frame's shadow in it.
-const DROPS = [[18, 0, 3.1], [62, 1.2, 4.3], [35, 2.1, 3.7], [80, .4, 5.2], [48, 3.3, 4.8], [25, 4.1, 3.4], [70, 2.7, 4.1]] as const;
-function Window() {
-  return <>
-    <em className="window-spill"/>
-    <span className="window-pane">
-      <svg className="window-bolt" viewBox="0 0 20 100" preserveAspectRatio="none"><path d="M13 -2 L8 24 L14 27 L6 55 L12 58 L4 102 M8 24 L3 38 M12 58 L17 74"/></svg>
-      <i/><i/>
-      {DROPS.map(([x, delay, duration], index) => <b key={index} style={{ left: `${x}%`, animationDelay: `${-delay}s`, animationDuration: `${duration}s` }}/>)}
-    </span>
-  </>;
 }
 
 export function Film({ film, paused, reduced, onDone }: { film: FilmDef; paused: boolean; reduced: boolean; onDone: () => void }) {
