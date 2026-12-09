@@ -52,6 +52,24 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
 Elias kommt in dieser Geschichte nur als Erinnerung vor (in den Zeitfragmenten). An „Die verlorenen
 Erinnerungen“ schließt sie nicht an: Die hat sie am 05.12.2026 ersetzt (`game/PLAN-V2.md`, Frage 7).
 
+## Gefilmte Szenen
+
+Sechs Momente laufen als kleine Filme über die gemalten Orte (`films.ts`, abgespielt von
+`game/adventure/Film.tsx`): Kamerafahrten, Figuren, Licht, Regen, Blitze, Untertitel. Sie ändern nichts am
+Spielstand und lassen sich jederzeit überspringen (Knopf, Enter, Leertaste, Esc).
+
+| Film | wann | Länge |
+|---|---|---|
+| `nacht` | Start eines neuen Spiels, vor den ersten Zeilen | 50 s |
+| `spiegel` | durch den Spiegel nach Auralis | 44 s |
+| `wiedersehen` | Elara und Brumo an der Brücke | 64 s |
+| `lichter` | nach der dritten Vertrauensfrage, auf dem Weg nach oben in die feiernde Stadt | 50 s |
+| `lumi` | beim ersten Betreten des Tempels | 64 s |
+| `ende-a` / `ende-b` | nach der Wahl am Anker, vor dem Portal | 60 / 64 s |
+
+Ein Story-Schritt startet einen Film mit `after: { film: "…" }`; die übrigen Angaben (Ortswechsel, Glitch)
+folgen nach dem Film. `tests/films.test.mjs` prüft Länge, Kamera, Lesbarkeit der Untertitel, Bilder und Figuren.
+
 ## Bilder
 
 Die Orts- und Figurenbilder stammen aus BEYOND. Die Vorlagen und Porträt-Ausschnitte aus `figuren/` sind

@@ -44,7 +44,7 @@ export type Line = { speaker: string; text: string; art?: string; emotion?: Emot
  * "credits": the closing roll. "ending": no picture of its own; the story decides at once what follows
  * (engine.finishCutscene), e.g. which ending.
  */
-export type After = { puzzle?: string; cutscene?: "credits" | "ending"; glitch?: boolean; travel?: Place; letter?: string };
+export type After = { puzzle?: string; cutscene?: "credits" | "ending"; glitch?: boolean; travel?: Place; letter?: string; /** A filmed scene of the story (story.films), shown before the rest. Purely visual. */ film?: string };
 export type Outcome = { save: AdventureSave; lines: Line[]; after?: After; ok?: boolean };
 
 export const DEFAULT_SETTINGS: AdventureSettings = { textSize: "normal", effects: "full", thoughts: true };

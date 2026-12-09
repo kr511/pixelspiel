@@ -58,6 +58,8 @@ export function useAdventure(world: AdventureWorld, initial: AdventureEngine) {
   const [advCutscene, setAdvCutscene] = useState<"credits" | null>(null);
   /** A letter shown on paper (story.letters); Felice's answer ends it. */
   const [advLetter, setAdvLetter] = useState<string | null>(null);
+  /** A filmed scene (story.films) and what follows it: the rest of an After, or a script (the opening). */
+  const [advFilm, setAdvFilm] = useState<{ id: string; after?: AdvAfter; script?: { lines: AdvLine[]; index: number; after?: AdvAfter } } | null>(null);
   const [glitch, setGlitch] = useState(0);
 
   /** Switches to another story and loads its own save (each story has its own slots). */
@@ -113,6 +115,11 @@ export function useAdventure(world: AdventureWorld, initial: AdventureEngine) {
   function runAdventureAfter(after?: AdvAfter) {
     const story = engineRef.current;
     if (!after) return;
+    if (after.film) {
+      const { film, ...rest } = after;
+      if (story.story.films?.[film]) { world.clearMovement(); setAdvFilm({ id: film, after: rest }); return; }
+      runAdventureAfter(rest); return;
+    }
     if (after.glitch && advRef.current.settings.effects !== "reduced") setGlitch(Date.now());
     // A story step without a picture of its own: the story decides at once what follows (e.g. which ending).
     if (after.cutscene === "ending") { runAdventure(story.finishCutscene(advRef.current, "ending")); return; }
@@ -121,6 +128,12 @@ export function useAdventure(world: AdventureWorld, initial: AdventureEngine) {
     if (after.travel) advTravel(after.travel);
     if (after.puzzle) { persistAdventure(story.openPuzzleRecord(advRef.current, after.puzzle)); setAdvPuzzle(after.puzzle); }
     if (after.cutscene === "credits") setAdvCutscene("credits");
+  }
+  /** The film ended or was skipped: go on with what follows it. */
+  function finishFilm() {
+    const film = advFilm; setAdvFilm(null); world.clearMovement();
+    if (!film) return;
+    if (film.script) setAdvScript(film.script); else runAdventureAfter(film.after);
   }
   /** Felice put the letter away with one of her answers. */
   function finishLetter(choice: number) {
@@ -204,7 +217,7 @@ export function useAdventure(world: AdventureWorld, initial: AdventureEngine) {
   return {
     engine, engineRef, selectStory, advInitial, adv, advRef, advReadable, advDamaged, acceptDamagedSave, beginFreshAdventure, advError, advSavedAt, advSaveMessage, setAdvSaveMessage, playAcc,
     advReward, setAdvReward, advFx, setAdvFx, advScript, setAdvScript, advPuzzle, setAdvPuzzle,
-    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, glitch, setGlitch,
+    advJournal, setAdvJournal, advBag, setAdvBag, advHint, setAdvHint, advCutscene, setAdvCutscene, advLetter, setAdvLetter, advFilm, setAdvFilm, finishFilm, glitch, setGlitch,
     persistAdventure, advTravel, runAdventure, runAdventureAfter, finishLetter,
     advanceAdventureScript, skipAdventureScript, submitAdventurePuzzle, skipAdventurePuzzle, combineAdventureItems, combineAdventureEvidence,
   };

@@ -6,6 +6,7 @@
 import type { Place, Point } from "../story.ts";
 import type { Season } from "../day.ts";
 import type { AdventureSave, After, Line, Outcome, PuzzleKind } from "./core.ts";
+import type { FilmDef } from "./film.ts";
 
 /* ---------------------------------------------------------------- Inhalte */
 
@@ -125,6 +126,10 @@ export type AdventureStory = {
   /** Opening lines of a new game, and what follows them (e.g. a cutscene). */
   intro: Line[];
   introAfter?: After;
+  /** A film shown before the opening lines of a new game. */
+  introFilm?: string;
+  /** Filmed scenes (After.film). They change nothing in the save. */
+  films?: Record<string, FilmDef>;
   /** Whether the opening has happened; until then, starting or continuing plays it again. Default: the save is still untouched. */
   introDone?(save: AdventureSave): boolean;
   /** Letters read as a cutscene (After.letter). */

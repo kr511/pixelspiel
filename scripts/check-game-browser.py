@@ -255,6 +255,13 @@ def main():
             # „Neues Spiel“ starts „Jenseits der Zeit“: the storm night in the dark room, Yuki still hiding,
             # journal and bag open with their keys, and the game saves under its own keys only.
             context, page = open_scenario(mode=r"^Neues Spiel")
+            # The opening film „02:17“ plays first and can be skipped; the opening lines follow it.
+            page.get_by_test_id("adv-film").wait_for()
+            page.wait_for_timeout(1500)
+            assert int(page.get_by_test_id("adv-film").get_attribute("data-elapsed")) > 500, "the film runs"
+            page.screenshot(path=str(args.output / "beyond-film-start.png"))
+            page.get_by_test_id("adv-film").get_by_role("button", name=re.compile("Überspringen")).click()
+            page.get_by_test_id("adv-film").wait_for(state="detached")
             page.get_by_test_id("dialogue-box").wait_for()
             assert "JENSEITS DER ZEIT" in page.get_by_test_id("dialogue-box").inner_text().upper()
             skip_adventure_dialogue(page)
