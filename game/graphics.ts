@@ -18,7 +18,7 @@ export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
   "auralis-bridge": { background: "/beyond/rooms/auralis-bridge.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   veyra: { background: "/beyond/rooms/veyra-village.webp", outdoors: false, light: "#ffcf96", foreground: [rect(42, 30, 58, 50, 53)] },
   "veyra-market": { background: "/beyond/rooms/veyra-market.webp", outdoors: false, light: "#ffcf96", foreground: [] },
-  "veyra-archive": { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
+  "veyra-archive": { background: "/rooms/archive-pixel-v2.webp", outdoors: false, light: "#c7b8ff", foreground: [] },
   "elyndra-forest": { background: "/beyond/rooms/elyndra-forest.webp", outdoors: false, light: "#b9d6ff", foreground: [] },
   "elyndra-temple": { background: "/beyond/rooms/elyndra-temple.webp", outdoors: false, light: "#ffd9a0", foreground: [rect(42, 28, 58, 55, 55)] },
   "elyndra-portal": { background: "/beyond/rooms/elyndra-portal.webp", outdoors: false, light: "#ffd9a0", foreground: [] },
