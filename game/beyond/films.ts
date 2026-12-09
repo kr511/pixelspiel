@@ -42,9 +42,9 @@ const NACHT: FilmDef = {
     { image: ASLEEP, from: 41500, to: 50000, grade: "night", cam: [{ x: .37, y: .22, zoom: 2 }, { x: .4, y: .3, zoom: 1.6 }, { x: .45, y: .45, zoom: 1.2 }] },
   ],
   sprites: [
-    { shot: 0, from: 5000, to: 34500, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
-    { shot: 1, from: 33500, to: 42500, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
-    { shot: 2, from: 41500, to: 50000, path: still(.2315, .635), mark: "rain", height: .16, width: .027, fade: 300 },
+    { shot: 0, from: 5000, to: 34500, path: still(.2293, .6332), mark: "rain", height: .1499, width: .0199, fade: 300 },
+    { shot: 1, from: 33500, to: 42500, path: still(.2293, .6332), mark: "rain", height: .1499, width: .0199, fade: 300 },
+    { shot: 2, from: 41500, to: 50000, path: still(.2293, .6332), mark: "rain", height: .1499, width: .0199, fade: 300 },
     { shot: 0, from: 15800, to: 17600, path: [{ x: .225, y: .5 }, { x: .232, y: .6 }, { x: .238, y: .69 }], mark: "orb", height: .035, fade: 200 },
     ...PAWS,
     { shot: 0, from: 27500, to: 34500, path: still(.43, .395), mark: "eyes", height: .022 },

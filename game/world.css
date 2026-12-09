@@ -306,4 +306,9 @@
 @media (max-height:500px), (max-width:760px) { .day-clock .next-step { font-size:10px; margin-top:4px; padding-top:4px; } .day-clock .next-step span { display:none; } }
 @media (max-height:500px), (max-width:760px) { .day-clock:has(.next-step) .calendar-season { display:none; } }
 .world-night-lights .night-sparkle { animation:christmas-glow 2.6s ease-in-out infinite; }
-@media (prefers-reduced-motion:reduce) { .world-night-lights .night-sparkle { animation:none; } }
+/* Lit windows breathe a little (someone moves behind the curtain), lamps glow softly. */
+.world-night-lights .night-window { animation:night-window 7s ease-in-out infinite; }
+.world-night-lights .night-lamp { animation:night-lamp 4s ease-in-out infinite; transform-box:fill-box; transform-origin:50% 50%; }
+@keyframes night-window { 0%,100% { fill-opacity:.68; } 40% { fill-opacity:.56; } 46% { fill-opacity:.7; } 70% { fill-opacity:.62; } }
+@keyframes night-lamp { 0%,100% { opacity:1; } 50% { opacity:.82; } }
+@media (prefers-reduced-motion:reduce) { .world-night-lights .night-sparkle,.world-night-lights .night-window,.world-night-lights .night-lamp { animation:none; } }
