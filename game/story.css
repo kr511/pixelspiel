@@ -93,7 +93,7 @@
   .journal-bottom { flex-direction:row; padding:15px 20px; }
   .dialogue-modal[open] { padding:19px; gap:16px; grid-template-columns:48px 1fr; } .dialogue-modal p { font-size:13px; line-height:1.6; } .dialogue-modal h2 { font-size:23px; }
 }
-@media (orientation:portrait) and (max-width:760px) { .story-modal { display:none!important; } .story-modal::backdrop { background:transparent; backdrop-filter:none; } }
+@media (orientation:portrait) and (max-width:600px) { .story-modal { display:none!important; } .story-modal::backdrop { background:transparent; backdrop-filter:none; } }
 
 
 

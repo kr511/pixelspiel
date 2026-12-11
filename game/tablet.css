@@ -1,0 +1,25 @@
+/* Tablets (11.12.2026). Desktop keeps the world between two side columns, phones get the compact landscape
+   layout. On a tablet both left the painted world small (on an iPad Mini upright only 308 px of 768).
+   Here the world takes the room: upright the panel becomes a strip on top, lying down all controls share
+   one column on the left. Imported after the other style sheets. */
+
+/* Upright tablets: panel on top, world as wide as the screen, joystick and action below it. */
+@media (orientation:portrait) and (min-width:601px) {
+  main.pixel-game.version-061 .world-viewport { width:min(calc(100vw - 24px),calc(100dvh - 300px)); margin-left:0; }
+  main.pixel-game .adv-hud { top:12px; left:12px; width:calc(100vw - 252px); max-width:600px; box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) 196px; column-gap:14px; align-items:start; padding:9px 12px; }
+  main.pixel-game .adv-hud > :not(.adv-hud-buttons) { grid-column:1; }
+  main.pixel-game .adv-hud-buttons { grid-column:2; grid-row:1 / span 4; align-self:center; }
+  main.pixel-game .adv-hud p { margin-bottom:4px; max-height:4.2em; overflow:auto; }
+  main.pixel-game .adv-hud-buttons button { min-height:40px; }
+  /* Below 761 px the phone rules would size the action card from the screen's height and push it off the edge. */
+  main.pixel-game.version-095.ui-tagebuch .memory-interaction { left:auto; right:max(12px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom)); top:auto; width:210px; min-width:0; max-width:none; transform:none; }
+}
+
+/* Lying tablets (touch): menu, panel, action and joystick in one column, the world fills the rest. */
+@media (orientation:landscape) and (min-height:601px) and (pointer:coarse) {
+  main.pixel-game.version-061 .world-viewport { width:min(calc(100vw - 254px),calc(100dvh - 24px)); margin-left:0; left:115px; }
+  main.pixel-game .adv-hud-doors { left:12px; right:auto; top:12px; width:206px; }
+  main.pixel-game .adv-hud { left:12px; top:72px; width:206px; box-sizing:border-box; }
+  main.pixel-game.version-095.ui-tagebuch .memory-interaction { left:12px; right:auto; bottom:128px; width:206px; }
+  main.pixel-game .joystick { left:34px; bottom:16px; }
+}

@@ -67,6 +67,7 @@ import { FxSprite } from "./adventure/fx";
 import { LetterReader } from "./adventure/LetterScenes";
 import { floorAt } from "./floors";
 import "./adventure/adventure.css";
+import "./tablet.css";
 import { useAdventure, useAdventureAutosave } from "./adventure/useAdventure";
 
 type GameMode = "chronicle" | "adventure";
@@ -406,7 +407,8 @@ export function Game() {
   }, [started, paused, needsLandscape, transitioning, intro, save.place, inWorld]);
 
   useEffect(() => {
-    const query = window.matchMedia("(orientation: portrait) and (max-width: 760px)");
+    // Only phones must turn sideways; upright tablets (from 601 px) get their own layout (tablet.css).
+    const query = window.matchMedia("(orientation: portrait) and (max-width: 600px)");
     const update = () => { setNeedsLandscape(query.matches); if (query.matches) clearMovement(); };
     update(); query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);

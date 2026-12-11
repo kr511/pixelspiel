@@ -118,7 +118,7 @@
  .timeline-grid { grid-template-columns:1fr; }
  .future-grid { grid-template-columns:1fr; }
 }
-@media (orientation:portrait) and (max-width:760px) {
+@media (orientation:portrait) and (max-width:600px) {
  .version-09 .phone-v09[open],.version-09 .journal-modal[open] { display:flex!important; }
  .version-09 .journal-modal[open] { display:block!important; }
  .version-09 .phone-v09::backdrop,.version-09 .journal-modal::backdrop { background:#13261bc9; backdrop-filter:blur(2px); }
