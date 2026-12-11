@@ -179,7 +179,7 @@ export const BODY_HEIGHT_CM: Partial<Record<string, number>> = { felice: 155, el
 /**
  * Single painted figures of „Jenseits der Zeit“ (public/beyond/figures/, cut to their outline by scripts/beyond-assets.py).
  * They have no walk cycle; moving ones bob in CSS and are mirrored when they walk right. `portrait` is the face for dialogues.
- * Henrik reuses the Chronist figure. The frozen foxes share one painted (already frosted) fox; their state is CSS (frost, glow).
+ * Henrik is the Chronist without his mask (own figure since 11.12.2026). The frozen foxes share one painted (already frosted) fox; their state is CSS (frost, glow).
  */
 export type SoloFigure = { sheet: string; size: readonly [number, number]; heightCm: number; portrait: SpriteRect };
 const chronistFigure = { sheet: "/beyond/figures/chronist.webp", size: [278, 520] as const, portrait: [64, 0, 150, 150] as const };
@@ -191,7 +191,7 @@ export const SOLO_FIGURES: Record<string, SoloFigure> = {
   brumo: { sheet: "/beyond/figures/brumo.webp", size: [363, 520], heightCm: 255, portrait: [78, 14, 196, 196] },
   piko: { sheet: "/beyond/figures/piko.webp", size: [348, 520], heightCm: 96, portrait: [64, 88, 200, 200] },
   chronist: { ...chronistFigure, heightCm: 182 },
-  henrik: { ...chronistFigure, heightCm: 182 },
+  henrik: { sheet: "/beyond/figures/henrik.webp", size: [269, 520], heightCm: 178, portrait: [80, 0, 124, 124] },
 };
 export const bodyScale = (id: string) => (BODY_HEIGHT_CM[id] ?? SOLO_FIGURES[id]?.heightCm ?? 170) / 170;
 export function characterGraphic(id: string): CharacterGraphic { return CHARACTER_GRAPHICS[id as CharacterId] ?? CHARACTER_GRAPHICS.friend; }
