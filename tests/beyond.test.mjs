@@ -30,8 +30,7 @@ test("Jenseits der Zeit: vier Kapitel, 14 Rätsel, drei Zeitfragmente, drei Vert
     const wrong = puzzle.check(puzzle.ui.type === "questions" ? {} : puzzle.ui.type === "pattern" ? Array(9).fill(true) : []);
     assert.equal(wrong.ok, false, `${puzzle.id}: falsche Eingabe`); assert.ok(wrong.feedback.length > 10, `${puzzle.id}: Rückmeldung`);
   }
-  for (const art of ["yuki", "elara", "brumo", "piko", "chronist", "henrik", "lumi", "fox"]) assert.ok(SOLO_FIGURES[art], art);
-  for (const [key, value] of Object.entries(JENSEITS_DER_ZEIT.keys)) assert.match(value, /beyond/, `${key}: eigener Speicherplatz`);
+  for (const art of ["yuki", "elara", "brumo", "brumo-awake", "piko", "chronist", "henrik", "lumi", "fox"]) assert.ok(SOLO_FIGURES[art], art);  for (const [key, value] of Object.entries(JENSEITS_DER_ZEIT.keys)) assert.match(value, /beyond/, `${key}: eigener Speicherplatz`);
 });
 
 test("Jenseits der Zeit: wer Yuki dreimal vertraut, findet am Anker den zweiten Weg (Ende B)", () => {

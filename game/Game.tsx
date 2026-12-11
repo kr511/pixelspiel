@@ -25,7 +25,7 @@ import { readProgress } from "./memories/progress";
 import { isSchoolDay, schoolOver, GRADUATION_DAY } from "./school-calendar";
 import { BEDTIME, canSleep, memoryPendingToday, originalTime, routinePlace, sceneMark, TIMELINE_KEY, STORY_END, STORY_START, STORY_EVENTS, STORY_CHAPTERS, INTRO_FLAG, storySeason, advanceTimelineClock, beginEvent, canTrigger, completeEvent, daysBetween, emptyEvent, storyDayNumber, eventById, eventStatus, historicalDate, initialTimeline, jumpToNext, nextEvent, nextStepInfo, parseTimeline, sleepToStoryDay, storyHint, storyTrigger, waitingMinutes, type EventProgress, type StoryEvent, type StorySession, type TimelineSave } from "./timeline";
 import { IntroCinematic } from "./IntroCinematic";
-import { Film } from "./adventure/Film";
+import { Film } from "./adventure/FilmPlayer";
 import { CalendarFlip } from "./CalendarFlip";
 import { InventoryContent, InventoryPanel } from "./InventoryPanel";
 import { PauseMenu } from "./PauseMenu";
@@ -267,7 +267,7 @@ export function Game() {
   const followerLimp = Boolean(follower && follower.look?.(adv) === "limp");
   // Until the first frame in a new place moves him, the companion stands where he will appear: beside Felice.
   const companionShown = follower ? companion?.place === save.place ? companion : placeCompanion(save.place, player, (x, y) => storyCanWalk(save.place, x, y)) : null;
-  const advEntities: Entity[] = advSpots.map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.art, text: "" }));
+  const advEntities: Entity[] = advSpots.map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.artFor?.(adv) ?? spot.art, text: "" }));
   const dismissedPupils = adventure || event || save.chapter || !isSchoolDay(day.date) ? [] : [...schoolDismissalPupils(save.place, day.minute, schoolDismissalElapsed(dismissal, day.date, day.minute)), ...schoolMorningArrivals(save.place, day.minute, schoolMorningElapsed(dismissal, day.date, day.minute))];
   const sceneActors: Actors = { ...actors, ...Object.fromEntries(dismissedPupils.map(pupil => [pupil.entity.id, pupil.actor])), ...(follower && companionShown ? { [follower.id]: active ? companionShown.actor : { ...companionShown.actor, moving: false } } : {}) };
   useLayoutEffect(() => { followerRef.current = follower ? { id: follower.id, limp: followerLimp } : null; });
@@ -277,8 +277,10 @@ export function Game() {
   const nearbyEntity = sceneEntities.filter(e => !e.ambient).map(e => ({ e, d: Math.hypot(e.x - player.x, e.y - player.y), companion: e.id === "anuk" && save.completed.includes("dog") && save.chapter !== "dog" || e.id === follower?.id })).filter(v => v.d < .115 && !(v.companion && nearbyExit) && (!nearbyExit || v.d < Math.hypot(nearbyExit.x-player.x, nearbyExit.y-player.y))).sort((a,b) => Number(a.companion)-Number(b.companion) || a.d-b.d)[0]?.e;
   const spots = REST_SPOTS.filter(spot => spot.place === save.place && (!event || event.scene !== "encounter"));
   const nearbySpot = spots.filter(spot => Math.hypot(spot.approach.x-player.x,spot.approach.y-player.y) < .115 && !Object.values(actors).some(actor => actor.restId?.startsWith(`${spot.id}:`))).sort((a,b) => Math.hypot(a.approach.x-player.x,a.approach.y-player.y)-Math.hypot(b.approach.x-player.x,b.approach.y-player.y))[0];
-  // In the adventure, what the story asks for wins over sitting down (Yuki asleep on the bed); a seat wins over the companion at Felice's heels.
-  const storyFirst = adventure && nearbyEntity && advGoal.target === nearbyEntity.id;
+  // In the adventure, every hotspot in reach wins over sitting down (the drawer beside the desk chair, Yuki asleep
+  // on the bed): sitting is only flavour there. A seat still wins over the companion at Felice's heels – unless the
+  // story is waiting for him (Yuki wants an answer, the hourglass on his collar).
+  const storyFirst = adventure && nearbyEntity && (nearbyEntity.id !== follower?.id || advGoal.target === nearbyEntity.id);
   const restTarget = nearbySpot && !storyFirst && (!nearbyEntity || nearbyEntity.id === follower?.id || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyEntity.x-player.x,nearbyEntity.y-player.y)) && (!nearbyExit || Math.hypot(nearbySpot.approach.x-player.x,nearbySpot.approach.y-player.y) < Math.hypot(nearbyExit.x-player.x,nearbyExit.y-player.y)) ? nearbySpot : undefined;
   const sequenceNearby = event?.scene === "sequence" && sequenceBeat && Math.hypot(player.x-sequenceBeat.target.x, player.y-sequenceBeat.target.y) < .13;
   const target = restTarget ?? nearbyEntity ?? nearbyExit;

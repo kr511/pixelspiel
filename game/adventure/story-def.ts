@@ -57,6 +57,8 @@ export type Hotspot = {
   interact: (save: AdventureSave) => Outcome;
   /** Items that can be used here (from the bag). */
   accepts?: Record<string, (save: AdventureSave) => Outcome>;
+  /** A figure that changes with the story (Brumo before and after he wakes); otherwise `art`. */
+  artFor?: (save: AdventureSave) => string;
   /** Shown frozen, ghostly, glowing, limping (a hurt companion) or asleep. */
   look?: (save: AdventureSave) => "frozen" | "ghost" | "glow" | "limp" | undefined;
   /** A companion: walks behind Felice in every place of the story (`place` is only where it starts); Game.tsx moves it. */

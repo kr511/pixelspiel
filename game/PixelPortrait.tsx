@@ -28,7 +28,11 @@ export function PixelPortrait({ id, emotion = "neutral" }: PixelPortraitProps) {
     <g clipPath={`url(#${clip})`}>
       <path d="M0 0H100V112H0Z" fill={emotion === "love" ? "#59404b" : emotion === "sad" ? "#36444f" : "#394d46"}/>
       <path d="M0 80H100V112H0Z" fill="#293c37"/>
-      {SOLO_FIGURES[normalized] ? <svg x="0" y="0" width="100" height="112" viewBox={SOLO_FIGURES[normalized].portrait.join(" ")} preserveAspectRatio="xMidYMid slice" overflow="hidden" data-portrait="solo"><image href={assetUrl(SOLO_FIGURES[normalized].sheet)} width={SOLO_FIGURES[normalized].size[0]} height={SOLO_FIGURES[normalized].size[1]}/></svg> : normalized === "shadow" ? <ShadowPortrait/> : normalized === "dog" ? <svg x="3" y="12" width="94" height="100" viewBox="0 0 100 100"><image href={assetUrl(graphic.sheet)} width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg> : normalized === "narrator" ? <NarratorPortrait/> : normalized === "school-bell" ? <BellPortrait/> : <>
+      {SOLO_FIGURES[normalized] ? <g className="portrait-art"><svg x="0" y="0" width="100" height="112" viewBox={SOLO_FIGURES[normalized].portrait.join(" ")} preserveAspectRatio="xMidYMid slice" overflow="hidden" data-portrait="solo"><image href={assetUrl(SOLO_FIGURES[normalized].sheet)} width={SOLO_FIGURES[normalized].size[0]} height={SOLO_FIGURES[normalized].size[1]}/></svg></g> : known && !main && normalized !== "dog" && normalized !== "shadow" ? <g className="portrait-art" data-portrait="painted">
+        {/* The painted portrait already has a face; a pixel face on top looked like a mask. Mood shows as soft accents. */}
+        <svg x="0" y="0" width="100" height="112" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden"><image href={assetUrl(graphic.sheet)} {...dimensions} preserveAspectRatio="none"/></svg>
+        <PaintedMood emotion={emotion}/>
+      </g> : normalized === "shadow" ? <ShadowPortrait/> : normalized === "dog" ? <svg x="3" y="12" width="94" height="100" viewBox="0 0 100 100"><image href={assetUrl(graphic.sheet)} width="100" height="100" preserveAspectRatio="xMidYMax meet"/></svg> : normalized === "narrator" ? <NarratorPortrait/> : normalized === "school-bell" ? <BellPortrait/> : <>
         {known ? <svg x="0" y="0" width="100" height="112" viewBox={portraitFrame} preserveAspectRatio={isFelice ? "xMidYMin meet" : "none"} overflow="hidden"><image href={assetUrl(graphic.sheet)} {...dimensions} preserveAspectRatio="none"/></svg> : <FallbackPortrait seed={seed} skin={skin}/>}
         {/* Faces have real independent eyes, eyebrows and mouths for all eight emotions. */}
         {isFelice ? <FeliceExpression emotion={emotion}/> : isElias ? <EliasExpression emotion={emotion}/> : <g transform="translate(0 -1)" data-face-expression={emotion}>
@@ -122,6 +126,17 @@ function Face({ emotion, skin, eyeColor }: { emotion: Emotion; skin: string; eye
     {(shy || smiling || emotion === "laughing") && <path d="M26 49H34V53H26ZM66 49H74V53H66Z" fill={shy ? "#df8492" : "#e79d96"} opacity={shy ? ".85" : ".55"}/>}
     {emotion === "laughing" ? <><path d="M42 56H59V61H56V65H46V62H42Z" fill="#7e4544"/><path d="M44 56H57V58H44Z" fill="#fff5df"/><path d="M48 62H54V65H48Z" fill="#d38b91"/></> : surprised ? <><path d="M46 57H54V66H46Z" fill="#7e4544"/><path d="M48 59H52V64H48Z" fill="#b66e6d"/></> : sad ? <path d="M42 62H45V59H56V62H59V64H55V62H46V64H42Z" fill="#9d5f58"/> : smiling ? <path d="M41 56H44V59H56V56H59V61H56V63H44V61H41Z" fill="#9d5f58"/> : shy ? <path d="M45 59H54V61H45Z" fill="#a66d67"/> : emotion === "thoughtful" ? <path d="M46 59H58V61H46Z" fill="#a66d67"/> : <path d="M43 59H57V61H43Z" fill="#a66d67"/>}
   </>;
+}
+
+/** Soft cheeks and tears over a painted neighbour portrait (all cells share one layout: eyes at ~47, cheeks at ~58). */
+function PaintedMood({ emotion }: { emotion: Emotion }) {
+  const soft = useId();
+  const blush = emotion === "shy" ? .55 : emotion === "love" || emotion === "happy" || emotion === "laughing" ? .32 : 0;
+  return <g data-face-expression={emotion} shapeRendering="auto">
+    <defs><filter id={soft} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+    {blush > 0 && <g filter={`url(#${soft})`} fill="#f07f86" opacity={blush}><ellipse cx="34" cy="59" rx="6" ry="3.2"/><ellipse cx="66" cy="59" rx="6" ry="3.2"/></g>}
+    {emotion === "sad" && <path d="M37 52Q35.5 56 37 58Q38.5 56 37 52Z" fill="#bfe3ef" opacity=".9"/>}
+  </g>;
 }
 
 function FallbackPortrait({ seed, skin }: { seed: number; skin: string }) {

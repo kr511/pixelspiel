@@ -92,7 +92,8 @@ export const PLACES: Record<Place, { name: string; subtitle: string; exits: Exit
   ], obstacles: [{ left: .42, right: .57, top: .38, bottom: .53 }] },
   "veyra-market": { name: "Veyra · Der Nachtmarkt", subtitle: "Lichterketten, Laternen und ein Panda mit Rucksack", exits: [{ x: .55, y: .9, to: "veyra", label: "Zurück zum Dorfplatz", spawn: { x: .52, y: .32 } }], obstacles: [] },
   "veyra-archive": { name: "Veyra · Das Archiv unter dem Brunnen", subtitle: "Millionen Bücher, jedes mit einer Uhrzeit", exits: [{ x: .5, y: .9, to: "veyra", label: "Hinauf zum Dorfplatz", spawn: { x: .49, y: .64 } }], obstacles: [
-    { left: 0, right: .13, top: 0, bottom: 1 }, { left: .87, right: 1, top: 0, bottom: 1 }, { left: .29, right: .71, top: .57, bottom: .64 },
+    { left: 0, right: .17, top: 0, bottom: 1 }, { left: .83, right: 1, top: 0, bottom: 1 }, { left: .25, right: .75, top: .5, bottom: .66 },
+    { left: 0, right: 1, top: 0, bottom: .36 }, { left: .26, right: .36, top: .77, bottom: 1 }, { left: .64, right: .74, top: .77, bottom: 1 },
   ] },
   "elyndra-forest": { name: "Elyndra · Der Leuchtwald", subtitle: "Kein Wind. Ein Glühwürmchen hängt reglos in der Luft.", exits: [{ x: .86, y: .31, to: "elyndra-temple", label: "Durch das Tempeltor", spawn: { x: .5, y: .84 } }], obstacles: [] },
   "elyndra-temple": { name: "Elyndra · Die Halle des Zeitankers", subtitle: "Ein Zifferblatt aus Stein, ein Kristall mit einem Sprung", exits: [{ x: .5, y: .9, to: "elyndra-forest", label: "Zurück in den Wald", spawn: { x: .82, y: .36 } }], obstacles: [{ left: .43, right: .57, top: .40, bottom: .55 }] },

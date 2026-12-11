@@ -31,4 +31,17 @@
 @keyframes fx-portrait-heart { 50% { transform:translateY(-2px); opacity:.6; } }
 @media (max-width:700px) { .fx-dialogue { width:calc(100vw - 24px); bottom:max(10px,env(safe-area-inset-bottom)); }.fx-dialogue-top { gap:10px; padding:0 9px; min-height:105px; }.fx-dialogue-speaker-portrait { width:100px; height:112px; flex-basis:100px; border-width:3px; }.fx-dialogue-nameplate { padding:7px 10px; max-width:calc(100% - 110px); }.fx-dialogue-nameplate h2 { font-size:21px; }.fx-dialogue-nameplate small { font-size:8px; }.fx-dialogue-body { padding:13px 16px 11px; max-height:calc(100dvh - 148px); }.fx-dialogue-text { font-size:14px; line-height:1.6; min-height:3.2em; }.fx-dialogue-controls { gap:8px; margin-top:10px; }.fx-dialogue-controls button { font-size:11px; padding:7px 11px; }.fx-dialogue-controls>.fx-dialogue-hint { font-size:9px; }.fx-dialogue-top:has(.fx-dialogue-close) .fx-dialogue-nameplate { max-width:calc(100% - 165px); }.fx-dialogue-close { right:8px; bottom:7px; } }
 @media (max-height:520px) and (orientation:landscape) { .fx-dialogue { bottom:8px; width:min(860px,calc(100vw - 30px)); }.fx-dialogue-top { min-height:75px; }.fx-dialogue-speaker-portrait { width:76px; height:86px; flex-basis:76px; }.fx-dialogue-nameplate h2 { font-size:18px; }.fx-dialogue-nameplate { padding:5px 10px; }.fx-dialogue-nameplate small { font-size:8px; }.fx-dialogue-body { max-height:calc(100dvh - 113px); padding:10px 14px; }.fx-dialogue-text { font-size:13px; line-height:1.55; min-height:2.9em; }.fx-dialogue-controls { margin-top:8px; }.fx-dialogue-choices { gap:6px; }.fx-dialogue-controls button { min-height:44px; font-size:10px; padding:6px 10px; }.fx-dialogue-controls>.fx-dialogue-hint { font-size:8px; }.fx-dialogue-top:has(.fx-dialogue-close) .fx-dialogue-nameplate { max-width:calc(100% - 135px); } }
-@media (prefers-reduced-motion:reduce) { .fx-typewriter-cursor,.portrait-hearts { animation:none; } }
+/* Painted portraits cannot change their face, so the whole picture shows the mood: a hop, a start, a slump. */
+.pixel-portrait .portrait-art { transform-box:view-box; transform-origin:50px 112px; transition:transform .35s ease,filter .35s ease; }
+.pixel-portrait.emotion-happy .portrait-art { animation:fx-mood-hop .5s ease-out 1; }
+.pixel-portrait.emotion-laughing .portrait-art { animation:fx-mood-laugh .9s ease-in-out 1; }
+.pixel-portrait.emotion-love .portrait-art { animation:fx-mood-love .8s ease-out 1; transform:scale(1.03); }
+.pixel-portrait.emotion-surprised .portrait-art { animation:fx-mood-start .35s ease-out 1; transform:translateY(-2px); }
+.pixel-portrait.emotion-sad .portrait-art { transform:translateY(3px); filter:saturate(.72) brightness(.92); }
+.pixel-portrait.emotion-shy .portrait-art { transform:translateX(-2px) rotate(-2deg); }
+.pixel-portrait.emotion-thoughtful .portrait-art { transform:rotate(2.5deg); }
+@keyframes fx-mood-hop { 40% { transform:translateY(-4px); } }
+@keyframes fx-mood-laugh { 15%,45%,75% { transform:translateY(-3px) rotate(-1.5deg); } 30%,60%,90% { transform:translateY(0) rotate(1.5deg); } }
+@keyframes fx-mood-love { 0% { transform:scale(1); } 50% { transform:scale(1.06); } 100% { transform:scale(1.03); } }
+@keyframes fx-mood-start { 0% { transform:translateY(0) scale(1); } 50% { transform:translateY(-5px) scale(1.04); } 100% { transform:translateY(-2px); } }
+@media (prefers-reduced-motion:reduce) { .fx-typewriter-cursor,.portrait-hearts,.pixel-portrait .portrait-art { animation:none; transition:none; } }

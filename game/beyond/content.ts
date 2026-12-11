@@ -6,7 +6,8 @@
 // - Die drei Zeitfragmente [PERSÖNLICH] sind Momente, die das Pixelspiel bereits als echt führt
 //   (19.11.2025 in Radegast, der gemeinsame Schulweg, Weihnachten am 25.12.2025). Die Uhrzeiten sind nachgestellt.
 // - Die drei Vertrauensentscheidungen und die Wahl am Ende stellt Yuki, solange sie offen sind (story.choicesRequired).
-// - Lumi und die erstarrten Füchse sind Yukis Bild mit Licht bzw. Frost; das Archiv unter dem Brunnen leiht sich das Erinnerungsarchiv.
+// - Lumi ist eine leuchtende Füchsin (eigenes Bild); die erstarrten Füchse teilen sich ein bereiftes Fuchsbild.
+// - Das Archiv unter dem Brunnen leiht sich das Erinnerungsarchiv.
 import type { Place } from "../story.ts";
 import {
   addEvidence, addFlag, addFragment, applyReward, consumeItem, everHad, giveItem, hasEvidence, hasFlag, hasItem, line, markSolved, narrate, saidFlag, solved,
@@ -20,7 +21,9 @@ import type { AdventureStory, Ambience, ChapterDef, ConclusionDef, EvidenceDef, 
 const felice = (text: string, emotion: Line["emotion"] = "thoughtful", extra: Partial<Line> = {}) => line("Felice", text, emotion, { art: "felice", ...extra });
 const yuki = (text: string, emotion: Line["emotion"] = "neutral", extra: Partial<Line> = {}) => line("Yuki", text, emotion, { art: "yuki", ...extra });
 const elara = (text: string, emotion: Line["emotion"] = "happy") => line("Elara", text, emotion, { art: "elara" });
-const brumo = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo" });
+// Brumo has two figures: moss-covered and dark while he waits (`brumoAsleep`), then awake with a glowing core.
+const brumo = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo-awake" });
+const brumoAsleep = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo" });
 const piko = (text: string, emotion: Line["emotion"] = "happy") => line("Piko", text, emotion, { art: "piko" });
 const chronist = (text: string, emotion: Line["emotion"] = "neutral") => line("Der Chronist", text, emotion, { art: "chronist" });
 const henrik = (text: string, emotion: Line["emotion"] = "neutral") => line("Henrik", text, emotion, { art: "henrik" });
@@ -428,7 +431,7 @@ export const BEYOND_LETTERS: Record<string, LetterDef> = {
       chronist("Ich habe alles aufgeschrieben, damit nichts verloren geht. Damit es niemandem so geht wie mir.", "sad"),
       chronist("… Aber ein Buch kann sich nicht erinnern, Felice. Nur Menschen können das.", "sad"),
       narrate("Er klappt das Buch von Veyra auf. Hunderte Lichter steigen auf, durch die Decke, zurück in die Stadt. Oben läuten alle Glocken."),
-      chronist("Du bist Lumis Sohn. Sie hat den Anker mit ihrem Licht gehalten. Du weißt, was das heißt. Du hast es immer gewusst."),
+      narrate("Der Chronist dreht sich zu Yuki."), chronist("Und du, kleiner Fuchs. Du bist Lumis Sohn. Sie hat den Anker mit ihrem Licht gehalten. Du weißt, was das heißt. Du hast es immer gewusst."),
       chronist("Ein Zeitfuchs kann den Anker heilen. Einer. Mit allem, was er ist."),
       narrate("Dann ist er fort. Yukis Ohren liegen flach."),
       felice("Deswegen bist du weggelaufen.", "sad"),
@@ -691,16 +694,16 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
       if (!hasFlag(save, "gear-fixed")) return say(save, felice("Drei leere Achsen. Und das 16er-Rad auf der Werkbank ist verbogen. Vielleicht hilft die Sanduhr?"));
       return open(save, "j-zahnrad", felice("Drei Achsen vom Antrieb zum Sternzeiger."));
     } }),
-  H({ id: "j-brumo", place: "auralis-bridge", x: .40, y: .44, name: "Brumo", kind: "person", art: "brumo", visible: save => inChapter(save, "auralis") || inChapter(save, "veyra") && !hasFlag(save, "arrived-veyra"),
+  H({ id: "j-brumo", place: "auralis-bridge", x: .40, y: .44, name: "Brumo", kind: "person", art: "brumo", artFor: save => hasFlag(save, "brumo-awake") ? "brumo-awake" : "brumo", visible: save => inChapter(save, "auralis") || inChapter(save, "veyra") && !hasFlag(save, "arrived-veyra"),
     look: save => hasFlag(save, "brumo-awake") ? undefined : "frozen",
     interact(save) {
       if (hasFlag(save, "k2-done")) return go(save, { travel: "veyra", glitch: true }, brumo("Komm wieder … kleiner Fuchs."), narrate("Brumo trägt euch über die Brücke bis zum Riss nach Veyra."));
       if (!hasFlag(save, "brumo-met")) return say(addFlag(save, "brumo-met"),
         narrate("Ein Steingolem, moosbewachsen, Blumen auf den Schultern. Eine Hand ausgestreckt, als wolle er jemandem helfen. Der Kristall in seiner Brust ist gesprungen und dunkel. Yuki versteckt sich hinter deinem Bein."),
-        brumo("… Bist … du … es?"), felice("Ich glaube nicht. Wer soll ich denn sein?"), brumo("… Ich weiß … es … nicht mehr.", "sad"),
+        brumoAsleep("… Bist … du … es?"), felice("Ich glaube nicht. Wer soll ich denn sein?"), brumoAsleep("… Ich weiß … es … nicht mehr.", "sad"),
         yuki(hasFlag(save, "elara-told") ? "Drei Dinge hier sehen aus, als wären sie aus der Zeit gefallen. Die Blume auf seiner Schulter. Die Schrift am Pfeiler. Die Laterne." : "Vielleicht weiß die Uhrmacherin, was mit ihm ist. Sie hat bestimmt eine Theorie. Uhrmacher haben immer Theorien.", "thoughtful"));
-      if (!hasFlag(save, "elara-told")) return say(save, brumo("… Ich warte. Auf … jemanden.", "sad"), felice("Elara weiß bestimmt mehr über ihn."));
-      if (!solved(save, "j-kern")) return SHARDS.every(shard => hasItem(save, shard)) ? open(save, "j-kern", felice("Drei Splitter, drei Bilder. In der richtigen Reihenfolge …")) : say(save, brumo("… Ich warte. Auf … jemanden.", "sad"), felice(`Ich brauche alle drei Splitter für seinen Kern. ${SHARDS.filter(shard => hasItem(save, shard)).length} von 3 habe ich.`));
+      if (!hasFlag(save, "elara-told")) return say(save, brumoAsleep("… Ich warte. Auf … jemanden.", "sad"), felice("Elara weiß bestimmt mehr über ihn."));
+      if (!solved(save, "j-kern")) return SHARDS.every(shard => hasItem(save, shard)) ? open(save, "j-kern", felice("Drei Splitter, drei Bilder. In der richtigen Reihenfolge …")) : say(save, brumoAsleep("… Ich warte. Auf … jemanden.", "sad"), felice(`Ich brauche alle drei Splitter für seinen Kern. ${SHARDS.filter(shard => hasItem(save, shard)).length} von 3 habe ich.`));
       if (!hasFlag(save, "reunion")) return say(save, brumo("Die Kleine … kommt bestimmt bald."), felice("Elara … Ich hole sie."));
       if (!hasFlag(save, "k2-night")) return say(save, brumo("Wer wartet … ist nie allein. Denn er denkt an jemanden.", "love"));
       return go(giveItem(addFlag(save, "k2-done"), "taschenuhr"), { travel: "veyra", glitch: true },
@@ -792,7 +795,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     interact: save => open(save, "j-archiv", felice("Ein Pult mit drehbaren Zeigern. Es will eine Uhrzeit.")) }),
   H({ id: "j-felice-book", place: "veyra-archive", x: .72, y: .72, name: "02:17 – Felice", kind: "item", art: NOWHERE, visible: save => inChapter(save, "veyra") && solved(save, "j-archiv"),
     interact: save => say(save, narrate("Ein schmales Buch mit deinem Namen. Die ersten Seiten: dein Zimmer, ein Fuchs, ein Butterkeks."), felice("Das sind meine letzten Tage. Aufgeschrieben. Als wären sie schon vorbei.", "sad")) }),
-  H({ id: "j-chronist", place: "veyra-archive", x: .50, y: .48, name: "Der Chronist", kind: "person", art: "chronist", visible: save => inChapter(save, "veyra") && solved(save, "j-archiv") && !hasFlag(save, "k3-truth"),
+  H({ id: "j-chronist", place: "veyra-archive", x: .50, y: .42, name: "Der Chronist", kind: "person", art: "chronist", visible: save => inChapter(save, "veyra") && solved(save, "j-archiv") && !hasFlag(save, "k3-truth"),
     interact: save => go(addEvidence(addFlag(save, "k3-truth"), "ev-henrik"), { letter: "henrik-buch" },
       narrate("Uhrzeiger schwirren auf. Eine Gestalt in Kapuze und Maske steht zwischen dir und dem Regal."),
       chronist("Du solltest nicht hier sein. Du solltest zu Hause sein. Jede Stunde hier ist eine Seite mehr in diesem Buch – und eine Seite weniger in deinem Leben."),
@@ -819,7 +822,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     interact: save => solved(save, "j-pilze") ? open(save, "j-bach", narrate("Der Bach steht still. Die Brücke darüber dreht sich in einer Zeitschleife: Wer sie betritt, läuft auf der Stelle.")) : say(save, felice("Die Brücke dreht sich in einer Zeitschleife. Und im Dunkeln sehe ich keine Trittsteine.")) }),
   H({ id: "j-piko-gate", place: "elyndra-forest", x: .68, y: .36, name: "Piko", kind: "person", art: "piko", visible: save => inChapter(save, "elyndra") && solved(save, "j-bach") && !hasFlag(save, "gate-open"),
     interact: save => hasFlag(save, "bell-given") ? say(save, piko("Das Tor. Piko hat es noch nie offen gesehen.", "thoughtful")) : go(addEvidence(addFlag(save, "bell-given"), "ev-wiegenlied"), { letter: "wiegenlied" },
-      narrate("Am Tempeltor holt Piko euch ein. Er stellt den Rucksack ab, kramt lange – und nimmt das goldene Glöckchen heraus."),
+      narrate("Am Tempeltor wartet Piko schon – über seine Abkürzung. Er stellt den Rucksack ab, kramt lange – und nimmt das goldene Glöckchen heraus."),
       yuki("Das war Mamas. Ich hab es dir für eine Tüte Sternbonbons gegeben. Ich war fünf. Ich hab mich jeden Tag dafür …", "sad"),
       piko("Piko weiß. Piko hat jeden Tag reingeschaut, ob es noch glänzt.", "love"),
       narrate("Er legt es Yuki um."), piko("Piko verkauft keine Dinge, die jemandem gehören. Piko hat nur … aufgepasst.", "love"),
@@ -842,7 +845,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     } }),
   H({ id: "j-elara-temple", place: "elyndra-temple", x: .25, y: .62, name: "Elara", kind: "person", art: "elara", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, elara("Durch einen kleinen Riss! Brumo hat ihn aufgehalten. Er sagt, wer wartet, darf auch mal hinterherkommen.", "laughing")) }),
-  H({ id: "j-brumo-temple", place: "elyndra-temple", x: .75, y: .66, name: "Brumo", kind: "person", art: "brumo", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
+  H({ id: "j-brumo-temple", place: "elyndra-temple", x: .75, y: .66, name: "Brumo", kind: "person", art: "brumo-awake", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, brumo("Alle … sind da.", "love")) }),
   H({ id: "j-piko-temple", place: "elyndra-temple", x: .40, y: .74, name: "Piko", kind: "person", art: "piko", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, piko("Piko ist nur wegen der Geschäfte hier. Piko weint nicht. Das ist Tempelstaub.", "sad")), accepts: { kekse: pikoHint } }),
@@ -909,7 +912,7 @@ export const BEYOND_TASKS: Record<BeyondChapter, Task[]> = {
     task("t-e-temple", "Betritt den Tempel", save => hasFlag(save, "arrived-temple"), "elyndra-temple"),
     task("t-e-henrik", "Beantworte Henriks Frage", save => save.fragments.includes("tf-zuhause"), "elyndra-temple", "j-henrik"),
     task("t-e-anchor", "Leg die gelebte Zeit in den Zeitanker", save => solved(save, "j-anker"), "elyndra-temple", "j-anchor"),
-    task("t-e-choice", "Yuki …", endingChosen, "elyndra-temple", "j-yuki"),
+    task("t-e-choice", "Yuki will dir etwas sagen. Geh zu ihm.", endingChosen, "elyndra-temple", "j-yuki"),
   ],
   heimkehr: [
     task("t-h-portal", "Geh durch das Portal nach Hause", save => hasFlag(save, "arrived-home"), "elyndra-portal", "j-portal"),
@@ -1009,8 +1012,8 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
   const shared = spoke(save, "w-share") && trust(save) === 3;
   if (shared) return {
     save: addFlag(save, "ending-b"), ok: true, after: { film: "ende-b", travel: "elyndra-portal", glitch: true },
+    // The choice itself is Felice's sentence („w-share“ / „w-wait“); it is not said a second time here.
     lines: [
-      felice("Du musst das nicht allein tragen. Wir alle haben Erinnerungen.", "love"),
       yuki("Aber dann verlierst du sie!", "surprised"),
       felice("Nein. Wenn ich dir von meinem Lieblingstag erzähle, hab ich ihn danach nicht weniger. Dann haben wir ihn zu zweit.", "love"),
       narrate("Henrik verstummt. Fast hundert Jahre hat er Erinnerungen weggeschlossen, um sie zu schützen – und nie probiert, sie zu teilen."),
@@ -1027,7 +1030,6 @@ function finishCutscene(save: AdventureSave, name: NonNullable<After["cutscene"]
   return {
     save: addFlag(save, "ending-a"), ok: true, after: { film: "ende-a", travel: "elyndra-portal", glitch: true },
     lines: [
-      felice("Yuki – warte!", "sad"),
       yuki("Weißt du noch? Pfote. Eindeutig Pfote.", "love"),
       narrate("Er legt seine Pfote in deine Hand. Dann tritt er in den Anker. Sein Licht ist hell und warm und riecht nach Butterkeksen, behauptest du später."),
       narrate("Der Sprung schließt sich. Lumi erwacht und fängt das kleine Licht auf, das von Yuki übrig ist – und gibt es dem Anker als Herz."),
@@ -1104,6 +1106,13 @@ export const JENSEITS_DER_ZEIT: AdventureStory = {
   objective(save, derived, current) {
     // In Veyra the trade starts with the cookie at Tobi, but its target sits on the plaza: point to the market once Piko waits there.
     if (current?.id === "t-v-piko" && save.place !== "veyra-market") return { ...derived, text: "Die Lichter in der Marktgasse brennen. Geh hinauf zu Piko auf den Nachtmarkt.", place: "veyra-market" };
+    // The trade chain names its next step instead of only its first one (the cookie).
+    if (current?.id === "t-v-trade") {
+      if (hasItem(save, "sternbrot")) return { ...derived, text: "Das erste Sternbrot seit Jahren – das würde niemand verkaufen. Bring es Piko auf den Nachtmarkt.", place: "veyra-market", target: "j-piko-market" };
+      if (hasItem(save, "sternenstaub")) return { ...derived, text: "Lia hat ihr Rezept vergessen. Bring ihr den Sternenstaub – sie steht am Dorfplatz.", place: "veyra", target: "j-lia" };
+      if (hasItem(save, "murmel")) return { ...derived, text: "Ein Stern in einer Murmel. Die Laternenhändlerin auf dem Markt sucht ein Herz für ihre Laterne.", place: "veyra-market", target: "j-haendlerin" };
+      return { ...derived, text: "Tobi hatte seit „immer“ nichts Süßes. Gib ihm am Brunnen einen Keks.", place: "veyra", target: "j-tobi" };
+    }
     if (current?.id === "t-h-home") return { ...derived, text: hasFlag(save, "ending-b") ? "Sieh nach, wer da auf deinem Bett schläft." : "Sieh aus dem Fenster.", target: hasFlag(save, "ending-b") ? "j-yuki-bed" : "j-star" };
     return undefined;
   },

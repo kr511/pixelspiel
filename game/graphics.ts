@@ -12,13 +12,13 @@ export function foregroundPath(layer: ForegroundLayer, source: string, winterSou
   return source === winterSource ? layer.winterPath ?? layer.path : layer.path;
 }
 export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
-  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen ist ein handgezeichnetes Pixel-SVG.
+  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen kam am 11.12.2026 dazu.
   auralis: { background: "/beyond/rooms/auralis-island.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   "auralis-workshop": { background: "/beyond/rooms/auralis-workshop.webp", outdoors: false, light: "#ffc98a", foreground: [] },
   "auralis-bridge": { background: "/beyond/rooms/auralis-bridge.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   veyra: { background: "/beyond/rooms/veyra-village.webp", outdoors: false, light: "#ffcf96", foreground: [rect(42, 30, 58, 50, 53)] },
   "veyra-market": { background: "/beyond/rooms/veyra-market.webp", outdoors: false, light: "#ffcf96", foreground: [] },
-  "veyra-archive": { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
+  "veyra-archive": { background: "/beyond/rooms/veyra-archive.webp", outdoors: false, light: "#c7b8ff", foreground: [] },
   "elyndra-forest": { background: "/beyond/rooms/elyndra-forest.webp", outdoors: false, light: "#b9d6ff", foreground: [] },
   "elyndra-temple": { background: "/beyond/rooms/elyndra-temple.webp", outdoors: false, light: "#ffd9a0", foreground: [rect(42, 28, 58, 55, 55)] },
   "elyndra-portal": { background: "/beyond/rooms/elyndra-portal.webp", outdoors: false, light: "#ffd9a0", foreground: [] },
@@ -123,8 +123,9 @@ export const CHARACTER_GRAPHICS = {
   "pupil-seventeen": { ...npc(0,1), width: 6.9, variant: 2 }, "pupil-eighteen": { ...npc(2,1), width: 7.0, variant: 2 },
   alexander: npc(3,0), magdalena: npc(0,1), hans: npc(3,1), fritz: npc(1,0),
   // „Jenseits der Zeit“: die Menschen von Veyra, umgefärbte vorhandene Figuren (Tobi ist ein Kind, siehe BODY_HEIGHT_CM).
-  "veyra-lia": { ...npc(2,0), variant: 1 }, "veyra-tobi": { ...npc(0,1), variant: 2, width: 6.2 }, "veyra-jonas": { ...npc(3,0), variant: 1 },
-  "veyra-anselm": npc(3,1), "veyra-haendlerin": { ...npc(1,1), variant: 2 },
+  // Tobi is Jonas' little son (the boyish blond cell), the lantern seller a woman.
+  "veyra-lia": { ...npc(2,0), variant: 1 }, "veyra-tobi": { ...npc(1,1), variant: 2, width: 6.2 }, "veyra-jonas": { ...npc(3,0), variant: 1 },
+  "veyra-anselm": npc(3,1), "veyra-haendlerin": { ...npc(0,0), variant: 2 },
   dog: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0, width: 9, anchor: { x: .5, y: .94 }, portrait: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0 } },
 } satisfies Record<string, CharacterGraphic>;
 export type CharacterId = keyof typeof CHARACTER_GRAPHICS;
@@ -178,20 +179,20 @@ export const BODY_HEIGHT_CM: Partial<Record<string, number>> = { felice: 155, el
 /**
  * Single painted figures of „Jenseits der Zeit“ (public/beyond/figures/, cut to their outline by scripts/beyond-assets.py).
  * They have no walk cycle; moving ones bob in CSS and are mirrored when they walk right. `portrait` is the face for dialogues.
- * Lumi, Henrik and the frozen foxes reuse a figure; how they look different is CSS (glow, frost, no shadow face).
+ * Henrik is the Chronist without his mask (own figure since 11.12.2026). The frozen foxes share one painted (already frosted) fox; their state is CSS (frost, glow).
  */
 export type SoloFigure = { sheet: string; size: readonly [number, number]; heightCm: number; portrait: SpriteRect };
-const yukiFigure = { sheet: "/beyond/figures/yuki.webp", size: [406, 520] as const, portrait: [96, 8, 248, 248] as const };
 const chronistFigure = { sheet: "/beyond/figures/chronist.webp", size: [278, 520] as const, portrait: [64, 0, 150, 150] as const };
 export const SOLO_FIGURES: Record<string, SoloFigure> = {
-  yuki: { ...yukiFigure, heightCm: 62 },
-  fox: { ...yukiFigure, heightCm: 54 },
-  lumi: { ...yukiFigure, heightCm: 118 },
+  yuki: { sheet: "/beyond/figures/yuki.webp", size: [406, 520], heightCm: 62, portrait: [96, 8, 248, 248] },
+  fox: { sheet: "/beyond/figures/fox.webp", size: [398, 520], heightCm: 54, portrait: [150, 45, 215, 215] },
+  lumi: { sheet: "/beyond/figures/lumi.webp", size: [344, 520], heightCm: 118, portrait: [125, 4, 170, 170] },
   elara: { sheet: "/beyond/figures/elara.webp", size: [194, 520], heightCm: 158, portrait: [30, 2, 136, 136] },
   brumo: { sheet: "/beyond/figures/brumo.webp", size: [363, 520], heightCm: 255, portrait: [78, 14, 196, 196] },
+  "brumo-awake": { sheet: "/beyond/figures/brumo-awake.webp", size: [352, 520], heightCm: 255, portrait: [64, 3, 190, 190] },
   piko: { sheet: "/beyond/figures/piko.webp", size: [348, 520], heightCm: 96, portrait: [64, 88, 200, 200] },
   chronist: { ...chronistFigure, heightCm: 182 },
-  henrik: { ...chronistFigure, heightCm: 182 },
+  henrik: { sheet: "/beyond/figures/henrik.webp", size: [269, 520], heightCm: 178, portrait: [80, 0, 124, 124] },
 };
 export const bodyScale = (id: string) => (BODY_HEIGHT_CM[id] ?? SOLO_FIGURES[id]?.heightCm ?? 170) / 170;
 export function characterGraphic(id: string): CharacterGraphic { return CHARACTER_GRAPHICS[id as CharacterId] ?? CHARACTER_GRAPHICS.friend; }

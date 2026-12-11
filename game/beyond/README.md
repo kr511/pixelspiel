@@ -21,6 +21,7 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
 | `../../scripts/beyond-assets.py` | Wandelt die BEYOND-Bilder in `public/beyond/` um |
 | `../../tests/beyond.test.mjs`, `stories.test.mjs` | Beide Enden, 300 Zufallsläufe, Abbruch nach jedem Schritt, Speicherstand, Startmenü, Begleiter |
 | `../../scripts/beyond-snapshots.mjs` | Spielstände für den Browser-Test (Glocken, Bach, Ende B) |
+| `../../scripts/beyond-playthrough.mjs`, `beyond-playthrough.py` | Kompletter Durchlauf nur über die Oberfläche (laufen, E, Tasche, Akte, Rätsel, Dialoge) bis zum Abspann, mit Video, Screenshot pro Schritt und Protokoll aller Texte. Start: Dev-Server, dann `python scripts/beyond-playthrough.py --base-url http://127.0.0.1:5173/ --output <Ordner>` |
 
 ## Lücken, die erfunden wurden
 
@@ -35,10 +36,13 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
    **Die Uhrzeiten sind erfunden** (halb vier, halb acht, halb sieben). Das letzte Rätsel (`j-anker`) braucht
    sie als Stunden III, VII und VI. Wer die Zeiten ändert, ändert auch die Lösung von `j-anker`, den Text des
    Hinweises dort und `BEYOND_ANSWERS` in `tests/beyond-answers.mjs`.
-2. **Lumi und die erstarrten Füchse** haben keine eigenen Bilder (`STORY.md` §14). Sie sind Yukis Bild mit
-   Effekt: Leuchten für Lumi, Frost für die Füchse (`SOLO_FIGURES` in `graphics.ts`, CSS `adv-look-*`).
-3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv des früheren
-   Abenteuers (`/rooms/archive-v1.svg`).
+2. **Lumi und die erstarrten Füchse** haben seit dem 06.12.2026 eigene Bilder (`figures/lumi.webp`,
+   `figures/fox.webp`, mit ChatGPT im Stil von Yukis Bild erzeugt). In `STORY.md` erscheint Lumi nur als
+   „Licht und Stimme“, hier ist sie eine leuchtende Füchsin. Die drei Fuchs-Stellen im Wald teilen sich ein
+   Bild. Erstarrt oder erwacht zeigt CSS (`adv-look-frozen`, `adv-look-glow`). Henrik ohne Maske hat seit dem
+   11.12.2026 ein eigenes Bild (`figures/henrik.webp`, ChatGPT, mit dem Chronisten als Stilvorlage).
+3. **Das Archiv unter dem Brunnen** hat seit dem 11.12.2026 ein eigenes gemaltes Bild (`rooms/veyra-archive.webp`,
+   ChatGPT, mit dem Tempel als Stilvorlage). Vorher nutzte es das SVG-Archiv des früheren Abenteuers.
 4. **Die Vertrauensentscheidungen** stellt Yuki als Begleiter. Solange eine offen ist, fragt er danach, wenn
    Felice ihn anspricht, damit keine verloren geht. Mit × lässt sich ein Gespräch nur bis zur nächsten Antwort
    überspringen (`choicesRequired`).
@@ -55,7 +59,7 @@ Erinnerungen“ schließt sie nicht an: Die hat sie am 05.12.2026 ersetzt (`game
 ## Gefilmte Szenen
 
 Sechs Momente laufen als kleine Filme über die gemalten Orte (`films.ts`, abgespielt von
-`game/adventure/Film.tsx`): Kamerafahrten, Figuren, Licht, Regen, Blitze, Untertitel. Sie ändern nichts am
+`game/adventure/FilmPlayer.tsx`): Kamerafahrten, Figuren, Licht, Regen, Blitze, Untertitel. Sie ändern nichts am
 Spielstand und lassen sich jederzeit überspringen (Knopf, Enter, Leertaste, Esc).
 
 | Film | wann | Länge |
