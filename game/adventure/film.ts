@@ -1,7 +1,7 @@
 // Filmed scenes of a story (After.film): a camera moving over painted places, figures, light, weather and
 // subtitles. The engine never sees them: a film only shows what the story has already decided, so closing
 // the browser in the middle of one loses nothing. Everything here is data plus pure maths, the picture is
-// drawn by Film.tsx. Times are milliseconds from the start of the film, places are fractions of the picture.
+// drawn by FilmPlayer.tsx. Times are milliseconds from the start of the film, places are fractions of the picture.
 
 /** Where the camera looks: the point of the picture in the middle of the screen, and how close. */
 export type FilmCamera = { x: number; y: number; zoom: number };

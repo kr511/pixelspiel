@@ -55,7 +55,7 @@ Erinnerungen“ schließt sie nicht an: Die hat sie am 05.12.2026 ersetzt (`game
 ## Gefilmte Szenen
 
 Sechs Momente laufen als kleine Filme über die gemalten Orte (`films.ts`, abgespielt von
-`game/adventure/Film.tsx`): Kamerafahrten, Figuren, Licht, Regen, Blitze, Untertitel. Sie ändern nichts am
+`game/adventure/FilmPlayer.tsx`): Kamerafahrten, Figuren, Licht, Regen, Blitze, Untertitel. Sie ändern nichts am
 Spielstand und lassen sich jederzeit überspringen (Knopf, Enter, Leertaste, Esc).
 
 | Film | wann | Länge |

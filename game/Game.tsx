@@ -25,7 +25,7 @@ import { readProgress } from "./memories/progress";
 import { isSchoolDay, schoolOver, GRADUATION_DAY } from "./school-calendar";
 import { BEDTIME, canSleep, memoryPendingToday, originalTime, routinePlace, sceneMark, TIMELINE_KEY, STORY_END, STORY_START, STORY_EVENTS, STORY_CHAPTERS, INTRO_FLAG, storySeason, advanceTimelineClock, beginEvent, canTrigger, completeEvent, daysBetween, emptyEvent, storyDayNumber, eventById, eventStatus, historicalDate, initialTimeline, jumpToNext, nextEvent, nextStepInfo, parseTimeline, sleepToStoryDay, storyHint, storyTrigger, waitingMinutes, type EventProgress, type StoryEvent, type StorySession, type TimelineSave } from "./timeline";
 import { IntroCinematic } from "./IntroCinematic";
-import { Film } from "./adventure/Film";
+import { Film } from "./adventure/FilmPlayer";
 import { CalendarFlip } from "./CalendarFlip";
 import { InventoryContent, InventoryPanel } from "./InventoryPanel";
 import { PauseMenu } from "./PauseMenu";

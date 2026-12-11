@@ -1,4 +1,4 @@
-/* Filmed scenes of a story (Film.tsx). Pictures are square and cover the screen; the camera scales and moves them. */
+/* Filmed scenes of a story (FilmPlayer.tsx). Pictures are square and cover the screen; the camera scales and moves them. */
 .adv-film { position:fixed; inset:0; z-index:62; overflow:hidden; background:#05070d; color:#f4e7cc; user-select:none; }
 .adv-film-shot { position:absolute; left:50%; top:50%; width:100vmax; height:100vmax; margin:-50vmax 0 0 -50vmax; transform-origin:50% 50%; will-change:transform,opacity; }
 .adv-film-shot > img { position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:auto; }
