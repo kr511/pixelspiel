@@ -429,7 +429,7 @@ export const BEYOND_LETTERS: Record<string, LetterDef> = {
       chronist("Ich habe alles aufgeschrieben, damit nichts verloren geht. Damit es niemandem so geht wie mir.", "sad"),
       chronist("… Aber ein Buch kann sich nicht erinnern, Felice. Nur Menschen können das.", "sad"),
       narrate("Er klappt das Buch von Veyra auf. Hunderte Lichter steigen auf, durch die Decke, zurück in die Stadt. Oben läuten alle Glocken."),
-      chronist("Du bist Lumis Sohn. Sie hat den Anker mit ihrem Licht gehalten. Du weißt, was das heißt. Du hast es immer gewusst."),
+      narrate("Der Chronist dreht sich zu Yuki."), chronist("Und du, kleiner Fuchs. Du bist Lumis Sohn. Sie hat den Anker mit ihrem Licht gehalten. Du weißt, was das heißt. Du hast es immer gewusst."),
       chronist("Ein Zeitfuchs kann den Anker heilen. Einer. Mit allem, was er ist."),
       narrate("Dann ist er fort. Yukis Ohren liegen flach."),
       felice("Deswegen bist du weggelaufen.", "sad"),
@@ -910,7 +910,7 @@ export const BEYOND_TASKS: Record<BeyondChapter, Task[]> = {
     task("t-e-temple", "Betritt den Tempel", save => hasFlag(save, "arrived-temple"), "elyndra-temple"),
     task("t-e-henrik", "Beantworte Henriks Frage", save => save.fragments.includes("tf-zuhause"), "elyndra-temple", "j-henrik"),
     task("t-e-anchor", "Leg die gelebte Zeit in den Zeitanker", save => solved(save, "j-anker"), "elyndra-temple", "j-anchor"),
-    task("t-e-choice", "Yuki …", endingChosen, "elyndra-temple", "j-yuki"),
+    task("t-e-choice", "Yuki will dir etwas sagen. Geh zu ihm.", endingChosen, "elyndra-temple", "j-yuki"),
   ],
   heimkehr: [
     task("t-h-portal", "Geh durch das Portal nach Hause", save => hasFlag(save, "arrived-home"), "elyndra-portal", "j-portal"),
@@ -1104,6 +1104,13 @@ export const JENSEITS_DER_ZEIT: AdventureStory = {
   objective(save, derived, current) {
     // In Veyra the trade starts with the cookie at Tobi, but its target sits on the plaza: point to the market once Piko waits there.
     if (current?.id === "t-v-piko" && save.place !== "veyra-market") return { ...derived, text: "Die Lichter in der Marktgasse brennen. Geh hinauf zu Piko auf den Nachtmarkt.", place: "veyra-market" };
+    // The trade chain names its next step instead of only its first one (the cookie).
+    if (current?.id === "t-v-trade") {
+      if (hasItem(save, "sternbrot")) return { ...derived, text: "Das erste Sternbrot seit Jahren – das würde niemand verkaufen. Bring es Piko auf den Nachtmarkt.", place: "veyra-market", target: "j-piko-market" };
+      if (hasItem(save, "sternenstaub")) return { ...derived, text: "Lia hat ihr Rezept vergessen. Bring ihr den Sternenstaub – sie steht am Dorfplatz.", place: "veyra", target: "j-lia" };
+      if (hasItem(save, "murmel")) return { ...derived, text: "Ein Stern in einer Murmel. Die Laternenhändlerin auf dem Markt sucht ein Herz für ihre Laterne.", place: "veyra-market", target: "j-haendlerin" };
+      return { ...derived, text: "Tobi hatte seit „immer“ nichts Süßes. Gib ihm am Brunnen einen Keks.", place: "veyra", target: "j-tobi" };
+    }
     if (current?.id === "t-h-home") return { ...derived, text: hasFlag(save, "ending-b") ? "Sieh nach, wer da auf deinem Bett schläft." : "Sieh aus dem Fenster.", target: hasFlag(save, "ending-b") ? "j-yuki-bed" : "j-star" };
     return undefined;
   },

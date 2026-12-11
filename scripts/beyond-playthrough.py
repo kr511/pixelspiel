@@ -114,6 +114,19 @@ class Bot:
                     text_box.click()
                 page.wait_for_timeout(160)
                 continue
+            if self.visible('[data-testid="adv-film"]'):
+                # Filmed scenes: let the first seconds run (they are in the video), screenshot, then skip.
+                quiet = 0
+                film = page.get_by_test_id("adv-film")
+                self.lines.append(("🎞 Film", film.get_attribute("aria-label") or ""))
+                page.wait_for_timeout(2500)
+                self.shot("film")
+                try:
+                    film.get_by_role("button", name=re.compile("Überspringen")).click(timeout=2000)
+                    film.wait_for(state="detached", timeout=5000)
+                except PlaywrightTimeout:
+                    pass
+                continue
             if self.visible('[data-testid="adv-letter-reader"]'):
                 quiet = 0
                 reader = page.get_by_test_id("adv-letter-reader")

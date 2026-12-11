@@ -123,8 +123,9 @@ export const CHARACTER_GRAPHICS = {
   "pupil-seventeen": { ...npc(0,1), width: 6.9, variant: 2 }, "pupil-eighteen": { ...npc(2,1), width: 7.0, variant: 2 },
   alexander: npc(3,0), magdalena: npc(0,1), hans: npc(3,1), fritz: npc(1,0),
   // „Jenseits der Zeit“: die Menschen von Veyra, umgefärbte vorhandene Figuren (Tobi ist ein Kind, siehe BODY_HEIGHT_CM).
-  "veyra-lia": { ...npc(2,0), variant: 1 }, "veyra-tobi": { ...npc(0,1), variant: 2, width: 6.2 }, "veyra-jonas": { ...npc(3,0), variant: 1 },
-  "veyra-anselm": npc(3,1), "veyra-haendlerin": { ...npc(1,1), variant: 2 },
+  // Tobi is Jonas' little son (the boyish blond cell), the lantern seller a woman.
+  "veyra-lia": { ...npc(2,0), variant: 1 }, "veyra-tobi": { ...npc(1,1), variant: 2, width: 6.2 }, "veyra-jonas": { ...npc(3,0), variant: 1 },
+  "veyra-anselm": npc(3,1), "veyra-haendlerin": { ...npc(0,0), variant: 2 },
   dog: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0, width: 9, anchor: { x: .5, y: .94 }, portrait: { sheet: "/characters/anuk-v06.webp", columns: 1, rows: 1, column: 0, row: 0 } },
 } satisfies Record<string, CharacterGraphic>;
 export type CharacterId = keyof typeof CHARACTER_GRAPHICS;
