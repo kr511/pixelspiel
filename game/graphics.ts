@@ -189,6 +189,7 @@ export const SOLO_FIGURES: Record<string, SoloFigure> = {
   lumi: { sheet: "/beyond/figures/lumi.webp", size: [344, 520], heightCm: 118, portrait: [125, 4, 170, 170] },
   elara: { sheet: "/beyond/figures/elara.webp", size: [194, 520], heightCm: 158, portrait: [30, 2, 136, 136] },
   brumo: { sheet: "/beyond/figures/brumo.webp", size: [363, 520], heightCm: 255, portrait: [78, 14, 196, 196] },
+  "brumo-awake": { sheet: "/beyond/figures/brumo-awake.webp", size: [352, 520], heightCm: 255, portrait: [64, 3, 190, 190] },
   piko: { sheet: "/beyond/figures/piko.webp", size: [348, 520], heightCm: 96, portrait: [64, 88, 200, 200] },
   chronist: { ...chronistFigure, heightCm: 182 },
   henrik: { sheet: "/beyond/figures/henrik.webp", size: [269, 520], heightCm: 178, portrait: [80, 0, 124, 124] },

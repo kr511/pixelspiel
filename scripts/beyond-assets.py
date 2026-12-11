@@ -5,7 +5,8 @@ mit der ChatGPT-Bildgenerierung entstanden (siehe docs/beyond/ASSETS.md). Die Re
 figuren/ werden NICHT übernommen. Lumi und der erstarrte Fuchs (char-lumi.png, char-fox.png) kamen
 am 06.12.2026 dazu, ebenfalls mit ChatGPT erzeugt, mit Yukis Bild als Stilvorlage. Henrik ohne Maske (char-henrik.png) kam am 11.12.2026 dazu,
 ebenfalls ChatGPT, mit dem Chronisten als Stilvorlage. Das Archiv unter dem Brunnen (veyra-archive.png)
-entstand am selben Tag mit dem Tempel als Stilvorlage.
+entstand am selben Tag mit dem Tempel als Stilvorlage, ebenso Brumo erwacht (char-brumo-awake.png,
+Vorlage: Brumo).
 
     python scripts/beyond-assets.py ../spiel
 
@@ -21,7 +22,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOMS = ["auralis-island", "auralis-workshop", "auralis-bridge", "veyra-village", "veyra-market", "veyra-archive", "elyndra-forest", "elyndra-temple", "elyndra-portal"]
-FIGURES = ["yuki", "elara", "brumo", "piko", "chronist", "lumi", "fox", "henrik"]
+FIGURES = ["yuki", "elara", "brumo", "piko", "chronist", "lumi", "fox", "henrik", "brumo-awake"]
 
 
 def main():

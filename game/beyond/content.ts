@@ -21,7 +21,9 @@ import type { AdventureStory, Ambience, ChapterDef, ConclusionDef, EvidenceDef, 
 const felice = (text: string, emotion: Line["emotion"] = "thoughtful", extra: Partial<Line> = {}) => line("Felice", text, emotion, { art: "felice", ...extra });
 const yuki = (text: string, emotion: Line["emotion"] = "neutral", extra: Partial<Line> = {}) => line("Yuki", text, emotion, { art: "yuki", ...extra });
 const elara = (text: string, emotion: Line["emotion"] = "happy") => line("Elara", text, emotion, { art: "elara" });
-const brumo = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo" });
+// Brumo has two figures: moss-covered and dark while he waits (`brumoAsleep`), then awake with a glowing core.
+const brumo = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo-awake" });
+const brumoAsleep = (text: string, emotion: Line["emotion"] = "neutral") => line("Brumo", text, emotion, { art: "brumo" });
 const piko = (text: string, emotion: Line["emotion"] = "happy") => line("Piko", text, emotion, { art: "piko" });
 const chronist = (text: string, emotion: Line["emotion"] = "neutral") => line("Der Chronist", text, emotion, { art: "chronist" });
 const henrik = (text: string, emotion: Line["emotion"] = "neutral") => line("Henrik", text, emotion, { art: "henrik" });
@@ -692,16 +694,16 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
       if (!hasFlag(save, "gear-fixed")) return say(save, felice("Drei leere Achsen. Und das 16er-Rad auf der Werkbank ist verbogen. Vielleicht hilft die Sanduhr?"));
       return open(save, "j-zahnrad", felice("Drei Achsen vom Antrieb zum Sternzeiger."));
     } }),
-  H({ id: "j-brumo", place: "auralis-bridge", x: .40, y: .44, name: "Brumo", kind: "person", art: "brumo", visible: save => inChapter(save, "auralis") || inChapter(save, "veyra") && !hasFlag(save, "arrived-veyra"),
+  H({ id: "j-brumo", place: "auralis-bridge", x: .40, y: .44, name: "Brumo", kind: "person", art: "brumo", artFor: save => hasFlag(save, "brumo-awake") ? "brumo-awake" : "brumo", visible: save => inChapter(save, "auralis") || inChapter(save, "veyra") && !hasFlag(save, "arrived-veyra"),
     look: save => hasFlag(save, "brumo-awake") ? undefined : "frozen",
     interact(save) {
       if (hasFlag(save, "k2-done")) return go(save, { travel: "veyra", glitch: true }, brumo("Komm wieder … kleiner Fuchs."), narrate("Brumo trägt euch über die Brücke bis zum Riss nach Veyra."));
       if (!hasFlag(save, "brumo-met")) return say(addFlag(save, "brumo-met"),
         narrate("Ein Steingolem, moosbewachsen, Blumen auf den Schultern. Eine Hand ausgestreckt, als wolle er jemandem helfen. Der Kristall in seiner Brust ist gesprungen und dunkel. Yuki versteckt sich hinter deinem Bein."),
-        brumo("… Bist … du … es?"), felice("Ich glaube nicht. Wer soll ich denn sein?"), brumo("… Ich weiß … es … nicht mehr.", "sad"),
+        brumoAsleep("… Bist … du … es?"), felice("Ich glaube nicht. Wer soll ich denn sein?"), brumoAsleep("… Ich weiß … es … nicht mehr.", "sad"),
         yuki(hasFlag(save, "elara-told") ? "Drei Dinge hier sehen aus, als wären sie aus der Zeit gefallen. Die Blume auf seiner Schulter. Die Schrift am Pfeiler. Die Laterne." : "Vielleicht weiß die Uhrmacherin, was mit ihm ist. Sie hat bestimmt eine Theorie. Uhrmacher haben immer Theorien.", "thoughtful"));
-      if (!hasFlag(save, "elara-told")) return say(save, brumo("… Ich warte. Auf … jemanden.", "sad"), felice("Elara weiß bestimmt mehr über ihn."));
-      if (!solved(save, "j-kern")) return SHARDS.every(shard => hasItem(save, shard)) ? open(save, "j-kern", felice("Drei Splitter, drei Bilder. In der richtigen Reihenfolge …")) : say(save, brumo("… Ich warte. Auf … jemanden.", "sad"), felice(`Ich brauche alle drei Splitter für seinen Kern. ${SHARDS.filter(shard => hasItem(save, shard)).length} von 3 habe ich.`));
+      if (!hasFlag(save, "elara-told")) return say(save, brumoAsleep("… Ich warte. Auf … jemanden.", "sad"), felice("Elara weiß bestimmt mehr über ihn."));
+      if (!solved(save, "j-kern")) return SHARDS.every(shard => hasItem(save, shard)) ? open(save, "j-kern", felice("Drei Splitter, drei Bilder. In der richtigen Reihenfolge …")) : say(save, brumoAsleep("… Ich warte. Auf … jemanden.", "sad"), felice(`Ich brauche alle drei Splitter für seinen Kern. ${SHARDS.filter(shard => hasItem(save, shard)).length} von 3 habe ich.`));
       if (!hasFlag(save, "reunion")) return say(save, brumo("Die Kleine … kommt bestimmt bald."), felice("Elara … Ich hole sie."));
       if (!hasFlag(save, "k2-night")) return say(save, brumo("Wer wartet … ist nie allein. Denn er denkt an jemanden.", "love"));
       return go(giveItem(addFlag(save, "k2-done"), "taschenuhr"), { travel: "veyra", glitch: true },
@@ -843,7 +845,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     } }),
   H({ id: "j-elara-temple", place: "elyndra-temple", x: .25, y: .62, name: "Elara", kind: "person", art: "elara", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, elara("Durch einen kleinen Riss! Brumo hat ihn aufgehalten. Er sagt, wer wartet, darf auch mal hinterherkommen.", "laughing")) }),
-  H({ id: "j-brumo-temple", place: "elyndra-temple", x: .75, y: .66, name: "Brumo", kind: "person", art: "brumo", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
+  H({ id: "j-brumo-temple", place: "elyndra-temple", x: .75, y: .66, name: "Brumo", kind: "person", art: "brumo-awake", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, brumo("Alle … sind da.", "love")) }),
   H({ id: "j-piko-temple", place: "elyndra-temple", x: .40, y: .74, name: "Piko", kind: "person", art: "piko", visible: save => hasFlag(save, "arrived-temple") && inChapter(save, "elyndra"),
     interact: save => say(save, piko("Piko ist nur wegen der Geschäfte hier. Piko weint nicht. Das ist Tempelstaub.", "sad")), accepts: { kekse: pikoHint } }),

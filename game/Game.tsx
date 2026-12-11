@@ -267,7 +267,7 @@ export function Game() {
   const followerLimp = Boolean(follower && follower.look?.(adv) === "limp");
   // Until the first frame in a new place moves him, the companion stands where he will appear: beside Felice.
   const companionShown = follower ? companion?.place === save.place ? companion : placeCompanion(save.place, player, (x, y) => storyCanWalk(save.place, x, y)) : null;
-  const advEntities: Entity[] = advSpots.map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.art, text: "" }));
+  const advEntities: Entity[] = advSpots.map(spot => ({ id: spot.id, name: spot.name, x: spot.x, y: spot.y, display: spot.display, kind: spot.kind, art: spot.artFor?.(adv) ?? spot.art, text: "" }));
   const dismissedPupils = adventure || event || save.chapter || !isSchoolDay(day.date) ? [] : [...schoolDismissalPupils(save.place, day.minute, schoolDismissalElapsed(dismissal, day.date, day.minute)), ...schoolMorningArrivals(save.place, day.minute, schoolMorningElapsed(dismissal, day.date, day.minute))];
   const sceneActors: Actors = { ...actors, ...Object.fromEntries(dismissedPupils.map(pupil => [pupil.entity.id, pupil.actor])), ...(follower && companionShown ? { [follower.id]: active ? companionShown.actor : { ...companionShown.actor, moving: false } } : {}) };
   useLayoutEffect(() => { followerRef.current = follower ? { id: follower.id, limp: followerLimp } : null; });
