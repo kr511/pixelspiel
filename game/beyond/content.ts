@@ -793,7 +793,7 @@ export const BEYOND_HOTSPOTS: Hotspot[] = [
     interact: save => open(save, "j-archiv", felice("Ein Pult mit drehbaren Zeigern. Es will eine Uhrzeit.")) }),
   H({ id: "j-felice-book", place: "veyra-archive", x: .72, y: .72, name: "02:17 – Felice", kind: "item", art: NOWHERE, visible: save => inChapter(save, "veyra") && solved(save, "j-archiv"),
     interact: save => say(save, narrate("Ein schmales Buch mit deinem Namen. Die ersten Seiten: dein Zimmer, ein Fuchs, ein Butterkeks."), felice("Das sind meine letzten Tage. Aufgeschrieben. Als wären sie schon vorbei.", "sad")) }),
-  H({ id: "j-chronist", place: "veyra-archive", x: .50, y: .48, name: "Der Chronist", kind: "person", art: "chronist", visible: save => inChapter(save, "veyra") && solved(save, "j-archiv") && !hasFlag(save, "k3-truth"),
+  H({ id: "j-chronist", place: "veyra-archive", x: .50, y: .42, name: "Der Chronist", kind: "person", art: "chronist", visible: save => inChapter(save, "veyra") && solved(save, "j-archiv") && !hasFlag(save, "k3-truth"),
     interact: save => go(addEvidence(addFlag(save, "k3-truth"), "ev-henrik"), { letter: "henrik-buch" },
       narrate("Uhrzeiger schwirren auf. Eine Gestalt in Kapuze und Maske steht zwischen dir und dem Regal."),
       chronist("Du solltest nicht hier sein. Du solltest zu Hause sein. Jede Stunde hier ist eine Seite mehr in diesem Buch – und eine Seite weniger in deinem Leben."),

@@ -12,13 +12,13 @@ export function foregroundPath(layer: ForegroundLayer, source: string, winterSou
   return source === winterSource ? layer.winterPath ?? layer.path : layer.path;
 }
 export const SCENE_GRAPHICS: Record<Place, SceneGraphic> = {
-  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen ist ein handgezeichnetes Pixel-SVG.
+  // „Jenseits der Zeit“ (ChatGPT-Bilder aus BEYOND, scripts/beyond-assets.py). Das Archiv unter dem Brunnen kam am 11.12.2026 dazu.
   auralis: { background: "/beyond/rooms/auralis-island.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   "auralis-workshop": { background: "/beyond/rooms/auralis-workshop.webp", outdoors: false, light: "#ffc98a", foreground: [] },
   "auralis-bridge": { background: "/beyond/rooms/auralis-bridge.webp", outdoors: false, light: "#ffd9a8", foreground: [] },
   veyra: { background: "/beyond/rooms/veyra-village.webp", outdoors: false, light: "#ffcf96", foreground: [rect(42, 30, 58, 50, 53)] },
   "veyra-market": { background: "/beyond/rooms/veyra-market.webp", outdoors: false, light: "#ffcf96", foreground: [] },
-  "veyra-archive": { background: "/rooms/archive-v1.svg", outdoors: false, light: "#c7b8ff", foreground: [] },
+  "veyra-archive": { background: "/beyond/rooms/veyra-archive.webp", outdoors: false, light: "#c7b8ff", foreground: [] },
   "elyndra-forest": { background: "/beyond/rooms/elyndra-forest.webp", outdoors: false, light: "#b9d6ff", foreground: [] },
   "elyndra-temple": { background: "/beyond/rooms/elyndra-temple.webp", outdoors: false, light: "#ffd9a0", foreground: [rect(42, 28, 58, 55, 55)] },
   "elyndra-portal": { background: "/beyond/rooms/elyndra-portal.webp", outdoors: false, light: "#ffd9a0", foreground: [] },

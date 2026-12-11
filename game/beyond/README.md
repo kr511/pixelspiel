@@ -39,10 +39,10 @@ startet „Jenseits der Zeit“, daneben bleibt nur die Chronik „Unser Jahr“
 2. **Lumi und die erstarrten Füchse** haben seit dem 06.12.2026 eigene Bilder (`figures/lumi.webp`,
    `figures/fox.webp`, mit ChatGPT im Stil von Yukis Bild erzeugt). In `STORY.md` erscheint Lumi nur als
    „Licht und Stimme“, hier ist sie eine leuchtende Füchsin. Die drei Fuchs-Stellen im Wald teilen sich ein
-   Bild. Erstarrt oder erwacht zeigt CSS (`adv-look-frozen`, `adv-look-glow`). Henrik nutzt weiter das Bild
-   des Chronisten.
-3. **Das Archiv unter dem Brunnen** hat kein eigenes Bild. Es nutzt das Erinnerungsarchiv des früheren
-   Abenteuers (`/rooms/archive-v1.svg`).
+   Bild. Erstarrt oder erwacht zeigt CSS (`adv-look-frozen`, `adv-look-glow`). Henrik ohne Maske hat seit dem
+   11.12.2026 ein eigenes Bild (`figures/henrik.webp`, ChatGPT, mit dem Chronisten als Stilvorlage).
+3. **Das Archiv unter dem Brunnen** hat seit dem 11.12.2026 ein eigenes gemaltes Bild (`rooms/veyra-archive.webp`,
+   ChatGPT, mit dem Tempel als Stilvorlage). Vorher nutzte es das SVG-Archiv des früheren Abenteuers.
 4. **Die Vertrauensentscheidungen** stellt Yuki als Begleiter. Solange eine offen ist, fragt er danach, wenn
    Felice ihn anspricht, damit keine verloren geht. Mit × lässt sich ein Gespräch nur bis zur nächsten Antwort
    überspringen (`choicesRequired`).
